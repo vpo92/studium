@@ -1,6 +1,6 @@
 {
   "name": "studium",
-  "version":"0.5.0",
+  "version":"0.5.1",
   "description": "Studium web application",
   "author": "vpo92",
   "dependencies": {
