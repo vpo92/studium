@@ -25,6 +25,10 @@
     // de restauration (notamment après un téléversement).
     var refreshRestoreArchives = null;
 
+    // Exposé par setupExtract() : recharge la liste des exports .txt
+    // (rafraîchie notamment quand un traitement se termine).
+    var refreshExtractExports = null;
+
     function baseUrl() {
         return String(apiUrl).trim().replace(/\/+$/, '');
     }
@@ -320,6 +324,9 @@
                     if (refreshRestoreArchives) {
                         refreshRestoreArchives();
                     }
+                    if (refreshExtractExports) {
+                        refreshExtractExports();
+                    }
                 }
             } catch (error) {
                 if (error.status === 401 || error.status === 403) {
@@ -374,6 +381,10 @@
                 var restoreCard = document.getElementById('restore-card');
                 if (restoreCard) {
                     restoreCard.hidden = !typesByType.restore;
+                }
+                var extractCard = document.getElementById('extract-card');
+                if (extractCard) {
+                    extractCard.hidden = !typesByType['extract-field'];
                 }
             } catch (error) {
                 typeSelect.innerHTML = '<option value="">Erreur de chargement</option>';
@@ -1053,10 +1064,224 @@
         loadArchives();
     }
 
+    /* ------------------------------------------------------------------ *
+     *  Extraction de champ (job « extract-field » + exports téléchargeables)
+     * ------------------------------------------------------------------ */
+
+    // Chemins de champs fréquents (d'après le schéma des fiches en base) :
+    // simple aide de saisie, le champ texte accepte tout chemin valide.
+    var FIELD_SUGGESTIONS = [
+        'identity.name', 'identity.nameVariant', 'identity.shortDescription',
+        'identity.datesOfLife', 'identity.datesOfActivity', 'identity.gender',
+        'identity.status', 'origin.birthPlace', 'origin.diocese',
+        'origin.movesInOutParis', 'relationalInsertion.familyNetwork',
+        'relationalInsertion.memberOfGroups', 'curriculum.preUniversity',
+        'curriculum.university', 'curriculum.grades',
+        'curriculum.universityCollege', 'curriculum.collegeFundations',
+        'ecclesiasticalCareer.ecclesiasticalStatus',
+        'ecclesiasticalCareer.secularPosition', 'ecclesiasticalCareer.benefits',
+        'ecclesiasticalCareer.regularOrder', 'ecclesiasticalCareer.regularFunctions',
+        'ecclesiasticalCareer.popFunctions', 'ecclesiasticalCareer.otherFunctions',
+        'professionalCareer.professorOrPerceptor',
+        'professionalCareer.universityFunction', 'professionalCareer.lawFunction',
+        'professionalCareer.culturalFunction', 'professionalCareer.business',
+        'professionalCareer.otherJob', 'politicalCareer.importantPosition',
+        'extras.activityMediane'
+    ];
+
+    function setupExtract() {
+        var card = document.getElementById('extract-card');
+        var fieldInput = document.getElementById('extract-field');
+        var uniqueCheck = document.getElementById('extract-unique');
+        var countCheck = document.getElementById('extract-withcount');
+        var button = document.getElementById('extract-start');
+        var status = document.getElementById('extract-status');
+        var tbody = document.getElementById('extract-downloads');
+        var listStatus = document.getElementById('extract-downloads-status');
+
+        if (!card || !fieldInput || !button || !status || !tbody) {
+            return;
+        }
+
+        var datalist = document.getElementById('extract-field-paths');
+        if (datalist) {
+            FIELD_SUGGESTIONS.forEach(function (path) {
+                var option = document.createElement('option');
+                option.value = path;
+                datalist.appendChild(option);
+            });
+        }
+
+        function setStatus(message, type) {
+            status.className = type ? 'mt-3 alert alert-' + type : 'mt-3';
+            status.textContent = message || '';
+        }
+
+        function setListStatus(message, type) {
+            listStatus.className = type ? 'mt-2 alert alert-' + type : 'mt-2';
+            listStatus.textContent = message || '';
+        }
+
+        button.addEventListener('click', async function () {
+            var field = fieldInput.value.trim();
+            if (!/^[a-zA-Z][A-Za-z0-9]*(\.[a-zA-Z][A-Za-z0-9]*){1,5}$/.test(field)) {
+                setStatus('Champ invalide : indiquez un chemin pointé, '
+                    + 'par exemple « curriculum.grades ».', 'warning');
+                fieldInput.focus();
+                return;
+            }
+            if (!confirm('Confirmez-vous l\'extraction des valeurs du champ « '
+                + field + ' » ?')) {
+                return;
+            }
+            if (typeof launchJobType !== 'function') {
+                setStatus('Panneau des traitements longs indisponible.', 'danger');
+                return;
+            }
+
+            button.disabled = true;
+            try {
+                var result = await launchJobType('extract-field', setStatus, {
+                    field: field,
+                    unique: uniqueCheck && uniqueCheck.checked,
+                    withCount: countCheck && countCheck.checked
+                });
+                if (!result.reused) {
+                    setStatus('Extraction lancée : suivez sa progression dans le '
+                        + 'panneau « Traitements longs », puis téléchargez le '
+                        + 'fichier ci-dessous.', 'success');
+                }
+            } catch (error) {
+                // Déjà affiché par launch().
+            } finally {
+                button.disabled = false;
+            }
+        });
+
+        function renderMessage(message, type) {
+            tbody.innerHTML =
+                '<tr><td colspan="4" class="' + (type || 'text-muted') + '">' +
+                escapeHtml(message) + '</td></tr>';
+        }
+
+        async function load() {
+            try {
+                var files = await apiFetch('/admin/jobs/exports');
+                tbody.innerHTML = '';
+
+                if (!files || files.length === 0) {
+                    renderMessage('Aucun export produit pour le moment.');
+                    return;
+                }
+
+                files.forEach(function (file) {
+                    var row = document.createElement('tr');
+                    row.innerHTML =
+                        '<td><code>' + escapeHtml(file.name) + '</code></td>' +
+                        '<td>' + escapeHtml(formatSize(file.size)) + '</td>' +
+                        '<td><small>' + escapeHtml(formatDate(file.modifiedAt)) + '</small></td>' +
+                        '<td class="text-right">' +
+                        '<button type="button" class="btn btn-sm btn-outline-primary" ' +
+                        'data-export-name="' + escapeHtml(file.name) + '">' +
+                        'Télécharger</button> ' +
+                        '<button type="button" class="btn btn-sm btn-danger ml-1" ' +
+                        'data-export-delete="' + escapeHtml(file.name) + '">' +
+                        'Supprimer</button>' +
+                        '</td>';
+                    tbody.appendChild(row);
+                });
+            } catch (error) {
+                if (error.status === 401 || error.status === 403) {
+                    renderMessage("Vous n'avez pas l'autorisation de lister les exports.", 'text-danger');
+                } else {
+                    renderMessage('Impossible de charger les exports : ' + error.message, 'text-danger');
+                }
+            }
+        }
+
+        async function download(buttonEl) {
+            var name = buttonEl.getAttribute('data-export-name');
+            var label = buttonEl.textContent;
+
+            buttonEl.disabled = true;
+            buttonEl.textContent = 'Téléchargement…';
+            setListStatus('', null);
+
+            try {
+                var response = await fetch(
+                    baseUrl() + '/admin/jobs/exports/' + encodeURIComponent(name) + '/download',
+                    { headers: { 'Authorization': 'Bearer ' + sessionTokenValue() } }
+                );
+                if (!response.ok) {
+                    var message = 'HTTP ' + response.status;
+                    try {
+                        var data = await response.json();
+                        if (data && data.message) {
+                            message = data.message;
+                        }
+                    } catch (error) {
+                        // réponse non JSON : on garde le code HTTP
+                    }
+                    throw new Error(message);
+                }
+
+                var blob = await response.blob();
+                var url = window.URL.createObjectURL(blob);
+                var link = document.createElement('a');
+                link.href = url;
+                link.download = name;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(url);
+            } catch (error) {
+                setListStatus('Téléchargement de « ' + name + ' » impossible : ' + error.message, 'danger');
+            } finally {
+                buttonEl.disabled = false;
+                buttonEl.textContent = label;
+            }
+        }
+
+        async function removeExport(buttonEl) {
+            var name = buttonEl.getAttribute('data-export-delete');
+            if (!confirm('Supprimer définitivement l\'export « ' + name + ' » ?')) {
+                return;
+            }
+            buttonEl.disabled = true;
+            try {
+                await apiFetch('/admin/jobs/exports/' + encodeURIComponent(name), { method: 'DELETE' });
+                setListStatus('Export « ' + name + ' » supprimé.', 'success');
+                await load();
+            } catch (error) {
+                setListStatus('Suppression de « ' + name + ' » impossible : ' + error.message, 'danger');
+                buttonEl.disabled = false;
+            }
+        }
+
+        tbody.addEventListener('click', function (event) {
+            if (!event.target.closest) {
+                return;
+            }
+            var deleteButton = event.target.closest('button[data-export-delete]');
+            if (deleteButton) {
+                removeExport(deleteButton);
+                return;
+            }
+            var downloadButton = event.target.closest('button[data-export-name]');
+            if (downloadButton) {
+                download(downloadButton);
+            }
+        });
+
+        refreshExtractExports = load;
+        load();
+    }
+
     setupIndexDb();
     setupJobs();
     setupBackup();
     setupBackupDownloads();
     setupBackupUpload();
     setupRestore();
+    setupExtract();
 })();

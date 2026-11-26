@@ -15,6 +15,7 @@ import auth from '../services/authService';
 import jobService from '../services/jobService';
 import jobs from '../services/jobs';
 import * as backupLib from '../services/jobs/backupLib';
+import * as extractLib from '../services/jobs/extractFieldLib';
 import logger from '../utils/logger';
 
 const router = express.Router();
@@ -293,6 +294,103 @@ router.delete('/backups/:name', async (req, res, next) => {
 });
 
 /**
+ * Liste les fichiers d'export produits par le job « extract-field » dans
+ * EXPORT_DIR (BACKUP_DIR/exports par défaut). Lecture seule du volume
+ * partagé api/worker ; le fichier .part d'une extraction annulée ou en
+ * cours est volontairement invisible.
+ */
+router.get('/exports', (req, res, next) => {
+  const dir = extractLib.getExportDir();
+  let files = [];
+  try {
+    extractLib.ensureDir(dir);
+    files = fs.readdirSync(dir);
+  } catch (error) {
+    logger.error(`jobs/exports: lecture de ${dir} impossible: ${error.message}`);
+    return next(error);
+  }
+  const exports_ = files
+    .filter((name) => extractLib.EXPORT_NAME_RE.test(name))
+    .map((name) => {
+      let stat = null;
+      try {
+        stat = fs.statSync(path.join(dir, name));
+      } catch (error) {
+        return null;
+      }
+      if (!stat.isFile()) {
+        return null;
+      }
+      return { name: name, size: stat.size, modifiedAt: stat.mtime };
+    })
+    .filter((file) => file !== null)
+    .sort((a, b) => new Date(b.modifiedAt) - new Date(a.modifiedAt));
+  return res.send(exports_);
+});
+
+/**
+ * Télécharge un export (.txt) d'EXPORT_DIR. Le nom est validé (aucun
+ * chemin) et le fichier doit exister ; sinon 400/404.
+ */
+router.get('/exports/:name/download', (req, res, next) => {
+  let file = null;
+  try {
+    file = extractLib.getExistingExportPath(req.params.name);
+  } catch (error) {
+    if (error.status === 400) {
+      return res.status(400).json({ message: error.message });
+    }
+    return next(error);
+  }
+  if (!file) {
+    return res.status(404).json({ message: 'Export introuvable.' });
+  }
+
+  let stat = null;
+  try {
+    stat = fs.statSync(file);
+  } catch (error) {
+    return res.status(404).json({ message: 'Export introuvable.' });
+  }
+
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('Content-Length', String(stat.size));
+  res.setHeader('Content-Disposition', `attachment; filename="${path.basename(file)}"`);
+  const stream = fs.createReadStream(file);
+  stream.on('error', next);
+  stream.pipe(res);
+  return undefined;
+});
+
+/**
+ * Supprime un export d'EXPORT_DIR (nettoyage côté IHM). Un export n'a pas
+ * de successeur possible (aucun job ne lit ces fichiers) : pas de garde
+ * sur les jobs actifs, contrairement aux archives de restauration.
+ */
+router.delete('/exports/:name', (req, res, next) => {
+  let file = null;
+  try {
+    file = extractLib.getExistingExportPath(req.params.name);
+  } catch (error) {
+    if (error.status === 400) {
+      return res.status(400).json({ message: error.message });
+    }
+    return next(error);
+  }
+  if (!file) {
+    return res.status(404).json({ message: 'Export introuvable.' });
+  }
+  try {
+    fs.unlinkSync(file);
+    logger.info(`jobs/exports: export ${req.params.name} supprimé par ${req.user.email}`);
+    res.send({ deleted: req.params.name });
+  } catch (error) {
+    next(error);
+  }
+  return undefined;
+});
+
+/**
  * Liste les derniers jobs (du plus récent au plus ancien).
  */
 router.get('/', async (req, res, next) => {
@@ -330,6 +428,20 @@ router.post('/', async (req, res, next) => {
   if (type === 'backup' || type === 'restore') {
     try {
       backupLib.validateBackupMode(params.mode);
+    } catch (error) {
+      if (error.status === 400) {
+        return res.status(400).json({ message: error.message });
+      }
+      next(error);
+      return undefined;
+    }
+  }
+
+  // Ticket #18 : mêmes garde-fous pour l'extraction de champ (field
+  // obligatoire, nom de fichier plat sans chemin, booléens).
+  if (type === 'extract-field') {
+    try {
+      extractLib.validateParams(params);
     } catch (error) {
       if (error.status === 400) {
         return res.status(400).json({ message: error.message });

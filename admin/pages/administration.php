@@ -188,6 +188,77 @@ $pageScripts .='<script src="'.getResourcesWebDirectory().'/js/administration.js
     </div>
 </div>
 
+<div class="card mb-4" id="extract-card" hidden>
+    <div class="card-body">
+        <h4 class="card-title">Extraction de champ (prosopography)</h4>
+        <p class="card-text">
+            Produit un fichier <code>.txt</code> (une valeur par ligne, UTF-8)
+            de toutes les valeurs d'un champ des fiches prosopographiques,
+            traité en arrière-plan par le worker (lecture seule de la base).
+            Suivez la progression dans le panneau « Traitements longs ».
+        </p>
+        <div class="form-row align-items-end">
+            <div class="col-md-6">
+                <label for="extract-field">Champ à extraire (chemin pointé)</label>
+                <input type="text" class="form-control" id="extract-field"
+                       list="extract-field-paths" autocomplete="off"
+                       placeholder="ex. curriculum.grades">
+                <datalist id="extract-field-paths"></datalist>
+                <small class="form-text text-muted">
+                    Sections usuelles : identity, origin, relationalInsertion,
+                    curriculum, ecclesiasticalCareer, professionalCareer,
+                    politicalCareer, intellectualProduction, extras…
+                </small>
+            </div>
+            <div class="col-md-4">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="extract-unique">
+                    <label class="form-check-label" for="extract-unique">
+                        Valeurs uniques (triées par fréquence décroissante)
+                    </label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="extract-withcount">
+                    <label class="form-check-label" for="extract-withcount">
+                        Préfixer chaque ligne par son nombre d'occurrences
+                    </label>
+                </div>
+            </div>
+        </div>
+        <button id="extract-start" type="button" class="btn btn-primary mt-3">
+            Lancer l'extraction
+        </button>
+        <div id="extract-status" class="mt-3" role="status" aria-live="polite"></div>
+
+        <hr class="my-4">
+
+        <h5>Exports disponibles</h5>
+        <p class="small text-muted mb-2">
+            Fichiers produits sur le serveur par ce traitement. Cliquez sur
+            « Télécharger » pour récupérer l'export, ou « Supprimer » pour le
+            retirer définitivement.
+        </p>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0">
+                <thead>
+                <tr>
+                    <th>Fichier</th>
+                    <th>Taille</th>
+                    <th>Date</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody id="extract-downloads">
+                <tr>
+                    <td colspan="4" class="text-muted">Chargement…</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div id="extract-downloads-status" class="mt-2" role="status" aria-live="polite"></div>
+    </div>
+</div>
+
 <div class="card mb-4">
     <div class="card-body">
         <h4 class="card-title">Index de recherche</h4>

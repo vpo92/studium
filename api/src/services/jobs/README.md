@@ -97,8 +97,37 @@ Les handlers ne doivent pas écrire directement dans la collection `jobs` :
 | Type | Libellé | Ce qu'il fait |
 |---|---|---|
 | `reindex` | Réindexation des fiches (RAW → JSON) | Re-parse le `raw` de chaque fiche et met à jour son JSON. |
+| `extract-field` | Extraction des valeurs d'un champ (prosopography) | Parcourt `prosopography` (lecture seule, streaming) et écrit les valeurs d'un champ pointé dans un `.txt` téléchargeable (ticket #18, voir ci-dessous). |
 | `backup` | Sauvegarde de la base (dump + archive) | Dump BSON par collection (type contenu ou full) puis archive tar (voir ci-dessous). |
 | `restore` | Restauration de la base (depuis une archive) | ⚠ Destructif : remplace la base selon le type de l'archive — contenu : comptes/jobs/logs préservés ; full : remplacement intégral (voir ci-dessous). |
+
+### `extract-field` — extraction des valeurs d'un champ (ticket #18)
+
+- Paramètres : `field` (requis, chemin pointé type `curriculum.grades`),
+  `fileName` (option, fichier plat `.txt` ; défaut `extract-<field>-<horodatage>.txt`),
+  `unique` (dédoublonne, tri par fréquence décroissante puis alphabétique),
+  `withCount` (préfixe `<count>\t`). Validés **à la création** du job
+  (400 explicite, `extractFieldLib.validateParams`).
+- Contrat de données **déduit de la base réelle** (et non du modèle
+  théorique du ticket) : entrées `{ value: string, meta?, comment?,
+  reference? }` portées par des conteneurs à clés numériques `{"0": …}` ;
+  tableaux, objet simple, scalaires directs et objets typés `value.value`
+  sont tolérés. Toute forme inconnue est comptée « ignorée » (jamais
+  dévinée). Balisage éditorial (`%…%`, `&…&`) conservé ; `\r`/`\n`
+  remplacés par espace ; valeurs vides écartées.
+- Lecture seule stricte : `find` projeté sur le champ, tri `_id`, parcouru
+  en flux (jamais `toArray`) ; progression et curseur persistés par lot de
+  500 fiches. Reprise : exacte en mode brut (le `.part` est complété à
+  partir du curseur `_id`) ; en mode agrégé (`unique`/`withCount`) le scan
+  repart du début (les fréquences exigent le parcours complet).
+- Sortie : `<EXPORT_DIR>/<fileName>` — `EXPORT_DIR` par défaut
+  `<BACKUP_DIR>/exports`, sur le volume partagé api/worker (comme les
+  archives) : le fichier survit au conteneur du worker.
+- IHM : carte « Extraction de champ » (champ, options, liste des exports
+  avec téléchargement/suppression), adossée à `GET /admin/jobs/exports`,
+  `GET /admin/jobs/exports/:name/download` et `DELETE /admin/jobs/exports/:name`.
+- Tests : `tests/services/extractField.spec.js` (faux curseur Mongo,
+  formes réelles, unique/withCount, reprise, annulation).
 
 ### `backup` — sauvegarde de la base
 
@@ -209,6 +238,9 @@ Toutes réservées aux administrateurs (`auth.isAdmin`) :
 | `GET` | `/admin/jobs/types` | Types de traitement disponibles. |
 | `GET` | `/admin/jobs/backups` | Archives de sauvegarde disponibles dans `BACKUP_DIR` (nom, taille, date, **type** : `contenu`/`full`/`legacy`). |
 | `GET` | `/admin/jobs/backups/:name/download` | Télécharge une archive (flux binaire). |
+| `GET` | `/admin/jobs/exports` | Fichiers `.txt` produits par `extract-field` (nom, taille, date). |
+| `GET` | `/admin/jobs/exports/:name/download` | Télécharge un export (flux `text/plain`). |
+| `DELETE` | `/admin/jobs/exports/:name` | Supprime un export. |
 | `DELETE` | `/admin/jobs/backups/:name` | Supprime définitivement une archive de `BACKUP_DIR` (409 si une restauration active l'utilise). |
 | `POST` | `/admin/jobs/backups` | Téléverse une archive (ticket #6) : binaire en corps de requête brut, nom d'origine en paramètre `filename`. Le fichier est renommé `studium-upload-<horodatage>-<nom>.tar`, vérifié (`tar -tf`, contenu `.bson.gz`) puis écrit dans `BACKUP_DIR`, où il devient téléchargeable et restaurable. Plafond : `BACKUP_UPLOAD_MAX_BYTES` (2 Go par défaut). Un corps envoyé en formulaire (JSON/urlencoded) est refusé en **415** explicite au lieu de partir en erreur de parsing (ticket #10). |
 | `GET` | `/admin/jobs?limit=20` | Derniers jobs. |

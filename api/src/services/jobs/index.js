@@ -13,11 +13,13 @@
 import reindexJob from './reindexJob';
 import backupJob from './backupJob';
 import restoreJob from './restoreJob';
+import extractFieldJob from './extractFieldJob';
 
 const handlers = {
   [reindexJob.type]: reindexJob,
   [backupJob.type]: backupJob,
   [restoreJob.type]: restoreJob,
+  [extractFieldJob.type]: extractFieldJob,
 };
 
 function get(type: string): any {
