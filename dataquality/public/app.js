@@ -258,7 +258,7 @@ function renderMeta() {
   els.metaChips.innerHTML = chips.join('');
   els.footer.innerHTML =
     `<span>Studium DataQuality — ticket #21</span><span>${esc(m.tool)}</span>` +
-    `<span><a href="/api/inventory">inventory.json</a></span><span><a href="/api/health">santé</a></span>`;
+    `<span><a href="api/inventory">inventory.json</a></span><span><a href="api/health">santé</a></span>`;
 }
 
 function fillFilters() {
@@ -277,7 +277,18 @@ function fillFilters() {
 /* ——— Boot ——— */
 
 async function boot() {
-  const res = await fetch('/api/inventory');
+  // URLs relatives : fonctionne aussi derrière un proxy avec préfixe de chemin
+  // (/proxy/3100/, etc.). Les liens absolus '/api/…' casse le fetch dans ce cas.
+  let res;
+  try {
+    res = await fetch('api/inventory');
+  } catch (err) {
+    els.metaLine.textContent = 'API injoignable';
+    els.tree.innerHTML = `<div class="empty-state"><p>Impossible de joindre <code>api/inventory</code> (${esc(err.message)}).<br/>
+      <span style="font-size:12px">Le serveur est-il démarré&nbsp;? Ouvrez l’URL servie par « npm run serve »
+      (http://localhost:3100), pas le fichier index.html directement.</span></p></div>`;
+    return;
+  }
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
     els.tree.innerHTML = `<div class="empty-state"><p>${esc(err.error || 'erreur')}<br/>
