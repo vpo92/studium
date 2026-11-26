@@ -1,0 +1,21 @@
+{
+  "name": "studium-dataquality",
+  "version": "0.1.0",
+  "description": "Introspection et cartographie du modèle MongoDB de Studium (ticket #21)",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "extract": "node bin/extract.js",
+    "serve": "node src/server.js",
+    "test": "node --test tests/",
+    "docker:build": "docker build -t studium/dataquality:latest ."
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "mongodb": "^6.10.0"
+  },
+  "license": "MIT"
+}

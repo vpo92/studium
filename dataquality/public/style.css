@@ -1,0 +1,179 @@
+/* Studio DataQuality — thème sombre inspiré de Gemini */
+:root {
+  --bg: #0d0f14;
+  --bg-soft: #141722;
+  --card: rgba(255, 255, 255, 0.035);
+  --card-border: rgba(255, 255, 255, 0.08);
+  --text: #e6e9ef;
+  --muted: #9aa3b2;
+  --blue: #8ab4f8;
+  --purple: #c58af9;
+  --teal: #5eaa7f;
+  --amber: #f2c364;
+  --rose: #f28b82;
+  --grad: linear-gradient(90deg, #4285f4, #9b72cb 45%, #d96570 80%);
+  --radius: 16px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Google Sans Text", "Product Sans", "Inter", "Segoe UI", system-ui, sans-serif;
+  background:
+    radial-gradient(1200px 600px at 110% -10%, rgba(155, 114, 203, 0.14), transparent 60%),
+    radial-gradient(900px 500px at -10% -10%, rgba(66, 133, 244, 0.14), transparent 55%),
+    var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ——— Barre supérieure ——— */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  padding: 20px 28px 10px;
+}
+.brand { display: flex; align-items: center; gap: 16px; }
+.logo {
+  width: 42px; height: 42px; border-radius: 50%;
+  background: conic-gradient(from 200deg, #4285f4, #9b72cb, #d96570, #4285f4);
+  box-shadow: 0 0 24px rgba(155, 114, 203, 0.45);
+  position: relative;
+}
+.logo::after {
+  content: ""; position: absolute; inset: 8px; border-radius: 50%; background: var(--bg);
+}
+h1 {
+  margin: 0; font-size: 21px; font-weight: 500; letter-spacing: 0.2px;
+  background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.subtitle { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.chip {
+  font-size: 12px; padding: 5px 12px; border-radius: 999px;
+  background: var(--card); border: 1px solid var(--card-border); color: var(--muted);
+  white-space: nowrap;
+}
+.chip b { color: var(--text); font-weight: 600; }
+
+/* ——— Barre d’outils ——— */
+.toolbar {
+  display: flex; gap: 10px; align-items: center; padding: 10px 28px 14px; flex-wrap: wrap;
+}
+.search {
+  flex: 1; min-width: 260px; display: flex; align-items: center; gap: 10px;
+  background: var(--bg-soft); border: 1px solid var(--card-border); border-radius: 999px;
+  padding: 9px 18px; color: var(--muted);
+}
+.search:focus-within { border-color: rgba(138, 180, 248, 0.5); box-shadow: 0 0 0 3px rgba(138, 180, 248, 0.12); }
+.search input {
+  flex: 1; background: none; border: 0; outline: 0; color: var(--text); font: inherit; font-size: 14px;
+}
+select {
+  background: var(--bg-soft); color: var(--text); border: 1px solid var(--card-border);
+  border-radius: 999px; padding: 9px 14px; font: inherit; font-size: 13px; outline: 0;
+}
+button.ghost {
+  background: none; border: 1px solid var(--card-border); color: var(--blue);
+  border-radius: 999px; padding: 8px 16px; font: inherit; font-size: 13px; cursor: pointer;
+}
+button.ghost:hover { background: rgba(138, 180, 248, 0.08); }
+.count { font-size: 12.5px; color: var(--muted); margin-left: auto; }
+
+/* ——— Disposition ——— */
+.layout {
+  display: grid; grid-template-columns: minmax(480px, 1fr) minmax(420px, 560px);
+  gap: 18px; padding: 0 28px 18px; flex: 1; align-items: start;
+}
+.card {
+  background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius);
+  backdrop-filter: blur(8px);
+}
+.tree-panel { padding: 14px 10px 18px; max-height: calc(100vh - 200px); overflow: auto; }
+.detail-panel { padding: 22px; position: sticky; top: 16px; max-height: calc(100vh - 200px); overflow: auto; }
+
+/* ——— Arborescence ——— */
+.category { margin: 4px 8px; }
+.category > summary, .node > summary {
+  cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px;
+  padding: 7px 10px; border-radius: 10px; font-size: 14px;
+}
+.category > summary:hover, .node > summary:hover { background: rgba(255, 255, 255, 0.045); }
+.category > summary::before, .node > summary::before {
+  content: "▸"; color: var(--muted); font-size: 11px; transition: transform 0.15s;
+}
+details[open] > summary::before { transform: rotate(90deg); }
+.category > summary { font-weight: 600; color: var(--blue); }
+.cat-count { color: var(--muted); font-weight: 400; font-size: 12px; }
+.children { margin-left: 18px; border-left: 1px solid rgba(255, 255, 255, 0.06); padding-left: 6px; }
+
+.field-row {
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px;
+  font-size: 13.5px; cursor: pointer;
+}
+.field-row:hover { background: rgba(255, 255, 255, 0.045); }
+.field-row.selected {
+  background: linear-gradient(90deg, rgba(66, 133, 244, 0.18), rgba(155, 114, 203, 0.16));
+  outline: 1px solid rgba(138, 180, 248, 0.35);
+}
+.fname { font-weight: 500; }
+.fname.array::after { content: "[]"; color: var(--purple); }
+.badge {
+  font-size: 10.5px; padding: 2px 9px; border-radius: 999px; border: 1px solid transparent;
+  white-space: nowrap;
+}
+.badge.type { color: var(--muted); background: rgba(255,255,255,0.05); }
+.badge.struct { color: var(--purple); border-color: rgba(197, 138, 249, 0.35); background: rgba(197, 138, 249, 0.08); }
+.badge.rate { color: var(--teal); background: rgba(94, 170, 127, 0.1); }
+.badge.rate.low { color: var(--amber); background: rgba(242, 195, 100, 0.1); }
+.badge.rate.zero { color: var(--rose); background: rgba(242, 139, 130, 0.12); }
+.hidden-node { display: none; }
+mark { background: rgba(138, 180, 248, 0.28); color: var(--text); border-radius: 4px; }
+
+/* ——— Panneau détail ——— */
+.empty-state { text-align: center; color: var(--muted); padding: 90px 0; font-size: 14px; }
+.orb {
+  width: 84px; height: 84px; margin: 0 auto 24px; border-radius: 50%;
+  background: conic-gradient(from 140deg, #4285f4, #9b72cb, #d96570, #4285f4);
+  filter: blur(1px); animation: pulse 3.2s ease-in-out infinite;
+}
+@keyframes pulse { 0%, 100% { opacity: 0.55; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1); } }
+
+.detail h2 { margin: 0 0 4px; font-size: 19px; font-weight: 500; word-break: break-all; }
+.breadcrumb { color: var(--muted); font-size: 12.5px; margin-bottom: 14px; word-break: break-all; }
+.badges { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+.kv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 20px; }
+.kv { background: var(--bg-soft); border: 1px solid var(--card-border); border-radius: 12px; padding: 10px 14px; }
+.kv .k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+.kv .v { font-size: 17px; margin-top: 3px; }
+.section-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin: 18px 0 8px; }
+
+.bar-row { display: grid; grid-template-columns: 90px 1fr 90px; gap: 10px; align-items: center; margin: 5px 0; font-size: 12.5px; }
+.bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,0.07); overflow: hidden; }
+.bar > i { display: block; height: 100%; border-radius: 99px; background: var(--grad); }
+.bar-num { color: var(--muted); text-align: right; }
+.value-row { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; padding: 5px 8px; border-radius: 8px; }
+.value-row:nth-child(odd) { background: rgba(255,255,255,0.03); }
+.value-row .val { word-break: break-all; }
+.value-row .cnt { color: var(--muted); flex-shrink: 0; }
+.sample-chip {
+  display: inline-block; font-size: 12px; padding: 4px 10px; margin: 3px 4px 3px 0;
+  border-radius: 999px; background: var(--bg-soft); border: 1px solid var(--card-border);
+  font-family: "SFMono-Regular", Consolas, monospace; word-break: break-all;
+}
+.warn { font-size: 12px; color: var(--amber); margin-top: 10px; }
+code.path { font-family: "SFMono-Regular", Consolas, monospace; font-size: 12.5px; color: var(--blue); cursor: pointer; }
+
+.footer { padding: 8px 28px 18px; font-size: 11.5px; color: var(--muted); display: flex; gap: 16px; flex-wrap: wrap; }
+.footer a { color: var(--blue); text-decoration: none; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 99px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+@media (max-width: 1100px) {
+  .layout { grid-template-columns: 1fr; }
+  .detail-panel { position: static; max-height: none; }
+}
