@@ -67,7 +67,9 @@ function normalizeDisplay(value, type) {
 export class Scanner {
   constructor(options = {}) {
     this.maxDepth = options.maxDepth ?? 15;
-    this.topValuesLimit = options.topValuesLimit ?? 500;
+    // Plafond de valeurs distinctes mémorisées par chemin : assez haut pour
+    // exporter la table complète (analyse de regroupement), borné pour la RAM.
+    this.topValuesLimit = options.topValuesLimit ?? 200_000;
     this.samplesLimit = options.samplesLimit ?? 5;
     this.nodes = new Map();
     this.docsScanned = 0;

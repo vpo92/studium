@@ -13,6 +13,8 @@
  *     --input <fichier>            scanne un fichier .ndjson ou un dump BSON au lieu de MongoDB
  *     --output <chemin>            défaut : output/inventory.json
  *     --max-depth <n>              garde-fou de récursion (défaut 15)
+ *     --values-dir <chemin>        répertoire des tables de valeurs (défaut : <output>/../values)
+ *     --values-limit <n>           valeurs distinctes mémorisées par chemin (défaut 200000)
  */
 
 import path from 'node:path';
@@ -21,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { Scanner } from '../src/scanner.js';
 import { buildInventory } from '../src/inventory.js';
 import { openMongoConnection, mongoIterable, fileIterable } from '../src/db.js';
+import { dumpValues, pruneValueFiles, valueSlug } from '../src/values.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
@@ -35,6 +38,8 @@ function parseArgs(argv) {
     input: null,
     output: path.join(ROOT, 'output', 'inventory.json'),
     maxDepth: 15,
+    valuesDir: null,
+    valuesLimit: 200_000,
   };
   for (let i = 0; i < argv.length; i += 2) {
     const key = argv[i];
@@ -68,6 +73,12 @@ function parseArgs(argv) {
       case '--max-depth':
         opts.maxDepth = Number(value);
         break;
+      case '--values-dir':
+        opts.valuesDir = path.resolve(value);
+        break;
+      case '--values-limit':
+        opts.valuesLimit = Number(value);
+        break;
       default:
         console.error(`option inconnue : ${key}`);
         process.exit(2);
@@ -97,7 +108,7 @@ async function main() {
     iterable = mongoIterable(collection, opts);
   }
 
-  const scanner = new Scanner({ maxDepth: opts.maxDepth });
+  const scanner = new Scanner({ maxDepth: opts.maxDepth, topValuesLimit: opts.valuesLimit });
   const stats = await scanner.run(iterable, (scanned, paths) => {
     console.log(`  … ${scanned.toLocaleString('fr-FR')} documents, ${paths} chemins découverts`);
   });
@@ -118,6 +129,15 @@ async function main() {
   fs.mkdirSync(path.dirname(opts.output), { recursive: true });
   fs.writeFileSync(opts.output, JSON.stringify(inventory, null, 2));
 
+  // Tables de fréquences complètes, par chemin — consommées par la page Analyse.
+  const generatedAt = new Date().toISOString();
+  const valuesDir = opts.valuesDir || path.join(path.dirname(opts.output), 'values');
+  const valuesWritten = dumpValues(stats, valuesDir, { generatedAt });
+  const keep = new Set(
+    stats.filter((s) => s.valueCounts.size > 0).map((s) => valueSlug(s.path))
+  );
+  const pruned = pruneValueFiles(valuesDir, keep);
+
   if (client) await client.close();
 
   const fieldCount = inventory.meta.fieldCount;
@@ -125,7 +145,9 @@ async function main() {
     `\nInventaire généré : ${opts.output}\n` +
       `  documents scannés : ${scanner.docsScanned.toLocaleString('fr-FR')}` +
       `  chemins : ${fieldCount}  catégories : ${inventory.categories.length}` +
-      `  durée : ${(durationMs / 1000).toFixed(1)} s`
+      `  valeurs : ${valuesWritten} table(s) dans ${valuesDir}` +
+      (pruned ? ` (${pruned} obsolète(s) supprimée(s))` : '') +
+      `\n  durée : ${(durationMs / 1000).toFixed(1)} s`
   );
   if (scanner.errors > 0) {
     console.error(`  ⚠ ${scanner.errors} documents ignorés, première erreur : ${scanner.firstError}`);

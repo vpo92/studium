@@ -62,6 +62,7 @@ function toNodeJson(s, childrenByParent, denom) {
     })),
     distinct: s.valueCounts.size,
     valuesApproximate: s.valuesApproximate,
+    hasValues: s.valueCounts.size > 0,
     samples: s.samples,
     topValues,
     arrayLength: s.arrayLength,

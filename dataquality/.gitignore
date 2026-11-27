@@ -1,0 +1,5 @@
+node_modules/
+# Tables de fréquences régénérées par « npm run extract » (60 Mo+, montées en
+# volume dans le conteneur) — non versionnées, contrairement à inventory.json.
+output/values/
+output/*.tmp
