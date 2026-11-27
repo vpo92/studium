@@ -3,3 +3,6 @@ node_modules/
 # volume dans le conteneur) — non versionnées, contrairement à inventory.json.
 output/values/
 output/*.tmp
+# Transpositions valeur→fiche (12 Mo+, régénérées par « npm run repertoire ») —
+# contrairement au répertoire d'intitulés, versionné.
+output/charge-transformations.json

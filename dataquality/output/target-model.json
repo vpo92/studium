@@ -5,9 +5,9 @@
    "documentsScanned": 28957,
    "fieldCount": 7483
   },
-  "generatedAt": "2026-11-27T12:12:06.943Z",
+  "generatedAt": "2026-11-27T15:01:00.591Z",
   "tool": "studium-dataquality/bin/build-target.js",
-  "rulesVersion": "1.0.0",
+  "rulesVersion": "1.1.0",
   "doc": "docs/mode-operatoire-modele-cible.md"
  },
  "types": {
@@ -53,11 +53,11 @@
   },
   "charge": {
    "label": "Charge / fonction",
-   "structure": "{ intituléNormalisé, période?, lieu?, uri? }",
-   "rendu": "« Fonction » (répertoire)",
-   "referentiel": "Réertoire des charges à publier (type BnF-ARM)",
-   "normalisation": "Intitulé canonique extrait du récit (« Candidat à un bénéfice sur le Magnus Rotulus… » → charge = « candidat à bénéfice », source = &Magnus Rotulus&, date = %1403%) ; majuscules et orthographe stabilisées.",
-   "validation": "intitulé présent dans le répertoire ou proposition d'extension en attente."
+   "structure": "{ intituléNormalisé, employeur?, période?, lieu?, uri? }",
+   "rendu": "« Fonction » ou « Fonction (employeur) » — « avocat (Parlement de Paris) »",
+   "referentiel": "Répertoire fermé des intitulés normalisés publié dans output/charge-repertoire.json (régénéré par « npm run repertoire », 1 346 intitulés issus des valeurs) ; employeur : notice institution, ou personne pour un service direct (pape, roi, mécène)",
+   "normalisation": "Chaque valeur subit la transformation « texte → fiche » : « Avocat au Parlement de Paris ; » → { intituléNormalisé : « avocat », employeur : « Parlement de Paris » }. L'intitulé est la tête nominale seule (« Candidat à un bénéfice sur le Magnus Rotulus… %1403% » → « candidat », source &Magnus Rotulus&, date %1403%) ; les compléments sont redistribués — institution ou souverain vers « employeur », ville/diocèse vers « lieu », %…% vers « période », discipline (« en théologie », « ès arts ») hors intitulé. Orthographe stabilisée, singulier, accents modernisés (« maistres » → « maître »).",
+   "validation": "intitulé ∈ répertoire publié, sinon proposition d'extension tracée (jamais une valeur libre) ; employeur résolvable en notice institution (uri) ou personne (uriNotice) ; « lieu » et « employeur » non redondants (une ville n'est pas un employeur sauf commune-institution : échevinage)."
   },
   "vocabulaire": {
    "label": "Vocabulaire contrôlé",
@@ -4597,7 +4597,7 @@
   "ecclesiasticalCareer.popFunctions[].value": {
    "type": "charge",
    "sort": "restructurer",
-   "note": "Fonction pastorale (curé, archidiacre…) : répertoire des charges + lieu + date.",
+   "note": "Fonction pastorale (curé, archidiacre…) : répertoire des charges + employeur (curie, chapitre, prélat) + lieu + date.",
    "rule": "R4:popFunctions",
    "cardinalite": "plusieurs par conteneur",
    "status": "proposé",
@@ -4805,7 +4805,7 @@
   "ecclesiasticalCareer.regularFunctions[].value": {
    "type": "charge",
    "sort": "restructurer",
-   "note": "Fonction dans l'ordre (prieur, gardien…) : intitulé du répertoire + période + couvent (lieu).",
+   "note": "Fonction dans l'ordre (prieur, gardien…) : intitulé du répertoire + employeur (couvent, abbaye) + période + ville (lieu).",
    "rule": "R4:regularFunctions",
    "cardinalite": "plusieurs par conteneur",
    "status": "proposé",
@@ -9125,7 +9125,7 @@
   "professionalCareer.culturalFunction[].value": {
    "type": "charge",
    "sort": "restructurer",
-   "note": "Fonction culturelle : charge + lieu/mécène.",
+   "note": "Fonction culturelle : charge + employeur (mécène ou institution) + lieu.",
    "rule": "R4:culturalFunction",
    "cardinalite": "plusieurs par conteneur",
    "status": "proposé",
@@ -9925,7 +9925,7 @@
   "professionalCareer.lawFunction[].value": {
    "type": "charge",
    "sort": "restructurer",
-   "note": "Fonction juridique (official, avocat…) : charge + cour + date.",
+   "note": "Fonction juridique (official, avocat…) : charge + employeur (Parlement de Paris, Châtelet, cour d'Église — 1/3 des valeurs profilées, ex. « Avocat au Parlement de Paris ») + date.",
    "rule": "R4:lawFunction",
    "cardinalite": "plusieurs par conteneur",
    "status": "proposé",
@@ -10133,7 +10133,7 @@
   "professionalCareer.localAdministrationFunction[].value": {
    "type": "charge",
    "sort": "restructurer",
-   "note": "Administration locale : charge + circonscription + date.",
+   "note": "Administration locale : charge + circonscription (lieu ; seigneur ou cour comme employeur si nommé) + date.",
    "rule": "R4:localAdministrationFunction",
    "cardinalite": "plusieurs par conteneur",
    "status": "proposé",
@@ -10325,7 +10325,7 @@
   "professionalCareer.medicine[].value": {
    "type": "charge",
    "sort": "restructurer",
-   "note": "Activité médicale (« Médecin ? », « Barbier à Paris en %1425% ») : charge + spécialité + lieu + date + certitude.",
+   "note": "Activité médicale (« Médecin ? », « Barbier à Paris en %1425% ») : charge + spécialité + employeur (cour, ville, collège) quand nommé + lieu + date + certitude.",
    "rule": "R4:medicine",
    "cardinalite": "plusieurs par conteneur",
    "status": "proposé",
@@ -10597,7 +10597,7 @@
   "professionalCareer.professorOrPerceptor[].value": {
    "type": "charge",
    "sort": "restructurer",
-   "note": "Professeur/précepteur : charge + discipline + public.",
+   "note": "Professeur/précepteur : charge + employeur (université ou famille patronne) + discipline + public.",
    "rule": "R4:professorOrPerceptor",
    "cardinalite": "plusieurs par conteneur",
    "status": "proposé",
@@ -10789,7 +10789,7 @@
   "professionalCareer.propertiesAdministrator[].value": {
    "type": "charge",
    "sort": "restructurer",
-   "note": "Administrateur de biens : charge + établissement administré.",
+   "note": "Administrateur de biens : charge + employeur (établissement administré).",
    "rule": "R4:propertiesAdministrator",
    "cardinalite": "plusieurs par conteneur",
    "status": "proposé",
@@ -11045,7 +11045,7 @@
   "professionalCareer.representation[].value": {
    "type": "charge",
    "sort": "restructurer",
-   "note": "Représentation (envoyé, procureur…) : charge + mandat + partie représentée.",
+   "note": "Représentation (envoyé, procureur…) : charge + mandat + employeur (partie représentée).",
    "rule": "R4:representation",
    "cardinalite": "plusieurs par conteneur",
    "status": "proposé",
@@ -11253,7 +11253,7 @@
   "professionalCareer.royalAdministration[].value": {
    "type": "charge",
    "sort": "restructurer",
-   "note": "Administration royale : charge + cour/lieu + date.",
+   "note": "Administration royale : charge + employeur (cour royale, chancellerie, hôtel) + date.",
    "rule": "R4:royalAdministration",
    "cardinalite": "plusieurs par conteneur",
    "status": "proposé",
@@ -11445,7 +11445,7 @@
   "professionalCareer.townAdministrator[].value": {
    "type": "charge",
    "sort": "restructurer",
-   "note": "Administrateur municipal : charge + ville + date.",
+   "note": "Administrateur municipal : charge + employeur (la commune, ville comme institution) + date.",
    "rule": "R4:townAdministrator",
    "cardinalite": "plusieurs par conteneur",
    "status": "proposé",
@@ -11893,7 +11893,7 @@
   "professionalCareer.universityFunction[].value": {
    "type": "charge",
    "sort": "restructurer",
-   "note": "Charge universitaire (régent, chancelier…) : répertoire + université + date.",
+   "note": "Charge universitaire (régent, chancelier…) : répertoire + employeur (université, faculté, collège) + date.",
    "rule": "R4:universityFunction",
    "cardinalite": "plusieurs par conteneur",
    "status": "proposé",
@@ -12309,7 +12309,7 @@
   "politicalCareer.importantPosition[].value": {
    "type": "charge",
    "sort": "restructurer",
-   "note": "Position politique éminente : charge + pouvoir + date.",
+   "note": "Position politique éminente : charge + employeur (souverain, cour) + date.",
    "rule": "R4:importantPosition",
    "cardinalite": "plusieurs par conteneur",
    "status": "proposé",
@@ -51461,7 +51461,7 @@
   "commissions.otherCommission[].value": {
    "type": "charge",
    "sort": "restructurer",
-   "note": "Autres commissions : charge + mandant + date.",
+   "note": "Autres commissions : charge + employeur (mandant : pape, roi, chapitre) + date.",
    "rule": "R4:otherCommission",
    "cardinalite": "plusieurs par conteneur",
    "status": "proposé",
@@ -51669,7 +51669,7 @@
   "commissions.universityCommission[].value": {
    "type": "charge",
    "sort": "restructurer",
-   "note": "Commission universitaire : charge + université + mission + date.",
+   "note": "Commission universitaire : charge + employeur (université) + mission + date.",
    "rule": "R4:universityCommission",
    "cardinalite": "plusieurs par conteneur",
    "status": "proposé",

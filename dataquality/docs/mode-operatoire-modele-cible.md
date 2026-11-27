@@ -12,6 +12,7 @@ Ce mode opératoire est **implémenté** dans ce module :
 |---|---|
 | `src/target.js` | Typologie fermée (`SEMANTIC_TYPES`), dictionnaire des conteneurs (`CONTAINERS`) et moteur de règles R1→R5 — **source de vérité, versionnée** |
 | `bin/build-target.js` (`npm run target`) | Dérive `output/target-model.json` de `output/inventory.json` (+ réapplique les overrides à l'export) |
+| `bin/build-charge-repertoire.js` (`npm run repertoire`) | Dérive `output/charge-repertoire.json` — le répertoire des intitulés de charge normalisés et la transposition valeur → `{fonction, employeur, lieu, période}` par champ `charge` |
 | `output/target-model.json` | Livrable machine des **règles**, versionné (comme l'inventaire), régénérable |
 | `output/target-overrides.json` | **Corrections humaines** champ par champ (`chemin → patch`), versionnées et diffables ; fusionnées à la volée, jamais écrasées dans le modèle de règles |
 | Serveur | `GET /api/target`, `GET /api/field/target?path=…` (fiche + gabarit), `PUT`/`DELETE /api/field/target` (édition / rétablissement) |
@@ -55,7 +56,7 @@ d'autorité, règle de normalisation, contrainte de validation.
 | `institution` | `{nom, sigle?, uri}` | interne, ROR/ISNI | `curriculum.university[].value` |
 | `oeuvre` | `{titre, variante?, uri}` | interne, BnF/VIAF | `…opus[].title[].value` |
 | `evenement` | `{type, date?, lieu?, acteurs[], récit}` | dérivés des 3 types ci-dessus | `politicalCareer.exil[].value` |
-| `charge` | `{intituléNormalisé, période?, lieu?, uri?}` | répertoire des charges (à publier) | `ecclesiasticalCareer.benefits[].value` |
+| `charge` | `{intituléNormalisé, employeur?, période?, lieu?, uri?}` | répertoire des charges : `output/charge-repertoire.json` ; employeur = notice institution (ou personne-mandant) | `professionalCareer.lawFunction[].value` |
 | `vocabulaire` | `{code, label}` | liste fermée publiée | `identity.gender[].value`, `…language[].value` |
 | `date` | `{valeur ISO 8601, précision, type?, bornes?}` | ISO 8601-2 | `identity.datesOfActivity[].value` |
 | `texte` | `{contenu, langue}` | ISO 639-2 | `*.comment`, `…incipits[].value` |
@@ -68,6 +69,52 @@ d'autorité, règle de normalisation, contrainte de validation.
 **Règle d'or** : dès qu'un champ est typé `lieu`, `personne`, `institution` ou
 `oeuvre`, l'**uri d'autorité est obligatoire** dans la cible — sinon la fiche
 est refusée en validation.
+
+### Note — le type `charge` : répertoire d'intitulés et transposition par fiche
+
+Réanalyse des 25 feuilles `charge` (56 072 occurrences, 49 974 valeurs distinctes,
+100 % profilées). Le type ne se réduit pas à un intitulé + une période : la
+cible est une **transposition** de chaque valeur en fiche structurée, adossée à
+un **répertoire fermé d'intitulés normalisés**.
+
+**Le répertoire** — `npm run repertoire` dérive `output/charge-repertoire.json` :
+**1 346 intitulés normalisés** (tête nominale seule, singulier, accents
+modernisés, alias latin/français : *nuntius* → nonce, *magister* → maître),
+classés par fréquence. Haut du tableau : chanoine (11 621 occ.), lecteur
+(4 341), candidat (3 992), recteur (1 635), archidiacre (1 511),
+maître-régent (1 392), curé (1 370), chapelain (1 275), procureur (1 227),
+maître (1 200), doyen (1 171), évêque (1 065), prieur (989), abbé (738),
+médecin (577), official (553), prévôt (535), clerc (526), vicaire (498),
+conseiller (493), avocat (267)… Les intitulés rares (< 5 occ.) portent le
+statut « proposition d'extension », jamais valeur libre.
+
+**La transposition** — pour chaque fiche, la valeur se décompose en
+`{ fonction, employeur?, lieu?, discipline?, période? }` (journal complet dans
+`output/charge-transformations.json`, non versionné) :
+
+| Valeur source | Fiche cible |
+|---|---|
+| « Avocat au Parlement de Paris ; » | `{ fonction: avocat, employeur: Parlement de Paris }` |
+| « Conseiller-clerc au Parlement de Paris » | `{ fonction: conseiller-clerc, employeur: Parlement de Paris }` |
+| « Recteur de l'Université de Paris en %1445% » | `{ fonction: recteur, employeur: Université de Paris, période: 1445 }` |
+| « Paris (Nation Anglo-allemande : procureur en %1448%) » | `{ fonction: procureur, employeur: Nation Anglo-allemande, lieu: Paris, période: 1448 }` |
+| « Prieur du couvent de Paris en %1472% » | `{ fonction: prieur, employeur: couvent, lieu: Paris, période: 1472 }` |
+| « Chapelain du pape $URBAIN IV$ » | `{ fonction: chapelain, employeur: pape (→ notice personne) }` |
+
+**Couverture mesurée** : 90 % des occurrences reçoivent un intitulé du
+répertoire (+4 % d'« actes » — provision, expectative, supplique — à requalifier
+hors `charge`), 6 % restent sans fonction résolue (lieu ou institution seuls) et
+1 % sont des récits à extraire manuellement ; les formes non résolues les plus
+fréquentes sont échantillonnées dans le JSON pour arbitrage.
+
+**Enseignements pour le mapping** : les marqueurs `£institution£` sont quasi
+absents des valeurs `charge` (13 / 56 072) — l'employeur s'extrait de la
+formulation (`au/à/en/des + institution`), la tête nominale précédant le premier
+complément ; le motif « Lieu (institution : fonction) » des carrières
+universitaires est très productif ; les index `meta.institutions` sont trop
+bruités (villes, « France$ », disciplines) pour servir de référentiel employeur
+sans arbitrage. Une ville seule (« Évêque de Meaux ») relève de `lieu`, pas
+d'`employeur` ; un souverain ou un pape relève d'une **notice personne**.
 
 ## Étape 2 — Dérivation automatique (règles ordonnées)
 
