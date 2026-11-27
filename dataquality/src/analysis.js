@@ -119,3 +119,93 @@ export function groupValues(values) {
     groups,
   };
 }
+
+/**
+ * Agrège les tables de fréquences de **plusieurs champs** en une liste unique
+ * de valeurs cibles (onglet « Valeurs cibles » du dashboard) : mêmes clés de
+ * rapprochement que l'analyse par champ — nettoyage, puis ordre des mots
+ * ignoré — complétées par la fusion **entre champs** : une même valeur vue
+ * dans `origin.birthPlace[].value` et `death.place[].value` ne ressort qu'une
+ * fois, compteurs cumulés, avec ses variantes brutes et les champs où elle
+ * apparaît.
+ *
+ * Contrairement à `groupValues`, les valeurs sans variante sont conservées
+ * (« toutes les valeurs », pas seulement les regroupements proposés).
+ *
+ * @param {[string, [string, number][]][]} tables paires [chemin, table de fréquences]
+ * @returns {{summary: object, groups: object[]}} groupes triés par occurrences décroissantes
+ */
+export function aggregateValues(tables) {
+  const buckets = new Map();
+  let distinctRaw = 0;
+  let occurrences = 0;
+
+  for (const [fieldPath, values] of tables) {
+    for (const [raw, count] of values) {
+      distinctRaw += 1;
+      occurrences += count;
+      const normalized = normalizeValue(raw);
+      const key = tokenSignature(normalized);
+      let b = buckets.get(key);
+      if (!b) {
+        b = { normalizedForms: new Map(), variants: new Map(), fields: new Map(), total: 0 };
+        buckets.set(key, b);
+      }
+      b.normalizedForms.set(normalized, (b.normalizedForms.get(normalized) || 0) + count);
+      const v = b.variants.get(raw);
+      if (v) {
+        v.count += count;
+        v.fields.set(fieldPath, (v.fields.get(fieldPath) || 0) + count);
+      } else {
+        b.variants.set(raw, { value: raw, count, fields: new Map([[fieldPath, count]]) });
+      }
+      b.fields.set(fieldPath, (b.fields.get(fieldPath) || 0) + count);
+      b.total += count;
+    }
+  }
+
+  const groups = [];
+  for (const b of buckets.values()) {
+    const variants = [...b.variants.values()]
+      .sort(byCountThenAlpha)
+      .map((v) => ({
+        value: v.value,
+        count: v.count,
+        fields: [...v.fields.keys()].sort((a, c) => v.fields.get(c) - v.fields.get(a) || a.localeCompare(c, 'fr')),
+      }));
+    const normalizedList = [...b.normalizedForms.keys()].sort();
+    const source = variants[0]; // variante la plus fréquente, tous champs confondus
+    const canonical = stripPunctuation(source.value);
+    const fields = [...b.fields.entries()]
+      .sort((a, c) => c[1] - a[1] || a[0].localeCompare(c[0], 'fr'))
+      .map(([path, count]) => ({ path, count }));
+    groups.push({
+      canonical,
+      canonicalEmpty: canonical === '',
+      source: source.value,
+      normalized: normalizedList[0],
+      normalizedForms: normalizedList,
+      reordered: normalizedList.length > 1,
+      variants,
+      variantCount: variants.length,
+      total: b.total,
+      fields,
+      fieldCount: fields.length,
+    });
+  }
+  groups.sort((a, b) => b.total - a.total || a.canonical.localeCompare(b.canonical, 'fr'));
+
+  const distinctMerged = buckets.size;
+  return {
+    summary: {
+      fields: tables.length, // champs effectivement exportés (avec valeurs)
+      distinctRaw, // valeurs distinctes sommées sur tous les champs
+      occurrences,
+      values: distinctMerged, // valeurs cibles fusionnées
+      valuesWithVariants: groups.reduce((acc, g) => acc + (g.variantCount > 1 ? 1 : 0), 0),
+      valuesInMultipleFields: groups.reduce((acc, g) => acc + (g.fieldCount > 1 ? 1 : 0), 0),
+      reductionPct: distinctRaw ? Math.round(((distinctRaw - distinctMerged) / distinctRaw) * 1000) / 10 : 0,
+    },
+    groups,
+  };
+}

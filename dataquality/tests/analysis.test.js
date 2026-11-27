@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeValue, stripPunctuation, groupValues } from '../src/analysis.js';
+import { normalizeValue, stripPunctuation, groupValues, aggregateValues } from '../src/analysis.js';
 
 test('normalizeValue nettoie casse, accents et ponctuation', () => {
   assert.equal(normalizeValue('Normandie ?'), 'normandie');
@@ -90,4 +90,51 @@ test('un champ propre produit zéro regroupement', () => {
   assert.equal(summary.distinctMerged, 2);
   assert.equal(summary.noPunctuation, 2);
   assert.equal(summary.singletons, 2);
+});
+
+test('aggregateValues fusionne une même valeur entre plusieurs champs', () => {
+  const { summary, groups } = aggregateValues([
+    ['origin.birthPlace[].value', [['Paris', 40], ['Chartres, France', 10]]],
+    ['residence.city[].value', [['Paris', 6], ['Paris ;', 4]]],
+  ]);
+  assert.equal(summary.fields, 2);
+  assert.equal(summary.distinctRaw, 4); // 2 + 2 distinctes brutes cumulées
+  // « Paris » (40) + « Paris » (6) + « Paris ; » (4) → une seule valeur cible.
+  const paris = groups.find((g) => g.canonical === 'Paris');
+  assert.ok(paris);
+  assert.equal(paris.total, 50);
+  assert.equal(paris.fieldCount, 2);
+  assert.equal(paris.variantCount, 2); // « Paris » et « Paris ; »
+  const varParis = paris.variants.find((v) => v.value === 'Paris');
+  assert.equal(varParis.count, 46);
+  assert.deepEqual(varParis.fields, ['origin.birthPlace[].value', 'residence.city[].value']);
+});
+
+test('aggregateValues conserve les variantes et ordonne par richesse', () => {
+  const { groups } = aggregateValues([
+    ['origin.birthPlace[].value', [['Normandie ?', 1658], ['Normandie ;', 235], ['Rouen', 3]]],
+  ]);
+  assert.equal(groups[0].canonical, 'Normandie');
+  assert.equal(groups[0].variantCount, 2);
+  assert.equal(groups[0].total, 1893);
+  assert.equal(groups[0].fieldCount, 1);
+  assert.equal(groups[1].canonical, 'Rouen');
+  assert.equal(groups[1].variantCount, 1);
+});
+
+test('aggregateValues rapproche l’ordre des mots entre champs', () => {
+  const { groups } = aggregateValues([
+    ['a[].value', [['France, Chartres', 7]]],
+    ['b[].value', [['Chartres, France', 30]]],
+  ]);
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].reordered, true);
+  assert.equal(groups[0].total, 37);
+});
+
+test('aggregateValues sur entrée vide', () => {
+  const { summary, groups } = aggregateValues([]);
+  assert.deepEqual(groups, []);
+  assert.equal(summary.distinctRaw, 0);
+  assert.equal(summary.reductionPct, 0);
 });

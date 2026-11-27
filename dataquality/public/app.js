@@ -15,6 +15,11 @@ const els = {
   footer: document.getElementById('footer'),
   modal: document.getElementById('detail-modal'),
   closeDetail: document.getElementById('btn-close-detail'),
+  tabTree: document.getElementById('tab-tree'),
+  tabTarget: document.getElementById('tab-target'),
+  tvModal: document.getElementById('target-values-modal'),
+  tvBody: document.getElementById('tv-body'),
+  tvClose: document.getElementById('btn-close-tv'),
 };
 
 let INVENTORY = null;
@@ -632,6 +637,210 @@ function collectSamples(node, acc = []) {
   return acc.slice(0, 6);
 }
 
+/* ——— Onglet « Valeurs cibles » : modale type cible → toutes les valeurs + variantes ——— */
+
+let tvView = null; // { type, q, onlyVariants, offset, seq }
+
+function tvDefaultType() {
+  const counts = TARGET.stats.byType;
+  return Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+}
+
+function tvTypeOptions(current) {
+  const counts = TARGET.stats.byType;
+  return Object.keys(TARGET.types)
+    .filter((k) => counts[k])
+    .sort((a, b) => counts[b] - counts[a])
+    .map(
+      (k) =>
+        `<option value="${esc(k)}"${k === current ? ' selected' : ''}>${esc(TARGET.types[k].label || k)} — ${fmt(
+          counts[k]
+        )} champ(s)</option>`
+    )
+    .join('');
+}
+
+function openTargetValues(type) {
+  els.tvModal.hidden = false;
+  document.body.classList.add('modal-open');
+  els.tabTarget.classList.add('active');
+  els.tabTarget.setAttribute('aria-selected', 'true');
+  els.tabTree.classList.remove('active');
+  els.tabTree.setAttribute('aria-selected', 'false');
+  const panel = els.tvModal.querySelector('.detail-panel');
+  if (panel) panel.scrollTop = 0;
+
+  const t = type && TARGET && TARGET.types[type] ? type : TARGET ? tvDefaultType() : null;
+  history.replaceState(null, '', '#cible=' + encodeURIComponent(t || ''));
+  if (!TARGET) {
+    els.tvBody.innerHTML = `<div class="empty-state"><p>Modèle cible non généré.<br/>
+      <span style="font-size:12px">Lancer <code>npm run target</code> puis recharger la page.</span></p></div>`;
+    return;
+  }
+  els.tvBody.innerHTML = `
+    <div class="tv-controls">
+      <label class="tv-type"><span>Type cible</span><select id="tv-type">${tvTypeOptions(t)}</select></label>
+      <div class="search tv-search">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <input id="tv-search" type="search" placeholder="Filtrer les valeurs (forme retenue ou variante)…" autocomplete="off" />
+      </div>
+      <label class="tv-only"><input type="checkbox" id="tv-only" /> avec variantes uniquement</label>
+    </div>
+    <div id="tv-summary"></div>
+    <div class="tv-toolbar"><span class="va-hint" id="tv-meta"></span></div>
+    <div id="tv-list"></div>
+    <button class="ghost" id="tv-more" hidden>Afficher 100 de plus</button>`;
+
+  tvView = { type: t, q: '', onlyVariants: false, offset: 0, seq: 0 };
+  els.tvBody.querySelector('#tv-type').addEventListener('change', (e) => {
+    const onlyVariants = els.tvBody.querySelector('#tv-only').checked;
+    els.tvBody.querySelector('#tv-search').value = '';
+    tvView = { type: e.target.value, q: '', onlyVariants, offset: 0, seq: tvView.seq + 1 };
+    history.replaceState(null, '', '#cible=' + encodeURIComponent(e.target.value));
+    loadTargetValues(false);
+  });
+  let tvTimer = null;
+  els.tvBody.querySelector('#tv-search').addEventListener('input', (e) => {
+    clearTimeout(tvTimer);
+    const q = e.target.value.trim();
+    tvTimer = setTimeout(() => {
+      if (!tvView) return;
+      tvView = { ...tvView, q, offset: 0, seq: tvView.seq + 1 };
+      loadTargetValues(false);
+    }, 250);
+  });
+  els.tvBody.querySelector('#tv-only').addEventListener('change', (e) => {
+    if (!tvView) return;
+    tvView = { ...tvView, onlyVariants: e.target.checked, offset: 0, seq: tvView.seq + 1 };
+    loadTargetValues(false);
+  });
+  els.tvBody.querySelector('#tv-more').addEventListener('click', () => {
+    if (!tvView) return;
+    tvView.offset += 100;
+    loadTargetValues(true);
+  });
+  loadTargetValues(false);
+}
+
+function closeTargetValues() {
+  els.tvModal.hidden = true;
+  document.body.classList.remove('modal-open');
+  els.tvBody.innerHTML = '';
+  els.tabTarget.classList.remove('active');
+  els.tabTarget.setAttribute('aria-selected', 'false');
+  els.tabTree.classList.add('active');
+  els.tabTree.setAttribute('aria-selected', 'true');
+  tvView = null;
+  history.replaceState(null, '', location.pathname + location.search);
+}
+
+function tvBannerHtml(p) {
+  const s = p.summary;
+  const tpl = TARGET.types[p.type] || {};
+  return `<div class="cible-banner">
+      <span class="cb-type">→ ${esc(p.label)}</span>
+      <span><b>${fmt(s.fields)}</b> champ(s) identifié(s) « ${esc(p.label.toLowerCase())} » ·
+        <b>${fmt(s.distinctRaw)}</b> valeurs distinctes (tous champs) → <b>${fmt(s.values)}</b> valeurs cibles
+        fusionnées <span class="delta">−${fmt(s.distinctRaw - s.values)}</span>
+        (${s.reductionPct.toLocaleString('fr-FR')} %) · <b>${fmt(s.valuesWithVariants)}</b> avec variantes ·
+        <b>${fmt(s.valuesInMultipleFields)}</b> présente(s) dans plusieurs champs.
+        ${tpl.structure ? ` Structure cible : <code class="tv-struct">${esc(tpl.structure)}</code>.` : ''}</span>
+    </div>
+    ${p.fieldsWithoutValues ? `<p class="va-note">${fmt(p.fieldsWithoutValues)} champ(s) de ce type sans valeurs exportées — relancer « npm run extract ».</p>` : ''}
+    <div class="section-title">Valeurs identifiées en cible</div>`;
+}
+
+/** Groupe fusionné, même vocabulaire visuel que la modale d’analyse (groupHtml). */
+function tvGroupHtml(g, type) {
+  let title, extra = '';
+  if (g.cible) {
+    const rendu = g.cible.parts
+      .map((p, i) => `${i ? '<span class="lv-sep">/</span>' : ''}<span class="lv lv-${esc(p.niveau)}">${esc(p.label)}</span>`)
+      .join(' ');
+    title = `${rendu}${g.cible.inconnues.length ? ` <span class="lv lv-inconnu" title="terme non rattaché : à ajouter au référentiel">+ ${esc(g.cible.inconnues.join(' '))}</span>` : ''}`;
+    const ecarts = (g.cible.ecarts || []).map((e) => `<div class="group-ecart">⚠ ${esc(e)}</div>`).join('');
+    extra = `<div class="group-brute">forme brute retenue : ${g.canonicalEmpty ? '<i>(vide — ponctuation seule)</i>' : esc(g.canonical)} <span class="va-hint">(variante la plus fréquente « ${esc(g.source)} » sans sa ponctuation)</span></div>${ecarts}`;
+  } else {
+    title = g.canonicalEmpty ? '<i>(vide — ponctuation seule)</i>' : esc(g.canonical);
+    extra = `<div class="group-brute"><span class="va-hint">variante la plus fréquente « ${esc(g.source)} » sans sa ponctuation</span>${
+      type === 'lieu' && !g.canonicalEmpty ? ' <span class="badge rate low">non cartographié — à ajouter au référentiel</span>' : ''
+    }</div>`;
+  }
+  const variants = g.variants
+    .map(
+      (v) =>
+        `<div class="value-row"><span class="val">${esc(v.value)}${
+          v.fieldCount > 1 ? ` <span class="va-hint">· ${v.fieldCount} champ(s)</span>` : ''
+        }</span><span class="cnt">${fmt(v.count)}</span></div>`
+    )
+    .join('');
+  const forms =
+    g.normalizedForms.map((f) => `<code>${esc(f)}</code>`).join(' + ') +
+    (g.reordered ? ' <span class="badge type">ordre des mots ignoré</span>' : '');
+  const fields =
+    g.fields
+      .map(
+        (f) =>
+          `<code class="path" data-goto="${esc(f.path)}" title="${fmt(f.count)} occurrence(s) dans ce champ — cliquer pour ouvrir l'analyse">${esc(f.path)}</code>`
+      )
+      .join(' · ') + (g.fieldCount > g.fields.length ? ` <span class="va-hint">+${g.fieldCount - g.fields.length} autre(s)</span>` : '');
+  return `<details class="group">
+    <summary>
+      <span class="group-canonical">${title}</span>
+      ${g.variantCount > 1 ? `<span class="badge struct">${fmt(g.variantCount)} variantes</span>` : '<span class="badge type">forme unique</span>'}
+      ${g.fieldCount > 1 ? `<span class="badge cible t-${esc(type)}" title="la valeur apparaît dans ${g.fieldCount} champs de ce type">${fmt(g.fieldCount)} champs</span>` : ''}
+      <span class="group-total">${fmt(g.total)} occ.</span>
+    </summary>
+    <div class="group-body">
+      ${extra}
+      <div class="group-norm">clé : ${forms}</div>
+      ${variants}
+      ${g.variantsTruncated ? `<p class="va-hint">… ${fmt(g.variantCount - g.variants.length)} variante(s) supplémentaire(s) non affichée(s).</p>` : ''}
+      ${g.fieldCount > 1 ? `<div class="tv-fields"><span class="va-hint">présente dans :</span> ${fields}</div>` : `<div class="tv-fields">${fields}</div>`}
+    </div>
+  </details>`;
+}
+
+async function loadTargetValues(append) {
+  const view = tvView;
+  const list = document.getElementById('tv-list');
+  if (!list || !view) return;
+  if (!append) {
+    document.getElementById('tv-summary').innerHTML = '';
+    document.getElementById('tv-meta').textContent = '';
+    list.innerHTML =
+      '<span class="va-hint">agrégation des valeurs de ce type… (première ouverture un peu longue, puis en cache)</span>';
+  }
+  const params = new URLSearchParams({ type: view.type, limit: '100', offset: String(view.offset) });
+  if (view.q) params.set('q', view.q);
+  if (view.onlyVariants) params.set('onlyVariants', '1');
+  let res;
+  try {
+    res = await fetch('api/target/values?' + params);
+  } catch (err) {
+    list.innerHTML = `<p class="warn">API injoignable (${esc(err.message)}).</p>`;
+    return;
+  }
+  const errBody = res.ok ? null : await res.json().catch(() => ({}));
+  if (tvView !== view) return; // le type / le filtre a changé entre-temps
+  if (!res.ok) {
+    list.innerHTML = `<p class="warn">${esc((errBody && errBody.error) || 'agrégation indisponible')}</p>` +
+      (errBody && errBody.detail ? `<p class="va-note">${esc(errBody.detail)}</p>` : '');
+    return;
+  }
+  const payload = await res.json();
+  if (!append) document.getElementById('tv-summary').innerHTML = tvBannerHtml(payload);
+  const rows = payload.slice.map((g) => tvGroupHtml(g, payload.type)).join('');
+  if (append) list.insertAdjacentHTML('beforeend', rows);
+  else list.innerHTML = rows || '<p class="va-note">Aucune valeur ne correspond au filtre.</p>';
+  const shown = Math.min(view.offset + payload.slice.length, payload.total);
+  document.getElementById('tv-meta').textContent =
+    `${fmt(payload.total)} valeur(s)${view.q ? ` pour « ${view.q} »` : ''} sur ${fmt(payload.totalAll)} fusionnées — ${fmt(
+      shown
+    )} affichée(s)`;
+  document.getElementById('tv-more').hidden = shown >= payload.total;
+}
+
 /* ——— Modale détail ——— */
 
 function openDetail() {
@@ -787,12 +996,33 @@ async function boot() {
   els.modal.addEventListener('click', (e) => {
     if (e.target === els.modal) closeDetail();
   });
+
+  // Onglet « Valeurs cibles » : clique sur l'onglet → ouvre la modale ; la
+  // fermer fait revenir à l'onglet « Arborescence ».
+  els.tabTarget.addEventListener('click', () => openTargetValues());
+  els.tabTree.addEventListener('click', closeTargetValues);
+  els.tvClose.addEventListener('click', closeTargetValues);
+  els.tvModal.addEventListener('click', (e) => {
+    if (e.target === els.tvModal) closeTargetValues();
+  });
+  // liens vers les champs d'origine : ferme la modale cible, ouvre l'analyse du champ
+  els.tvBody.addEventListener('click', (e) => {
+    const goto = e.target.closest('code.path[data-goto]');
+    if (!goto) return;
+    closeTargetValues();
+    select(goto.dataset.goto);
+  });
+
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !els.modal.hidden) closeDetail();
+    if (e.key !== 'Escape') return;
+    if (!els.tvModal.hidden) closeTargetValues();
+    else if (!els.modal.hidden) closeDetail();
   });
 
   const m = location.hash.match(/^#path=(.+)$/);
+  const c = location.hash.match(/^#cible=(.+)$/);
   if (m) select(decodeURIComponent(m[1]));
+  else if (c) openTargetValues(decodeURIComponent(c[1]));
 }
 
 boot();

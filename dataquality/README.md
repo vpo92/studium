@@ -136,6 +136,9 @@ API du serveur : `GET /api/inventory`, `GET /api/field?path=<chemin>`,
   distinctes **brutes → après nettoyage → après rapprochement** (pourcentage
   de réduction) et propositions de regroupement des valeurs similaires ;
 - `GET /api/target` — modèle cible complet (typologie, stats, fiche par chemin) ;
+- `GET /api/target/values?type=<cible>&q=&onlyVariants=&offset=&limit=` —
+  toutes les valeurs identifiées en cible pour un type (agrégat des tables de
+  fréquences de tous les champs portant ce type, fusionnées entre champs) ;
 - `GET /api/field/target?path=` — fiche de modélisation cible d'un champ
   (type, sort, statut, règle appliquée, signals) + gabarit du type ;
 - `PUT /api/field/target` / `DELETE /api/field/target?path=` — édition /
@@ -239,6 +242,27 @@ Chaque fiche cible est **éditable** depuis le panneau d'analyse (bouton
 
 Endpoints : `PUT /api/field/target` (corps `{path, type?, sort?, status?,
 cardinalite?, note?}`), `DELETE /api/field/target?path=` (rétablir la règle).
+
+## Onglet « Valeurs cibles »
+
+Un onglet **→ Valeurs cibles** ouvre une modale qui répond à la question
+« qu'est-ce que le modèle cible retient comme valeurs pour tel type ? » :
+
+- **sélecteur de type cible** (lieu, personne, œuvre…) trié par nombre de champs,
+  pré-rempli par `output/target-model.json` ;
+- pour le type choisi, le serveur **agrège les tables de fréquences de tous les
+  champs portant ce type** (`aggregateValues` dans `src/analysis.js`) : une même
+  valeur vue dans plusieurs champs ne ressort qu'**une fois**, compteurs cumulés ;
+- chaque **valeur cible** est affichée avec ses **variantes** (nettoyage
+  ponctuation/casse/accents + ordre des mots ignoré, exactement comme la modale
+  d'analyse), la forme brute retenue, les écarts source/référentiel et les
+  **champs d'origine** (cliquables → ouvrent l'analyse du champ) ;
+- le type `lieu` bénéficie de la **restitution « Pays / Région / Ville »** ;
+  les autres types restent en rendu brut ;
+- recherche plein texte (`q`), filtre « avec variantes uniquement », pagination.
+
+L'agrégat complet par type est **mis en cache** côté serveur (invalidé quand
+`inventory.json` ou le modèle cible change) ; `?refresh=1` force le recalcul.
 
 ## Sécurité
 

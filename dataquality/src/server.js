@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { readValues } from './values.js';
-import { groupValues } from './analysis.js';
+import { groupValues, aggregateValues } from './analysis.js';
 import { mapToTarget } from './mapping.js';
 import { sanitizeTargetPatch, withOverrides } from './target.js';
 
@@ -25,6 +25,7 @@ const TARGET_OVERRIDES_FILE =
   process.env.TARGET_OVERRIDES_FILE || path.join(path.dirname(INVENTORY_FILE), 'target-overrides.json');
 const valuesCache = new Map();
 const analysisCache = new Map();
+const targetValuesCache = new Map(); // type → { sig, payload } — valeurs agrégées par type cible
 
 let cache = { mtimeMs: -1, data: null };
 let targetCache = { sig: null, model: null, modelMtime: -1, ovr: {}, ovrMtime: -1, merged: null };
@@ -266,6 +267,100 @@ export function createApp() {
       if (err.code === 'ENOENT') return targetMissing(res);
       res.status(500).json({ error: err.message });
     }
+  });
+
+  // Toutes les valeurs identifiées en cible pour un type : agrège les tables de
+  // fréquences de TOUS les champs portant ce type (nettoyage + ordre des mots
+  // ignoré + fusion entre champs) — alimente la modale de l'onglet « Valeurs
+  // cibles ». Pagination par `limit` (défaut 100), recherche `q`, filtre
+  // `onlyVariants=1` (valeurs ayant ≥ 2 variantes). L'agrégat complet est mis
+  // en cache par type, invalidé quand le modèle cible ou l'inventaire change.
+  app.get('/api/target/values', (req, res) => {
+    const type = (req.query.type || '').toString();
+    let model;
+    try {
+      model = readTarget();
+    } catch (err) {
+      if (err.code === 'ENOENT') return targetMissing(res);
+      return res.status(500).json({ error: err.message });
+    }
+    if (!type) return res.status(400).json({ error: 'paramètre « type » requis' });
+    if (!model.types[type]) {
+      return res
+        .status(400)
+        .json({ error: `type cible inconnu : ${type}`, detail: 'types disponibles : ' + Object.keys(model.types).join(', ') });
+    }
+
+    let invMtime = -1;
+    try {
+      invMtime = fs.statSync(INVENTORY_FILE).mtimeMs; // proxy : `npm run extract` réécrit inventaire + valeurs ensemble
+    } catch {
+      /* inventaire absent — readValuesCached répond */
+    }
+    const sig = `${targetCache.sig}|${invMtime}`;
+    let entry = targetValuesCache.get(type);
+    if (!entry || entry.sig !== sig || req.query.refresh === '1') {
+      const paths = Object.keys(model.fields).filter(
+        (p) => model.fields[p].type === type && model.fields[p].rule !== 'AGG'
+      );
+      const tables = [];
+      let missing = 0;
+      for (const p of paths) {
+        const found = readValuesCached(p);
+        if (!found) {
+          missing += 1;
+          continue;
+        }
+        tables.push([p, found.data.values]);
+      }
+      const { summary, groups } = aggregateValues(tables);
+      entry = {
+        sig,
+        payload: { type, label: model.types[type].label || type, fieldsWithoutValues: missing, summary, groups },
+      };
+      targetValuesCache.set(type, entry);
+    }
+    const { payload } = entry;
+
+    const q = (req.query.q || '').toString().trim().toLowerCase();
+    let groups = payload.groups;
+    if (req.query.onlyVariants === '1') groups = groups.filter((g) => g.variantCount > 1);
+    if (q) {
+      groups = groups.filter(
+        (g) => g.canonical.toLowerCase().includes(q) || g.variants.some((v) => v.value.toLowerCase().includes(q))
+      );
+    }
+    const limit = clampInt(req.query.limit, 100, 1, 500);
+    const offset = clampInt(req.query.offset, 0, 0, Number.MAX_SAFE_INTEGER);
+    const slice = groups.slice(offset, offset + limit).map((g) => {
+      const cible = mapToTarget(type, g.canonical); // rendu « Pays / Région / Ville » pour lieu
+      return {
+        canonical: g.canonical,
+        canonicalEmpty: g.canonicalEmpty,
+        source: g.source,
+        normalized: g.normalized,
+        normalizedForms: g.normalizedForms.slice(0, 4),
+        reordered: g.reordered,
+        total: g.total,
+        variantCount: g.variantCount,
+        variantsTruncated: g.variantCount > 30,
+        variants: g.variants.slice(0, 30).map((v) => ({ value: v.value, count: v.count, fieldCount: v.fields.length })),
+        fieldCount: g.fieldCount,
+        fields: g.fields.slice(0, 8),
+        cible: cible || undefined,
+      };
+    });
+    res.json({
+      type: payload.type,
+      label: payload.label,
+      fieldsWithoutValues: payload.fieldsWithoutValues,
+      summary: payload.summary,
+      total: groups.length,
+      totalAll: payload.groups.length,
+      offset,
+      limit,
+      slice,
+    });
   });
 
   // Fiche de modélisation cible d'un champ : règle appliquée + gabarit du type.

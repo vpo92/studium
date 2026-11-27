@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Studium — Cartographie du modèle</title>
-  <link rel="stylesheet" href="style.css?v=8" />
+  <link rel="stylesheet" href="style.css?v=9" />
 </head>
 <body>
   <header class="topbar">
@@ -17,6 +17,11 @@
     </div>
     <div class="chips" id="meta-chips"></div>
   </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" id="tab-tree" role="tab" aria-selected="true">Arborescence</button>
+    <button class="tab" id="tab-target" role="tab" aria-selected="false" title="Ouvrir la modale des valeurs identifiées en cible">→ Valeurs cibles</button>
+  </div>
 
   <div class="toolbar">
     <div class="search">
@@ -52,8 +57,18 @@
     </div>
   </div>
 
+  <div class="modal-overlay" id="target-values-modal" role="dialog" aria-modal="true" aria-label="Valeurs identifiées en cible" hidden>
+    <div class="detail-panel card">
+      <div class="detail-header">
+        <span class="detail-title">Valeurs identifiées en cible</span>
+        <button id="btn-close-tv" class="ghost">Fermer</button>
+      </div>
+      <div class="detail-body" id="tv-body"></div>
+    </div>
+  </div>
+
   <footer class="footer" id="footer"></footer>
 
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
