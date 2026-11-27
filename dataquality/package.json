@@ -6,6 +6,7 @@
   "main": "src/server.js",
   "scripts": {
     "extract": "node bin/extract.js",
+    "target": "node bin/build-target.js",
     "serve": "node src/server.js",
     "test": "node --test tests/",
     "docker:build": "docker build -t studium/dataquality:latest ."

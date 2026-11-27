@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Studium — Cartographie du modèle</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body>
   <header class="topbar">
@@ -29,6 +29,10 @@
     <select id="filter-type" title="Filtrer par type">
       <option value="">Tous types</option>
     </select>
+    <select id="filter-target" title="Filtrer par type cible" hidden>
+      <option value="">Types cible — tous</option>
+      <option value="__arbitre">⚠ à arbitrer</option>
+    </select>
     <button id="btn-expand" class="ghost">Déplier tout</button>
     <button id="btn-collapse" class="ghost">Replier tout</button>
     <span class="count" id="visible-count"></span>
@@ -36,16 +40,20 @@
 
   <main class="layout">
     <section class="tree-panel card" id="tree" aria-label="Arborescence des champs"></section>
-    <aside class="detail-panel card" id="detail" aria-label="Analyse du champ">
-      <div class="empty-state">
-        <div class="orb"></div>
-        <p>Sélectionnez un champ dans l’arborescence<br />pour afficher son analyse détaillée.</p>
-      </div>
-    </aside>
   </main>
+
+  <div class="modal-overlay" id="detail-modal" role="dialog" aria-modal="true" aria-label="Analyse du champ" hidden>
+    <div class="detail-panel card">
+      <div class="detail-header">
+        <span class="detail-title">Analyse détaillée</span>
+        <button id="btn-close-detail" class="ghost">Fermer</button>
+      </div>
+      <div class="detail-body" id="detail"></div>
+    </div>
+  </div>
 
   <footer class="footer" id="footer"></footer>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
