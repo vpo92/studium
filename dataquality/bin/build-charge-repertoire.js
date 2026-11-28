@@ -21,6 +21,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LIEU_REF } from '../src/mapping.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
@@ -31,11 +32,16 @@ const VALUES_DIR = path.join(ROOT, 'output', 'values');
 const model = JSON.parse(fs.readFileSync(path.join(ROOT, 'output', 'target-model.json'), 'utf8'));
 const chargePaths = new Map(
   Object.entries(model.fields)
-    .filter(([, f]) => f.type === 'charge' && /^R4/.test(f.rule || ''))
+    .filter(([, f]) => f.type === 'charge' && /^R1/.test(f.rule || ''))
     .map(([p]) => [p, p.split('.')[1].replace('[].value', '')])
 );
 
-/* ——— référentiels approximatifs (index meta des notices) ——— */
+/* ——— référentiels approximatifs (lieux, institutions) ———
+ * L'extraction simplifiée ne produit plus les index `meta.places` /
+ * `meta.institutions`. Si d'anciennes tables sont encore sur disque on les
+ * utilise ; sinon on se rabat sur le référentiel de lieux de `src/mapping.js`
+ * (villes/régions/pays éditorialisés) et sur les feuilles `value` typées
+ * `institution` du modèle cible. */
 
 const norm = (s) => String(s)
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -46,8 +52,10 @@ const norm = (s) => String(s)
 const places = new Set();
 const placeOcc = new Map();
 const institutions = new Set();
+let legacyMetaIndexes = 0;
 for (const f of fs.readdirSync(VALUES_DIR)) {
   if (!/_meta_(places|institutions)__/.test(f)) continue;
+  legacyMetaIndexes += 1;
   const bag = /places/.test(f) ? places : institutions;
   for (const [v, n] of JSON.parse(fs.readFileSync(path.join(VALUES_DIR, f), 'utf8')).values) {
     const x = norm(v);
@@ -56,9 +64,42 @@ for (const f of fs.readdirSync(VALUES_DIR)) {
     if (/places/.test(f)) placeOcc.set(x, (placeOcc.get(x) || 0) + n);
   }
 }
+
 /* Villes avérées : toponymes fréquents des index (un titre rare comme « Prêtre »
    indexé par erreur dans meta.places ne devient pas un critère d'élimination). */
-const CITIES = new Set([...placeOcc.entries()].filter(([, n]) => n >= 150).map(([k]) => k));
+const CITIES = new Set();
+if (legacyMetaIndexes > 0) {
+  for (const [k, n] of placeOcc) if (n >= 150) CITIES.add(k);
+} else {
+  console.warn(
+    '⚠ Index meta.places/meta.institutions absents (extraction simplifiée) : ' +
+      'référentiels de repli = LIEU_REF (mapping.js) + feuilles typées institution.'
+  );
+  for (const e of LIEU_REF) {
+    for (const label of [e.l, ...(e.v || [])]) {
+      const k = norm(label);
+      if (!k) continue;
+      places.add(k);
+      if (e.t === 'ville') CITIES.add(k);
+    }
+  }
+  const institutionPaths = new Set(
+    Object.entries(model.fields)
+      .filter(([, f]) => f.type === 'institution' && /^R1/.test(f.rule || ''))
+      .map(([p]) => p)
+  );
+  for (const f of fs.readdirSync(VALUES_DIR)) {
+    if (!/_value__/.test(f)) continue;
+    const j = JSON.parse(fs.readFileSync(path.join(VALUES_DIR, f), 'utf8'));
+    if (!institutionPaths.has(j.path)) continue;
+    for (const [v] of j.values) {
+      const k = norm(v);
+      // formes courtes et non narratives seulement (« Parlement de Paris »,
+      // jamais une phrase datée « Paris %1464%. »)
+      if (k && k.length >= 4 && k.length <= 48 && !/[%\d]/.test(k)) institutions.add(k);
+    }
+  }
+}
 
 /* ——— lexiques de la transformation ——— */
 

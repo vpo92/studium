@@ -1,7 +1,8 @@
 /**
  * Micro-serveur du dashboard (livérable 3) : sert l'inventaire JSON et l'UI
- * statique. Lecture seule ; binds par défaut sur 127.0.0.1 (HOST=0.0.0.0 pour
- * le conteneur Docker).
+ * statique. Bind par défaut sur 127.0.0.1 (HOST=0.0.0.0 pour le conteneur
+ * Docker). Seules écritures : les fichiers d'édition locale du modèle cible
+ * (`target-overrides.json`, `target-types.json`) — jamais la base MongoDB.
  */
 
 import path from 'node:path';
@@ -11,7 +12,17 @@ import express from 'express';
 import { readValues } from './values.js';
 import { groupValues, aggregateValues } from './analysis.js';
 import { mapToTarget } from './mapping.js';
-import { sanitizeTargetPatch, withOverrides } from './target.js';
+import { categoryFor } from './classifiers.js';
+import {
+  sanitizeTargetPatch,
+  withOverrides,
+  sanitizeTypeKey,
+  sanitizeTypeDef,
+  withTypes,
+  containersUsingType,
+  SEMANTIC_TYPES,
+  TYPE_FIELDS,
+} from './target.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
@@ -23,12 +34,15 @@ const VALUES_DIR = process.env.VALUES_DIR || path.join(path.dirname(INVENTORY_FI
 const TARGET_FILE = process.env.TARGET_FILE || path.join(path.dirname(INVENTORY_FILE), 'target-model.json');
 const TARGET_OVERRIDES_FILE =
   process.env.TARGET_OVERRIDES_FILE || path.join(path.dirname(INVENTORY_FILE), 'target-overrides.json');
+const TARGET_TYPES_FILE =
+  process.env.TARGET_TYPES_FILE || path.join(path.dirname(INVENTORY_FILE), 'target-types.json');
 const valuesCache = new Map();
 const analysisCache = new Map();
 const targetValuesCache = new Map(); // type → { sig, payload } — valeurs agrégées par type cible
 
 let cache = { mtimeMs: -1, data: null };
 let targetCache = { sig: null, model: null, modelMtime: -1, ovr: {}, ovrMtime: -1, merged: null };
+let typesCache = { mtimeMs: -2, store: null }; // -2 = « jamais lu » ; -1 = fichier absent
 
 function clampInt(raw, fallback, min, max) {
   const n = Number.parseInt(raw, 10);
@@ -69,8 +83,49 @@ function readTargetOvr() {
   return targetCache.ovr;
 }
 
+/** Registre local des types cibles (`target-types.json`), absent = code seul. */
+function readTypesStore() {
+  let mtimeMs = -1;
+  try {
+    mtimeMs = fs.statSync(TARGET_TYPES_FILE).mtimeMs;
+  } catch {
+    /* fichier absent : aucun type créé/édité/supprimé */
+  }
+  if (typesCache.mtimeMs !== mtimeMs) {
+    const store = mtimeMs === -1 ? {} : JSON.parse(fs.readFileSync(TARGET_TYPES_FILE, 'utf8'));
+    typesCache.store = { types: store.types || {}, removed: store.removed || [] };
+    typesCache.mtimeMs = mtimeMs;
+  }
+  return typesCache.store;
+}
+
+function writeTypesStore(store) {
+  const payload = {
+    updatedAt: new Date().toISOString(),
+    tool: 'dashboard dataquality — registre des types cibles',
+    doc: 'types = définitions complètes (créations et éditions) ; removed = types du code supprimés. Retirer une entrée = retour à la définition du code.',
+    types: store.types,
+    removed: store.removed,
+  };
+  const tmp = TARGET_TYPES_FILE + '.tmp';
+  fs.mkdirSync(path.dirname(TARGET_TYPES_FILE), { recursive: true });
+  fs.writeFileSync(tmp, JSON.stringify(payload, null, 1) + '\n');
+  fs.renameSync(tmp, TARGET_TYPES_FILE);
+  typesCache.mtimeMs = -1;
+  targetCache.sig = null; // le modèle servi change (types fusionnés)
+  targetValuesCache.clear(); // les agrégats par type dépendent des libellés/existence
+  analysisCache.clear(); // l'analyse d'un champ affiche le libellé du type
+}
+
+/** Copie du store, prête à muter puis à réécrire. */
+function cloneTypesStore() {
+  const store = readTypesStore();
+  return { types: { ...store.types }, removed: [...store.removed] };
+}
+
 /**
- * Modèle cible servi = base (règles) + overrides fusionnés à la volée.
+ * Modèle cible servi = base (règles) + overrides fusionnés à la volée +
+ * registre local des types (page « Types cibles »).
  * La base pure est reconstruite depuis le fichier (l'artefact peut avoir été
  * régénéré avec des overrides déjà appliqués : `base` contient alors les
  * fiches d'origine), puis les overrides courants sont replaqués — un chemin
@@ -79,10 +134,14 @@ function readTargetOvr() {
 function readTarget() {
   const file = readTargetModel();
   const ovr = readTargetOvr();
-  const sig = `${targetCache.modelMtime}|${targetCache.ovrMtime}`;
+  readTypesStore(); // recharge le registre ; son mtime participe à la signature du cache
+  const sig = `${targetCache.modelMtime}|${targetCache.ovrMtime}|${typesCache.mtimeMs}`;
   if (targetCache.sig !== sig) {
     const pure = { ...file, fields: { ...file.fields } };
     for (const [p, fiche] of Object.entries(file.base || {})) pure.fields[p] = fiche;
+    // Les types effectifs (code + registre) sont fusionnés AVANT les overrides :
+    // un override peut légitimement mapper un champ sur un type créé localement.
+    pure.types = withTypes(pure.types, readTypesStore());
     targetCache.merged = withOverrides(pure, ovr);
     targetCache.sig = sig;
   }
@@ -133,6 +192,16 @@ function readValuesCached(fieldPath) {
 
 export function createApp() {
   const app = express();
+
+  // Compat proxy en préfixe de chemin (ex. dev : /proxy/3100/types.html).
+  // Si le proxy transmet l'URL telle quelle (sans dériver le préfixe), on le
+  // retire ici : statique et API répondent sous les deux formes. Les liens et
+  // fetchs du front sont relatifs, ils restent cohérents dans les deux cas.
+  const PROXY_PREFIX_RE = /^\/proxy\/\d+(?=\/|$)/;
+  app.use((req, res, next) => {
+    if (PROXY_PREFIX_RE.test(req.url)) req.url = req.url.replace(PROXY_PREFIX_RE, '') || '/';
+    next();
+  });
 
   app.get('/api/health', (req, res) => {
     let generatedAt = null;
@@ -399,7 +468,7 @@ export function createApp() {
     if (!model.fields[fieldPath]) {
       return res.status(404).json({ error: `chemin inconnu du modèle cible : ${fieldPath}` });
     }
-    const clean = sanitizeTargetPatch(req.body || {});
+    const clean = sanitizeTargetPatch(req.body || {}, model.types);
     if (!clean.ok) return res.status(400).json({ error: clean.error });
 
     const ovr = { ...readTargetOvr() };
@@ -421,6 +490,176 @@ export function createApp() {
     writeOverrides(ovr);
     const merged = readTarget();
     res.json({ ok: true, path: fieldPath, fiche: merged.fields[fieldPath] || null, stats: merged.stats, overrideCount: Object.keys(ovr).length });
+  });
+
+  /* ——— Types cibles (page types.html) : registre + analyse des mappings ——— */
+
+  // Liste des types effectifs, avec origine (code | edited | custom) et usage.
+  app.get('/api/types', (req, res) => {
+    let model;
+    try {
+      model = readTarget();
+    } catch (err) {
+      if (err.code === 'ENOENT') return targetMissing(res);
+      return res.status(500).json({ error: err.message });
+    }
+    const store = readTypesStore();
+    const fieldCount = new Map();
+    for (const f of Object.values(model.fields)) {
+      if (f.rule === 'AGG') continue;
+      fieldCount.set(f.type, (fieldCount.get(f.type) || 0) + 1);
+    }
+    const types = Object.entries(model.types).map(([key, def]) => ({
+      key,
+      ...def,
+      origin: store.types[key] ? (SEMANTIC_TYPES[key] ? 'edited' : 'custom') : 'code',
+      usage: { fields: fieldCount.get(key) || 0, containers: containersUsingType(key).length },
+    }));
+    types.sort((a, b) => b.usage.fields - a.usage.fields || a.key.localeCompare(b.key, 'fr'));
+    const removed = (store.removed || [])
+      .filter((k) => SEMANTIC_TYPES[k])
+      .map((k) => ({ key: k, label: SEMANTIC_TYPES[k].label, origin: 'removed', usage: { fields: 0, containers: 0 } }));
+    res.json({ generatedAt: model.meta.generatedAt, scalarLeaves: model.stats.scalar, types, removed });
+  });
+
+  // Analyse : la liste des champs mappés en cible sur ce type (triée par occurrences).
+  app.get('/api/types/:key/fields', (req, res) => {
+    let model;
+    try {
+      model = readTarget();
+    } catch (err) {
+      if (err.code === 'ENOENT') return targetMissing(res);
+      return res.status(500).json({ error: err.message });
+    }
+    const key = req.params.key;
+    const def = model.types[key];
+    if (!def) return res.status(404).json({ error: `type cible inconnu : ${key}` });
+    const fields = Object.entries(model.fields)
+      .filter(([, f]) => f.type === key && f.rule !== 'AGG')
+      .map(([path, f]) => ({
+        path,
+        category: categoryFor(path.split('.')[0]).label,
+        rule: f.rule,
+        sort: f.sort,
+        status: f.status,
+        cardinalite: f.cardinalite,
+        edited: Boolean(f.edited),
+        occurrences: f.signals ? f.signals.occurrences : null,
+        distinct: f.signals ? f.signals.distinct : null,
+        valuesApproximate: f.signals ? Boolean(f.signals.valuesApproximate) : false,
+        note: f.note,
+      }))
+      .sort((a, b) => (b.occurrences || 0) - (a.occurrences || 0) || a.path.localeCompare(b.path, 'fr'));
+    const summary = { fields: fields.length, occurrences: 0, distinct: 0, parSort: {}, parStatut: {} };
+    for (const f of fields) {
+      summary.occurrences += f.occurrences || 0;
+      summary.distinct += f.distinct || 0;
+      summary.parSort[f.sort] = (summary.parSort[f.sort] || 0) + 1;
+      summary.parStatut[f.status] = (summary.parStatut[f.status] || 0) + 1;
+    }
+    res.json({ type: key, label: def.label || key, definition: def, fields, containers: containersUsingType(key), summary });
+  });
+
+  // Créer un type cible (écrit dans target-types.json, jamais dans le code).
+  app.post('/api/types', express.json({ limit: '16kb' }), (req, res) => {
+    const cleanKey = sanitizeTypeKey(req.body && req.body.key);
+    if (!cleanKey.ok) return res.status(400).json({ error: cleanKey.error });
+    const clean = sanitizeTypeDef(req.body || {});
+    if (!clean.ok) return res.status(400).json({ error: clean.error });
+    let model;
+    try {
+      model = readTarget();
+    } catch (err) {
+      if (err.code === 'ENOENT') return targetMissing(res);
+      return res.status(500).json({ error: err.message });
+    }
+    const key = cleanKey.key;
+    if (model.types[key]) return res.status(409).json({ error: `type déjà existant : ${key}` });
+    const def = {};
+    for (const field of Object.keys(TYPE_FIELDS)) def[field] = clean.def[field] || '';
+    const store = cloneTypesStore();
+    store.types[key] = def;
+    store.removed = store.removed.filter((k) => k !== key); // réécriture d'un type supprimé
+    writeTypesStore(store);
+    const merged = readTarget();
+    res.status(201).json({ ok: true, type: merged.types[key], origin: SEMANTIC_TYPES[key] ? 'edited' : 'custom' });
+  });
+
+  // Éditer un type cible (patch : seules les rubriques fournies changent).
+  app.put('/api/types/:key', express.json({ limit: '16kb' }), (req, res) => {
+    const keyClean = sanitizeTypeKey(req.params.key);
+    if (!keyClean.ok) return res.status(400).json({ error: keyClean.error });
+    const clean = sanitizeTypeDef(req.body || {}, { partial: true });
+    if (!clean.ok) return res.status(400).json({ error: clean.error });
+    let model;
+    try {
+      model = readTarget();
+    } catch (err) {
+      if (err.code === 'ENOENT') return targetMissing(res);
+      return res.status(500).json({ error: err.message });
+    }
+    const key = keyClean.key;
+    const base = model.types[key];
+    if (!base) return res.status(404).json({ error: `type cible inconnu : ${key}` });
+    const next = { ...base };
+    delete next.key;
+    for (const [field, v] of Object.entries(clean.def)) next[field] = v;
+    const store = cloneTypesStore();
+    store.types[key] = next;
+    writeTypesStore(store);
+    const merged = readTarget();
+    res.json({ ok: true, type: merged.types[key], origin: SEMANTIC_TYPES[key] ? 'edited' : 'custom' });
+  });
+
+  // Supprimer un type cible — bloqué tant que des champs ou conteneurs l'utilisent.
+  app.delete('/api/types/:key', (req, res) => {
+    const keyClean = sanitizeTypeKey(req.params.key);
+    if (!keyClean.ok) return res.status(400).json({ error: keyClean.error });
+    let model;
+    try {
+      model = readTarget();
+    } catch (err) {
+      if (err.code === 'ENOENT') return targetMissing(res);
+      return res.status(500).json({ error: err.message });
+    }
+    const key = keyClean.key;
+    if (!model.types[key]) return res.status(404).json({ error: `type cible inconnu : ${key}` });
+    const usedFields = Object.keys(model.fields).filter((p) => model.fields[p].type === key && model.fields[p].rule !== 'AGG');
+    const containers = containersUsingType(key);
+    if (usedFields.length > 0 || containers.length > 0) {
+      return res.status(409).json({
+        error:
+          `impossible de supprimer « ${key} » : encore utilisé par ${usedFields.length} champ(s) mappé(s)` +
+          (containers.length ? ` et ${containers.length} conteneur(s) du dictionnaire R1` : ''),
+        detail: 'remapper les champs (⚙ Paramétrer) et adapter src/target.js avant suppression',
+        fields: usedFields.slice(0, 20),
+        containers: containers.map((c) => c.name),
+      });
+    }
+    const store = cloneTypesStore();
+    delete store.types[key];
+    if (SEMANTIC_TYPES[key]) store.removed.push(key); // entrée bouchon : « rétablir » ramène le code
+    writeTypesStore(store);
+    res.json({ ok: true, key, builtIn: Boolean(SEMANTIC_TYPES[key]) });
+  });
+
+  // Rétablir la définition du code : retire l'édition (ou la suppression) locale.
+  app.post('/api/types/:key/restore', (req, res) => {
+    const keyClean = sanitizeTypeKey(req.params.key);
+    if (!keyClean.ok) return res.status(400).json({ error: keyClean.error });
+    const key = keyClean.key;
+    if (!SEMANTIC_TYPES[key]) {
+      return res.status(400).json({ error: `« ${key} » n'est pas un type issu du code`, detail: 'un type créé localement se supprime définitivement' });
+    }
+    const store = cloneTypesStore();
+    if (!store.removed.includes(key) && !store.types[key]) {
+      return res.status(404).json({ error: `« ${key} » n'est pas personnalisé localement` });
+    }
+    store.removed = store.removed.filter((k) => k !== key);
+    delete store.types[key];
+    writeTypesStore(store);
+    const merged = readTarget();
+    res.json({ ok: true, type: merged.types[key], origin: 'code' });
   });
 
   // no-cache : le HTML/JS/CSS est revalidé à chaque navigation (évite d'afficher

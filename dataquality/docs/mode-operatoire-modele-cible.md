@@ -1,31 +1,33 @@
 # Mode opératoire — Modélisation cible par champ
 
-> Objectif : pour **chaque champ** (feuille scalaire de l'inventaire), disposer
-> d'une **fiche de modélisation cible** décrivant ce que la donnée *devrait
-> être* (type sémantique, structure, référentiel, normalisation, validation),
-> indépendamment de ce qu'elle est aujourd'hui. Exemple de référence :
+> Objectif : pour **chaque champ** (feuille `value` de l'inventaire — le scan
+> ne retient que ces feuilles), disposer d'une **fiche de modélisation cible**
+> décrivant ce que la donnée *devrait être* (type sémantique, structure,
+> référentiel, normalisation, validation), indépendamment de ce qu'elle est
+> aujourd'hui. Exemple de référence :
 > `origin.birthPlace[].value` → lieu « Pays/Région/Ville » + uri GeoNames.
 
 Ce mode opératoire est **implémenté** dans ce module :
 
 | Pièce | Rôle |
 |---|---|
-| `src/target.js` | Typologie fermée (`SEMANTIC_TYPES`), dictionnaire des conteneurs (`CONTAINERS`) et moteur de règles R1→R5 — **source de vérité, versionnée** |
+| `src/target.js` | Typologie fermée (`SEMANTIC_TYPES`), dictionnaire des conteneurs (`CONTAINERS`) et moteur de règles R1→R3 — **source de vérité, versionnée** |
 | `bin/build-target.js` (`npm run target`) | Dérive `output/target-model.json` de `output/inventory.json` (+ réapplique les overrides à l'export) |
 | `bin/build-charge-repertoire.js` (`npm run repertoire`) | Dérive `output/charge-repertoire.json` — le répertoire des intitulés de charge normalisés et la transposition valeur → `{fonction, employeur, lieu, période}` par champ `charge` |
 | `output/target-model.json` | Livrable machine des **règles**, versionné (comme l'inventaire), régénérable |
 | `output/target-overrides.json` | **Corrections humaines** champ par champ (`chemin → patch`), versionnées et diffables ; fusionnées à la volée, jamais écrasées dans le modèle de règles |
-| Serveur | `GET /api/target`, `GET /api/field/target?path=…` (fiche + gabarit), `PUT`/`DELETE /api/field/target` (édition / rétablissement) |
-| Dashboard | Badge « → Type » (✎ si édité) sur chaque nœud, filtre **Types cible** (dont « ⚠ à arbitrer »), fiche **Modélisation cible** éditable (⚙ Paramétrer) dans le panneau d'analyse |
+| `output/target-types.json` | **Répertoire local des types cibles** (créations, éditions, suppressions), fusionné par-dessus `SEMANTIC_TYPES` au service comme à l'export ; retirer une entrée = retour à la définition du code |
+| Serveur | `GET /api/target`, `GET /api/field/target?path=…` (fiche + gabarit), `PUT`/`DELETE /api/field/target` (édition / rétablissement) ; `GET /api/types`, `GET /api/types/<clé>/fields`, `POST`/`PUT`/`DELETE /api/types` (référentiel des types) |
+| Dashboard | Badge « → Type » (✎ si édité) sur chaque nœud, filtre **Types cible** (dont « ⚠ à arbitrer »), fiche **Modélisation cible** éditable (⚙ Paramétrer) dans le panneau d'analyse, page **◆ Types cibles** (détail, CRUD du type, analyse des champs mappés) |
 
 ---
 
 ## Principe directeur
 
-1. Une **feuille scalaire** (ex. `…birthPlace[].value`) reçoit une fiche de
+1. Une **feuille `value`** (ex. `…birthPlace[].value`) reçoit une fiche de
    modélisation cible ; un **nœud conteneur** (ex. `…birthPlace[]`) reçoit une
-   vue agrégée (type dominant de son sous-arbre + structure cible
-   « observation »).
+   vue agrégée (type dominant de ses feuilles descendantes). Les satellites
+   (`meta`, `comment`, `reference`…) ne sont plus extraits, donc plus modélisés.
 2. L'automatisme **pré-remplit**, l'humain **valide**. Aucune fiche n'est
    produite à la main de zéro ; aucune fiche n'est validée sans relecture
    humaine.
@@ -59,12 +61,12 @@ d'autorité, règle de normalisation, contrainte de validation.
 | `charge` | `{intituléNormalisé, employeur?, période?, lieu?, uri?}` | répertoire des charges : `output/charge-repertoire.json` ; employeur = notice institution (ou personne-mandant) | `professionalCareer.lawFunction[].value` |
 | `vocabulaire` | `{code, label}` | liste fermée publiée | `identity.gender[].value`, `…language[].value` |
 | `date` | `{valeur ISO 8601, précision, type?, bornes?}` | ISO 8601-2 | `identity.datesOfActivity[].value` |
-| `texte` | `{contenu, langue}` | ISO 639-2 | `*.comment`, `…incipits[].value` |
-| `source` | `{citation, base?, auteur?, année?, uri?}` | répertoire des bases, ISTC/GW | `bibliography.workReferences[].value` |
-| `identifiant` | `string` + regex | émetteur | `reference`, `meta.cotes` |
-| `url` | `string` normalisée | convention interne | `link` |
-| `booleen` | `true/false` | — | `meta.isComment`, `certain` |
-| `systeme` / `abandon` | conservé technique / non migré | — | `_id`, `raw[]` |
+| `texte` | `{contenu, langue}` | ISO 639-2 | `…incipits[].value` |
+| `source` | `{citation, base?, auteur?, année?, uri?}` | répertoire des bases dépouillées, ISTC/GW | `bibliography.workReferences[].value` |
+| `identifiant` | `string` + regex | issuer | `…opus[].ISTC[].value` |
+| `url` | `string` normalisée | convention interne | — (plus de feuille `value` de ce type) |
+| `booleen` | `true/false` | — | — (attributs `meta.*`, hors périmètre d'extraction) |
+| `systeme` / `abandon` | conservé technique / non migré | — | — (`_id`, `raw` ne sont plus extraits) |
 
 **Règle d'or** : dès qu'un champ est typé `lieu`, `personne`, `institution` ou
 `oeuvre`, l'**uri d'autorité est obligatoire** dans la cible — sinon la fiche
@@ -111,10 +113,12 @@ fréquentes sont échantillonnées dans le JSON pour arbitrage.
 absents des valeurs `charge` (13 / 56 072) — l'employeur s'extrait de la
 formulation (`au/à/en/des + institution`), la tête nominale précédant le premier
 complément ; le motif « Lieu (institution : fonction) » des carrières
-universitaires est très productif ; les index `meta.institutions` sont trop
-bruités (villes, « France$ », disciplines) pour servir de référentiel employeur
-sans arbitrage. Une ville seule (« Évêque de Meaux ») relève de `lieu`, pas
-d'`employeur` ; un souverain ou un pape relève d'une **notice personne**.
+universitaires est très productif ; les index `meta.institutions`, désormais
+hors périmètre d'extraction, sont remplacés comme référentiel employeur par le
+dictionnaire `LIEU_REF` (`src/mapping.js`) et les feuilles typées `institution`
+(`bin/build-charge-repertoire.js`). Une ville seule (« Évêque de Meaux »)
+relève de `lieu`, pas d'`employeur` ; un souverain ou un pape relève d'une
+**notice personne**.
 
 ## Étape 2 — Dérivation automatique (règles ordonnées)
 
@@ -124,15 +128,12 @@ utilisée est tracée dans chaque fiche (`rule:`), ce qui rend toute fiche
 
 | Rang | Règle | Couvre | Exemple |
 |---|---|---|---|
-| **R1** | Chemin système exact | `_id`, `reference`, `title`, `link`, `raw[]` | `R1:raw` → `abandon` |
-| **R2** | Satellites sous `.meta.` | index (`names/places/institutions/titles`), `dates.*`, `cotes`, `id`, `isComment/isLink` | `R2:meta.places` → `lieu` |
-| **R3** | Satellites de conteneur | `comment`, `reference`, `mainTitle`, `link`, `type`, `date` | `R3:comment` → `texte` |
-| **R4** | Dictionnaire des conteneurs | sémantique métier du `.value` (~90 conteneurs typés explicitement) | `R4:birthPlace` → `lieu` |
-| **R5** | Repli | tout chemin non couvert → `texte`, statut **à arbitrer** | champs apparus hors modèle |
+| **R1** | Dictionnaire des conteneurs | sémantique métier du `.value` (~90 conteneurs typés explicitement, alias tracés) | `R1:birthPlace` → `lieu`, `R1:française→versionLangue` |
+| **R2** | Conteneurs de langue sous `versions[]` | dénormalisation du modèle (langue encodée dans le nom du champ) | `R2:espagnole→versionLangue` → `oeuvre` **à arbitrer** |
+| **R3** | Repli | tout chemin non couvert → `texte`, statut **à arbitrer** | champs apparus hors modèle |
 
 Les cas ambigus assumés (peuvent être typés mais exigent un arbitrage) :
 
-- `reference` (premier niveau) : mélange matricules/noms → `identifiant` **à arbitrer** ;
 - `curriculum.preUniversity` : école (institution) ou précepteur (personne) → **à arbitrer** ;
 - `opus[].undefined` : conteneur né du bricolage d'import → **à arbitrer** ;
 - `versions[].<langue>[]` : la langue est encodée dans le **nom du champ** (française,
@@ -154,7 +155,7 @@ Une entrée de `target-model.json` par chemin :
   "type": "lieu",                  // typologie fermée (étape 1)
   "sort": "transformer",           // conserver | transformer | restructurer | fusionner | abandonner
   "status": "proposé",             // proposé → validé (à terme) ; ou « à arbitrer »
-  "rule": "R4:birthPlace",         // règle appliquée → audit
+  "rule": "R1:birthPlace",         // règle appliquée → audit
   "cardinalite": "plusieurs par conteneur",
   "note": "Lieu de naissance « Pays/Région/Ville » : « Normandie ? » → France/Normandie + uri GeoNames",
   "signals": { "occurrences": 15202, "distinct": 3674, "punctuationNoise": true, "inlineMarkers": false }
@@ -171,11 +172,12 @@ est résolu à l'affichage depuis `types` du modèle (pas de duplication).
 - `restructurer` — le récit est décomposé en champs typés (marqueurs `$…%…&`),
   texte d'origine conservé ;
 - `fusionner` — le champ rejoint un autre (doublons, `extras`) ;
-- `abandonner` — non migré (dump d'import `raw`).
+- `abandonner` — non migré (réservé aux arbitrages manuels : le dump d'import
+  `raw` n'est plus extrait du tout).
 
 ## Étape 4 — Revue humaine par lots
 
-Ne pas relire 3 268 fiches une à une :
+Ne pas relire 598 fiches une à une :
 
 1. **Tri par coût de remédiation** : occurrences × distinctes × % de
    réduction de l'analyse des valeurs. Exemples concrets sur le corpus
@@ -186,7 +188,7 @@ Ne pas relire 3 268 fiches une à une :
    badge cible + filtre « Types cible » ; le steward confirme/ajuste le type,
    l'historien tranche la granularité (ville vs diocèse vs province pour un
    corpus ecclésiastique).
-3. Les **80 fiches « à arbitrer »** passent en priorité (file visible via le
+3. Les **79 fiches « à arbitrer »** passent en priorité (file visible via le
    filtre ⚠).
 4. Arbitrages enregistrés **dans l'outil**, selon la portée :
    - champ isolé → **⚙ Paramétrer** dans le panneau d'analyse (`status` passe à
@@ -194,6 +196,10 @@ Ne pas relire 3 268 fiches une à une :
    - décision valant pour une famille de conteneurs → correction du
      dictionnaire dans `src/target.js` (plus pérenne : l'override ne survivrait
      pas à une refactorisation des chemins) ;
+   - typologie insuffisante (nouvelle nature de donnée) → page **◆ Types
+     cibles** : créer le type localement (`output/target-types.json`), puis
+     mapper les champs concernés ; la suppression n'est possible qu'une fois
+     le type devenu inutilisé ;
    - re-`npm run target` pour réappliquer les overrides à l'export ;
    - le `git diff` de `src/target.js` et `output/target-overrides.json` **est**
      la revue : chaque arbitrage est daté (`editedAt`), tracable et
@@ -226,7 +232,7 @@ sauf décision documentée.
 ## Étape 6 — Maintien en phase
 
 - Re-extract + re-target après chaque évolution du modèle applicatif ;
-- tout chemin **nouveau** retombant en `R5:fallback` ou en catégorie
+- tout chemin **nouveau** retombant en `R3:fallback` ou en catégorie
   `Non catégorisé` ouvre d'office une séance d'arbitrage ;
 - les référentiels (listes de charges, bases dépouillées, vocabulaires) sont
   publiés et versionnés avec le dictionnaire de données.
@@ -235,7 +241,7 @@ sauf décision documentée.
 
 | Rubrique | Valeur |
 |---|---|
-| Chemin | `origin.birthPlace[].value` (catégorie Origines, structure ProsopographyInformation) |
+| Chemin | `origin.birthPlace[].value` (catégorie Origines, structure Information) |
 | Constat | 15 202 occ., 3 674 distinctes ; « Normandie ? » ×1 656, « Normandie ; » ×235 ; top 10 dominé par des **régions sans pays** |
 | Type cible | `lieu` |
 | Structure cible | `{ pays, région, ville, uri }`, restitution « France/Normandie » |
@@ -244,6 +250,6 @@ sauf décision documentée.
 | Validation | uri non null ; au moins une composante géographique |
 | Cardinalité | plusieurs lieux par notice (naissances douteuses, homogrames) |
 | Sort | `transformer` |
-| Règle | `R4:birthPlace` |
+| Règle | `R1:birthPlace` |
 | Statut | `proposé` → à valider en séance « Origines » |
 | Garde-fou | les 522 regroupements proposés par l'analyse (ex. 9 variantes de « Normandie ») sont des **hypothèses** : « Normandie » (province médiévale) ≠ « Normandie » (région 2016) — l'historien tranche la forme canonique, pas la fréquence seule |

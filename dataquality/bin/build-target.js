@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildTargetModel, withOverrides } from '../src/target.js';
+import { buildTargetModel, withOverrides, withTypes } from '../src/target.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
@@ -24,6 +24,7 @@ function arg(name, fallback) {
 const INVENTORY_FILE = arg('inventory', path.join(ROOT, 'output', 'inventory.json'));
 const OUTPUT_FILE = arg('output', path.join(ROOT, 'output', 'target-model.json'));
 const OVERRIDES_FILE = arg('overrides', path.join(ROOT, 'output', 'target-overrides.json'));
+const TYPES_FILE = arg('types', path.join(ROOT, 'output', 'target-types.json'));
 
 if (!fs.existsSync(INVENTORY_FILE)) {
   console.error(`Inventaire introuvable : ${INVENTORY_FILE}\nLancer d'abord « npm run extract ».`);
@@ -35,9 +36,19 @@ let overrides = {};
 if (fs.existsSync(OVERRIDES_FILE)) {
   overrides = JSON.parse(fs.readFileSync(OVERRIDES_FILE, 'utf8')).overrides || {};
 }
-const model = Object.keys(overrides).length > 0
-  ? withOverrides(buildTargetModel(inventory), overrides)
-  : buildTargetModel(inventory);
+// Registre local des types (page « Types cibles ») : fusionné comme au service,
+// pour que l'artefact écrit reflète exactement le modèle servi.
+let typesStore = { types: {}, removed: [] };
+if (fs.existsSync(TYPES_FILE)) {
+  const s = JSON.parse(fs.readFileSync(TYPES_FILE, 'utf8'));
+  typesStore = { types: s.types || {}, removed: s.removed || [] };
+}
+const model0 = buildTargetModel(inventory);
+model0.types = withTypes(model0.types, typesStore);
+if (Object.keys(typesStore.types).length || typesStore.removed.length) {
+  console.log(`Registre des types : ${Object.keys(typesStore.types).length} édition(s)/création(s), ${typesStore.removed.length} suppression(s) (target-types.json).`);
+}
+const model = Object.keys(overrides).length > 0 ? withOverrides(model0, overrides) : model0;
 
 fs.mkdirSync(path.dirname(OUTPUT_FILE), { recursive: true });
 fs.writeFileSync(OUTPUT_FILE, JSON.stringify(model, null, 1) + '\n');
@@ -55,5 +66,5 @@ console.log('  statuts :', Object.entries(s.byStatus).map(([k, v]) => `${k} ${fm
 const edited = Object.values(model.fields).filter((f) => f.edited).length;
 if (edited > 0) console.log(`  ✎ ${fmt(edited)} fiche(s) issues d'une édition manuelle (target-overrides.json).`);
 if (s.arbitrer.length > 0) {
-  console.log(`  ⚠ ${fmt(s.arbitrer.length)} chemin(s) à arbitrer (repli R5 ou statut explicite).`);
+  console.log(`  ⚠ ${fmt(s.arbitrer.length)} chemin(s) à arbitrer (repli R3 ou statut explicite).`);
 }

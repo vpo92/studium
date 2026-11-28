@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { deriveFiche, buildTargetModel, CONTAINERS, SEMANTIC_TYPES } from '../src/target.js';
 
-const leaf = (path, name, samples = []) => ({
+/** Feuille `value` (seule forme que l'extraction simplifiée produit). */
+const leaf = (path, name = 'value', samples = []) => ({
   path,
   name,
   occurrences: 100,
@@ -17,61 +18,53 @@ const leaf = (path, name, samples = []) => ({
 
 const SORTS = new Set(['conserver', 'transformer', 'restructurer', 'fusionner', 'abandonner']);
 
-test('.value d’un lieu racine → lieu, règle R4', () => {
+test('.value d’un lieu racine → lieu, règle R1 (dictionnaire des conteneurs)', () => {
   const f = deriveFiche(leaf('origin.birthPlace[].value', 'value', ['Normandie ?', 'Chartres, France ;']));
   assert.equal(f.type, 'lieu');
-  assert.equal(f.rule, 'R4:birthPlace');
+  assert.equal(f.rule, 'R1:birthPlace');
   assert.equal(f.sort, 'transformer');
   assert.equal(f.status, 'proposé');
   assert.equal(f.cardinalite, 'plusieurs par conteneur');
   assert.ok(f.note.includes('GeoNames'));
 });
 
-test('satellites sous .meta. → index typés et dates', () => {
-  assert.equal(deriveFiche(leaf('origin.birthPlace[].meta.places[]', 'places[]')).type, 'lieu');
-  assert.equal(deriveFiche(leaf('identity.name[].meta.names[]', 'names[]')).type, 'personne');
-  assert.equal(deriveFiche(leaf('identity.name[].meta.institutions[]', 'institutions[]')).type, 'institution');
-  assert.equal(deriveFiche(leaf('identity.name[].meta.titles[]', 'titles[]')).type, 'oeuvre');
-  assert.equal(deriveFiche(leaf('X.meta.dates[].date', 'date')).type, 'date');
-  assert.equal(deriveFiche(leaf('X.meta.dates[].type', 'type')).type, 'vocabulaire');
-  assert.equal(deriveFiche(leaf('X.meta.dates[].type', 'type')).rule, 'R2:dates.type');
-  assert.equal(deriveFiche(leaf('X.meta.cotes[]', 'cotes[]')).type, 'identifiant');
+test('.value unique par notice (racine) → cardinalité simple', () => {
+  const f = deriveFiche(leaf('identity.shortDescription.value'));
+  assert.equal(f.type, 'texte');
+  assert.equal(f.cardinalite, 'unique par notice');
 });
 
-test('satellites de conteneur : comment, reference, mainTitle, flags', () => {
-  assert.equal(deriveFiche(leaf('origin.birthPlace[].comment', 'comment')).type, 'texte');
-  assert.equal(deriveFiche(leaf('origin.birthPlace[].reference[]', 'reference[]')).type, 'source');
-  assert.equal(deriveFiche(leaf('curriculum.grades[].opus[].mainTitle', 'mainTitle')).type, 'oeuvre');
-  assert.equal(deriveFiche(leaf('X.meta.isComment', 'isComment')).type, 'booleen');
-});
-
-test('chemins système : _id, reference, title, link, raw', () => {
-  assert.equal(deriveFiche(leaf('_id', '_id')).type, 'systeme');
-  assert.equal(deriveFiche(leaf('raw[]', '[]')).type, 'abandon');
-  assert.equal(deriveFiche(leaf('raw[]', '[]')).sort, 'abandonner');
-  const ref = deriveFiche(leaf('reference', 'reference', ['16225', 'ADA de Stupis']));
-  assert.equal(ref.type, 'identifiant');
-  assert.equal(ref.status, 'à arbitrer'); // mélange matricules + noms
-  assert.equal(deriveFiche(leaf('link', 'link')).type, 'url');
+test('alias de conteneurs tracé dans la règle (française → versionLangue)', () => {
+  const f = deriveFiche(leaf('textualProduction.history.opus[].versions[].française[].value'));
+  assert.equal(f.type, 'oeuvre');
+  assert.equal(f.rule, 'R1:française→versionLangue');
 });
 
 test('conteneurs ambigus explicites → statut « à arbitrer »', () => {
-  assert.equal(deriveFiche(leaf('curriculum.preUniversity[].value', 'value')).status, 'à arbitrer');
-  assert.equal(deriveFiche(leaf('textualProduction.science.opus[].undefined[].value', 'value')).status, 'à arbitrer');
+  assert.equal(deriveFiche(leaf('curriculum.preUniversity[].value')).status, 'à arbitrer');
+  assert.equal(deriveFiche(leaf('textualProduction.science.opus[].undefined[].value')).status, 'à arbitrer');
 });
 
-test('conteneurs de langue sous versions[] → version d’œuvre à arbitrer', () => {
-  const f = deriveFiche(leaf('textualProduction.science.opus[].versions[].espagnole[].value', 'value'));
+test('conteneurs de langue inconnus sous versions[] → version d’œuvre à arbitrer (R2)', () => {
+  const f = deriveFiche(leaf('textualProduction.science.opus[].versions[].espagnole[].value'));
   assert.equal(f.type, 'oeuvre');
-  assert.match(f.rule, /→versionLangue$/);
+  assert.equal(f.rule, 'R2:espagnole→versionLangue');
   assert.equal(f.status, 'à arbitrer');
 });
 
-test('chemin inconnu → repli R5 texte + à arbitrer', () => {
-  const f = deriveFiche(leaf('quelquePart.novelField[].value', 'value'));
-  assert.equal(f.rule, 'R5:fallback');
+test('chemin inconnu → repli R3 texte + à arbitrer', () => {
+  const f = deriveFiche(leaf('quelquePart.novelField[].value'));
+  assert.equal(f.rule, 'R3:fallback');
   assert.equal(f.type, 'texte');
   assert.equal(f.status, 'à arbitrer');
+});
+
+test('satellites et chemins système ne dérivent plus de fiche dédiée', () => {
+  // L'extraction ne les produit plus ; s'ils réapparaissaient, ils tombent en repli.
+  for (const path of ['origin.birthPlace[].comment', 'identity.name[].meta.names[]', 'X.meta.dates[].date']) {
+    const name = path.split('.').pop();
+    assert.equal(deriveFiche(leaf(path, name)).rule, 'R3:fallback', `${path} n'est plus couvert par R2/R3 historique`);
+  }
 });
 
 test('signaux dataquality calculés depuis l’inventaire', () => {

@@ -11,19 +11,26 @@ explorer cette cartographie.
 |---|---|
 | 1. Service d'introspection (CLI) | `bin/extract.js` + `src/scanner.js` |
 | 2. Inventaire JSON du modèle | `output/inventory.json` (généré, versionné) |
-| 3. Dashboard d'exploration | `src/server.js` + `public/` (vanilla JS, zéro build) |
+| 3. Dashboard d'exploration | `src/server.js` + `public/` (vanilla JS, zéro build) — deux pages : arborescence des champs (`index.html`) et référentiel des types cibles (`types.html`) |
 | 4. Modèle cible par champ | `src/target.js` + `bin/build-target.js` → `output/target-model.json` + [`docs/mode-operatoire-modele-cible.md`](docs/mode-operatoire-modele-cible.md) |
 
 ## Principes
 
 - Runtime **Node LTS** (conteneur `node:lts-alpine`), isolé du reste du
   projet : aucune dépendance aux images api/admin/worker.
+- **Modèle simplifié** : l'extraction ne traite que les champs `value`
+  (les feuilles). `meta`, `comment`, `reference`, `_id`, `raw`… ne sont ni
+  scannés, ni profilés, ni affichés — l'inventaire ne garde que les feuilles
+  `value` et les conteneurs qui mènent à elles.
 - Driver MongoDB officiel `mongodb@6` — compatible serveurs 3.6 → 8.x, donc
   la prod actuelle (MongoDB 4.2) comme une future montée de version.
 - Scan en **streaming au curseur** : mémoire bornée quel que soit le volume de
   la collection (_STATS bornées par chemin, valeurs distinctes plafonnées_).
 - **Lecture seule** : le module ne fait que `find`/`aggregate($sample)` ; le
   serveur lie `127.0.0.1` par défaut (hormis dans le conteneur).
+- **Compatible proxy en préfixe de chemin** (type `…/proxy/3100/…`) : liens et
+  fetchs **relatifs** côté front, normalisation du préfixe côté serveur — la
+  page `types.html` et l'API répondent que le proxy dérive le préfixe ou non.
 
 ## Utilisation locale
 
@@ -43,7 +50,7 @@ Options de `bin/extract.js` :
 | `--db` | env `MONGODB_DB` ou `studium` | base |
 | `--collection` | `prosopography` | collection à cartographier |
 | `--sample N` | 0 (scan complet) | N documents tirés au hasard (`$sample`) |
-| `--exclude a,b` | — | exclure des champs de premier niveau (ex. : `raw`) |
+| `--exclude a,b` | — | exclure des champs de premier niveau au niveau curseur (ex. : `textualProduction`) |
 | `--input f` | — | scanner un fichier `.ndjson` ou un **dump BSON** (mongodump) au lieu de MongoDB |
 | `--output` | `output/inventory.json` | destination de l'inventaire |
 | `--max-depth n` | 15 | garde-fou de récursion |
@@ -82,6 +89,12 @@ Variante `docker-compose` (à coller dans le compose du projet si besoin) :
 
 ## Ce que cartographie le scanner
 
+- **Périmètre** : seules les **feuilles `value`** sont extraites et profilées.
+  Un objet porteur d'une clé `value` n'est descendu que par cette clé : ses
+  satellites (`meta`, `comment`, `reference`, `certain`…) ne sont jamais
+  scannés ; les scalaires hors `value` (`_id`, `reference`, `title`, `link`,
+  contenus de `raw`…) ne sont pas enregistrés ; les sous-arbres sans feuille
+  `value` sont éludés de l'inventaire.
 - **Chemins** : notation `a.b.c`, et `a.b[]` pour les éléments de tableaux
   (les tableaux d'objets — forme dominante du modèle Studium — sont déroulés
   en nœud `[]` portant les statistiques d'items).
@@ -90,22 +103,20 @@ Variante `docker-compose` (à coller dans le compose du projet si besoin) :
 - **Statistiques par chemin** : occurrences, taux de présence (vs documents
   scannés), nuls, longueurs de tableaux (min/max/moyenne/vides), valeurs
   distinctes (jusqu'à 200 000 par chemin), top 10 dans l'inventaire et **table
-  de fréquences complète** exportée par chemin vers `output/values/`.
-- **Structures reconnues** (via `src/classifiers.js`) :
-  - `ProsopographyInformation` — `{ value, meta?, reference?, comment? }` (forme réelle de la base),
-  - `SimpleInformation` — `{ value, certain?, comment?, link?, source? }`,
-  - `MetaInformation` — nœud `meta` (dates, names, places, titles, institutions…),
-  - `DateInformation` — `{ type, startDate, endDate }`,
-  - `RangeInformation` — `{ from, to }`.
+  de fréquences complète** exportée par chemin vers `output/values/` (une
+  table par feuille `value`, plus aucune pour les satellites).
+- **Structure reconnue** (via `src/classifiers.js`) : `Information` —
+  conteneur « observation » identifiable à son enfant `value`
+  (`{ value }` ; les satellites historiquement présents ne sont pas restitués).
 - **Catégories fonctionnelles** (mapping dans `src/classifiers.js`, dérivé du
-  modèle réel de la base) : `Identifiants & système`, `Identité`,
+  modèle réel de la base) : `Identité`,
   `Origines & ancrage parisien`, `Curriculum`, `Carrière ecclésiastique`,
   `Bibliographie & sources`, `Insertion relationnelle`,
   `Carrière professionnelle`, `Carrière politique`, `Production textuelle`,
   `Voyages`, `Biens & patrimoine`, `Commissions`, `Autres activités`,
-  `Signe distinctif`, `Oralité`, `Métadonnées de fiche`, `Extras`,
-  `Données brutes (import)` — et surtout **`Non catégorisé`**, qui révèle les
-  clés apparues hors du modèle documenté (signal DataQuality).
+  `Signe distinctif`, `Oralité`, `Extras` — et surtout **`Non catégorisé`**,
+  qui révèle les clés porteuses de valeurs apparues hors du modèle documenté
+  (signal DataQuality).
 - **Taux de présence** : vs documents pour les champs de premier niveau, vs
   conteneur parent pour les champs imbriqués dans des tableaux (jamais > 100 %).
 
@@ -114,14 +125,14 @@ Variante `docker-compose` (à coller dans le compose du projet si besoin) :
 ```jsonc
 {
   "meta": { "database": "studium", "collection": "prosopography",
-            "scanMode": "full", "documentsScanned": 28993,
-            "documentsTotal": 28993, "fieldCount": 312,
+            "scanMode": "full", "documentsScanned": 28957,
+            "documentsTotal": 28957, "fieldCount": 1874,
             "generatedAt": "…", "durationMs": 18234, "errors": 0, "tool": "…" },
   "categories": [
-    { "key": "identity", "label": "Identité", "documentsPresent": 28993,
+    { "key": "identity", "label": "Identité", "documentsPresent": 28957,
       "fields": [ { "name": "identity", "path": "identity", "kind": "field",
-                    "structure": null, "occurrences": 28993, "occurrenceRate": 100,
-                    "types": [{ "type": "object", "count": 28993, "pct": 100 }],
+                    "structure": null, "occurrences": 28957, "occurrenceRate": 100,
+                    "types": [{ "type": "object", "count": 28957, "pct": 100 }],
                     "children": [ … "identity.name" → "identity.name[]" → "…[].value" … ] } ] }
   ]
 }
@@ -142,7 +153,14 @@ API du serveur : `GET /api/inventory`, `GET /api/field?path=<chemin>`,
 - `GET /api/field/target?path=` — fiche de modélisation cible d'un champ
   (type, sort, statut, règle appliquée, signals) + gabarit du type ;
 - `PUT /api/field/target` / `DELETE /api/field/target?path=` — édition /
-  rétablissement de la fiche cible d'un champ (voir « Page de paramétrage »).
+  rétablissement de la fiche cible d'un champ (voir « Page de paramétrage ») ;
+- `GET /api/types` — registre des types cibles (définitions effectives +
+  origine `code | edited | custom` + usage : champs mappés, conteneurs R1) ;
+- `GET /api/types/<clé>/fields` — analyse : liste des champs mappés en cible
+  sur ce type (avec occurrences, distinctes, sort, statut, règle) ;
+- `POST /api/types` / `PUT /api/types/<clé>` / `DELETE /api/types/<clé>` —
+  créer / éditer / supprimer un type cible ; `POST /api/types/<clé>/restore`
+  rétablit la définition du code (voir « Page Types cibles »).
 
 L'UI (thème sombre) propose recherche transversale, filtres par structure/type,
 arborescence dépliable et panneau d'analyse par champ incluant la section
@@ -206,14 +224,14 @@ Pour chaque chemin, une fiche de modélisation cible est dérivée par règles
   portant un gabarit : structure, référentiel d'autorité, normalisation,
   validation. Ex. `origin.birthPlace[].value` → type `lieu` →
   `{ pays, région, ville, uri }` « Pays/Région/Ville », GeoNames ;
-- **règles ordonnées** R1 (système) → R2 (satellites `.meta.*`) → R3
-  (comment/reference/mainTitle…) → R4 (dictionnaire des ~90 conteneurs
-  métier du `.value`) → R5 (repli « à arbitrer ») ; règle tracée dans chaque
-  fiche, donc toute dérive est auditable et reproductible ;
+- **règles ordonnées** R1 (dictionnaire des ~90 conteneurs métier du
+  `.value`) → R2 (conteneurs de langue sous `versions[]`, dénormalisation) →
+  R3 (repli « à arbitrer ») ; règle tracée dans chaque fiche, donc toute
+  dérive est auditable et reproductible ;
 - **sorts de migration** : conserver / transformer / restructurer (extraire
   les marqueurs inline `$personne$`, `%date%`, `&titre&` — signature des
   récits narratifs stockés dans des champs typés) / fusionner / abandonner ;
-- sortie : 3 268 feuilles typées, 4 102 conteneurs agrégés, 80 fiches
+- sortie : 598 feuilles `value` typées, 1 276 conteneurs agrégés, 79 fiches
   signalées **à arbitrer** (conteneurs ambigus, chemins hors modèle).
 
 Dans le dashboard : badge `→ type` sur chaque nœud de l'arbre (avec ✎ si la
@@ -235,13 +253,40 @@ Chaque fiche cible est **éditable** depuis le panneau d'analyse (bouton
   fiche dérivée, même après régénération.
 - `npm run target` réapplique les overrides à l'export (l'artefact écrit contient
   `fields` fusionnés + `base` pur, d'où un `git diff` lisible des deux fichiers).
-- Deux façons de corriger, selon la portée : **l'UI** pour un champ isolé (override),
-  **`src/target.js`** quand la décision vaut pour toute une famille de champs
-  (dictionnaire des conteneurs) — le `git diff` de l'un ou l'autre fait office de
-  revue.
+- Trois façons de corriger, selon la portée : **l'UI** pour un champ isolé
+  (override), **`src/target.js`** quand la décision vaut pour toute une famille
+  de champs (dictionnaire des conteneurs), la **page « Types cibles »** quand
+  la typologie elle-même doit s'étendre (nouveau type local) — le `git diff`
+  de l'un ou l'autre fait office de revue.
 
-Endpoints : `PUT /api/field/target` (corps `{path, type?, sort?, status?,
+Endoints : `PUT /api/field/target` (corps `{path, type?, sort?, status?,
 cardinalite?, note?}`), `DELETE /api/field/target?path=` (rétablir la règle).
+
+### Page « Types cibles » (`types.html`, onglet ◆)
+
+Le référentiel des types est **éditable depuis le dashboard** : l'onglet
+« ◆ Types cibles » ouvre une page dédiée où l'on peut, pour chaque type —
+
+- **consulter le détail** : nom (label), clé, description, structure cible,
+  restitution, référentiel, normalisation, validation ;
+- **créer un type** (`POST /api/types`) : une clé stable [a-z0-9_-] + les
+  rubriques ; il apparaît aussitôt dans le sélecteur de type de la page de
+  paramétrage des champs, dans les filtres « Types cible » et l'onglet
+  « Valeurs cibles » ;
+- **modifier un type** (`PUT /api/types/<clé>`) : patch rubrique par rubrique,
+  badgé « ✎ édition locale » ; « ↩ Rétablir le code » annule l'édition ;
+- **supprimer un type** (`DELETE /api/types/<clé>`) : **bloqué tant que le
+  type sert** — champs mappés dessus (réponse 409 listée) ou conteneurs du
+  dictionnaire R1 qui y dérivent. La suppression d'un type du code laisse une
+  entrée bouchon, rétablissable.
+
+Les éditions vivent dans **`output/target-types.json`** (`types` complets +
+liste `removed`), jamais dans `src/target.js` : la typologie du code reste la
+source de vérité, rejouable, et le registre est fusionné à la volée (serveur)
+comme à l'export (`npm run target`). L'analyse par type — **la liste des
+champs mappés en cible** avec occurrences, distinctes, sort, statut et règle —
+est servie par `GET /api/types/<clé>/fields` ; chaque chemin est cliquable
+(ouvre l'analyse du champ dans l'arborescence).
 
 ## Onglet « Valeurs cibles »
 
@@ -269,9 +314,10 @@ L'agrégat complet par type est **mis en cache** côté serveur (invalidé quand
 - Aucun endpoint de requête arbitraire (leçon de l'audit, point S3).
 - Bind `127.0.0.1` hors conteneur ; pas d'auth nécessaire localement, à placer
   derrière un reverse-proxy authentifié si exposition réseau.
-- **Aucune écriture en base MongoDB** : le seul fichier écrit par le serveur est
-  `output/target-overrides.json` (éditions des fiches cibles), borné et atomique
-  (`PUT` validé par `sanitizeTargetPatch`, payload ≤ 16 ko).
+- **Aucune écriture en base MongoDB** : les seuls fichiers écrits par le
+  serveur sont `output/target-overrides.json` (éditions des fiches cibles) et
+  `output/target-types.json` (registre des types cibles), bornés et atomiques
+  (payload ≤ 16 ko, validé par `sanitizeTargetPatch` / `sanitizeTypeDef`).
 
 ## Limite connue
 

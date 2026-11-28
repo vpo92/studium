@@ -1,13 +1,36 @@
 /**
  * Scanner d'introspection : parcourt les documents d'une collection MongoDB
  * (via un itérable asynchrone — curseur en production, tableau dans les tests)
- * et infère la structure complète du modèle : chemins, types, occurrences,
+ * et infère la structure du modèle : chemins, types, occurrences,
  * valeurs distinctes, échantillons, longueurs de tableaux.
+ *
+ * Périmètre (modèle simplifié) : **seuls les champs `value` (les feuilles)
+ * sont extraits et profilés.** Les scalaires portés par une autre clé
+ * (`meta`, `comment`, `reference`, `_id`, `raw`…) ne sont ni enregistrés, ni
+ * profilés ; un objet qui possède une clé `value` n'est descendu que par
+ * cette clé, ses satellites ne sont donc jamais scannés. Les conteneurs
+ * intermédiaires restent visibles pour la structure de l'arbre, et
+ * `buildInventory` élague tout sous-arbre sans feuille `value`.
  *
  * Convention de notation des chemins :
  *   - objet imbriqué  : `identity.name`
  *   - éléments        : `identity.name[]` (noeud séparé, kind = "arrayItem")
  */
+
+/** Clé unique des feuilles retenues par le modèle simplifié. */
+export const LEAF_KEY = 'value';
+
+/** Dernier segment « signifiant » d'un chemin (hors `[]`). */
+export function pathKey(path) {
+  const seg = path.split('.').pop();
+  return seg.endsWith('[]') ? seg.slice(0, -2) : seg;
+}
+
+/** true si le chemin désigne une feuille `value`. */
+export function isValuePath(path) {
+  return pathKey(path) === LEAF_KEY;
+}
+
 
 const SCALAR_BSONTYPES = {
   ObjectId: 'objectId',
@@ -101,10 +124,16 @@ export class Scanner {
     node.types.set(type, (node.types.get(type) || 0) + 1);
   }
 
-  /** Enregistre la valeur `value` observée au chemin `path`. */
+  /**
+   * Enregistre la valeur `value` observée au chemin `path`.
+   * Les scalaires hors clé `value` sont ignorés (ni noeud, ni profil) ;
+   * les objets porteurs d'une clé `value` ne sont descendus que par elle.
+   */
   feed(value, path, parent, kind, depth) {
-    const node = this.node(path, parent, kind);
     const type = typeOfValue(value);
+    if (type !== 'object' && type !== 'array' && !isValuePath(path)) return;
+
+    const node = this.node(path, parent, kind);
     this.bumpType(node, type);
 
     if (type === 'array') {
@@ -137,7 +166,9 @@ export class Scanner {
         return;
       }
       node.count += 1;
-      for (const key of Object.keys(value)) {
+      const carriesValue = Object.prototype.hasOwnProperty.call(value, LEAF_KEY);
+      const keys = carriesValue ? [LEAF_KEY] : Object.keys(value);
+      for (const key of keys) {
         const childPath = path ? `${path}.${key}` : key;
         this.feed(value[key], childPath, path, 'field', depth + 1);
       }

@@ -20,26 +20,39 @@ function findField(cat, name) {
   return cat.fields.find((f) => f.name === name);
 }
 
-test('les catégories suivent l’ordre du modèle', async () => {
+test('les catégories métier suivent l’ordre du modèle, sans système ni import', async () => {
   const inv = await inventory();
   const keys = inv.categories.map((c) => c.key);
-  assert.deepEqual(keys, ['system', 'identity', 'origin', 'extras', 'other']);
-  assert.equal(findField(inv.categories[0], '_id').path, '_id');
-  assert.equal(findField(inv.categories[0], 'reference').path, 'reference');
-  assert.equal(findField(inv.categories.find((c) => c.key === 'other'), 'mystery').path, 'mystery');
+  assert.deepEqual(keys, ['identity', 'origin']);
+  const roots = inv.categories.flatMap((c) => c.fields);
+  assert.ok(!roots.some((f) => ['_id', 'reference'].includes(f.name)), 'les chemins système ne sont pas extraits');
 });
 
-test('les structures sont détectées et propagées aux champs tableaux', async () => {
+test('l’arbre ne garde que les feuilles value et leurs conteneurs', async () => {
   const inv = await inventory();
   const identity = inv.categories.find((c) => c.key === 'identity').fields.find((f) => f.name === 'identity');
   const name = identity.children.find((c) => c.name === 'name');
   const nameItems = name.children.find((c) => c.name === 'name[]');
-  assert.equal(nameItems.structure, 'ProsopographyInformation');
-  assert.equal(name.structure, 'ProsopographyInformation', 'structure mirroir du champ vers ses items');
+  assert.deepEqual(nameItems.children.map((c) => c.name), ['value'], 'ni meta, ni reference sous un item');
   const variantItems = identity.children.find((c) => c.name === 'nameVariant').children.find((c) => c.name === 'nameVariant[]');
-  assert.equal(variantItems.children.find((c) => c.name === 'meta').structure, 'MetaInformation');
+  assert.deepEqual(variantItems.children.map((c) => c.name), ['value']);
   const value = nameItems.children.find((c) => c.name === 'value');
   assert.equal(value.occurrenceRate, 100, 'taux vs conteneur parent (items), pas vs documents');
+});
+
+test('la structure « Information » est détectée et propagée aux champs tableaux', async () => {
+  const inv = await inventory();
+  const identity = inv.categories.find((c) => c.key === 'identity').fields.find((f) => f.name === 'identity');
+  const name = identity.children.find((c) => c.name === 'name');
+  const nameItems = name.children.find((c) => c.name === 'name[]');
+  assert.equal(nameItems.structure, 'Information');
+  assert.equal(name.structure, 'Information', 'structure mirroir du champ vers ses items');
+});
+
+test('les sous-arbres sans feuille value sont élagués (extras, mystery)', async () => {
+  const inv = await inventory();
+  assert.ok(!inv.categories.some((c) => c.key === 'extras'), 'extras ne porte aucune feuille value');
+  assert.ok(!inv.categories.some((c) => c.key === 'other'), 'mystery {from,to} est hors périmètre');
 });
 
 test('les taux de présence reflètent les documents', async () => {
@@ -51,18 +64,9 @@ test('les taux de présence reflètent les documents', async () => {
   assert.equal(originCat.fields[0].occurrenceRate, 33.33);
 });
 
-test('laRangeInformation du champ mystère est annotée', async () => {
-  const inv = await inventory();
-  const mystery = inv.categories.find((c) => c.key === 'other').fields.find((f) => f.name === 'mystery');
-  assert.equal(mystery.structure, 'RangeInformation');
-  assert.deepEqual(
-    mystery.children.map((c) => c.name).sort(),
-    ['from', 'to']
-  );
-});
-
-test('méta de l’inventaire', async () => {
+test('méta de l’inventaire : fieldCount = feuilles value + ancêtres', async () => {
   const inv = await inventory();
   assert.equal(inv.meta.documentsScanned, 3);
-  assert.ok(inv.meta.fieldCount > 10);
+  // identity (1) + 5 champs × 3 nœuds + origin (1) + diocese (3) = 20
+  assert.equal(inv.meta.fieldCount, 20);
 });

@@ -1,14 +1,14 @@
 /**
  * Modèle cible — typologie sémantique et règles de dérivation.
  *
- * Principe (voir docs/mode-operatoire-modele-cible.md) : chaque feuille
- * scalaire de l'inventaire reçoit une fiche de modélisation cible dérivée
+ * Principe (voir docs/mode-operatoire-modele-cible.md) : chaque **feuille
+ * `value`** de l'inventaire reçoit une fiche de modélisation cible dérivée
  * par règles déterministes, dans l'ordre :
- *   R1  chemins système exacts (_id, reference, title, link, raw) ;
- *   R2  satellites structuraux sous `.meta.` (index, dates, cotes, flags) ;
- *   R3  satellites de conteneur (comment, reference, mainTitle) ;
- *   R4  dictionnaire de conteneurs pour les `.value` (sémantique métier) ;
- *   R5  repli générique → statut « à arbitrer ».
+ *   R1  dictionnaire de conteneurs (sémantique métier du `.value`) ;
+ *   R2  conteneurs de langue sous `versions[]` (dénormalisation, à arbitrer) ;
+ *   R3  repli générique → statut « à arbitrer ».
+ * Les satellites (`meta`, `comment`, `reference`…) et les chemins système ne
+ * sont plus extraits : ils n'entrent donc plus dans le modèle cible.
  * L'humain ne part jamais d'une page blanche : il valide ou arbitre une fiche
  * déjà pré-remplie.
  */
@@ -18,6 +18,7 @@
 export const SEMANTIC_TYPES = {
   lieu: {
     label: 'Lieu',
+    description: 'Entité géographique normalisée « Pays / Région / Ville », rattachée à un identifiant d\'autorité.',
     structure: '{ pays, région, ville, uri }',
     rendu: '« Pays/Région/Ville »',
     referentiel: 'GeoNames (plié), RGRH pour le médiéval ;Uri obligatoire',
@@ -27,6 +28,7 @@ export const SEMANTIC_TYPES = {
   },
   personne: {
     label: 'Personne',
+    description: 'Forme nominative d\'une personne, rattachée à sa notice d\'autorité interne (uriNotice).',
     structure: '{ forme, rôle?, uriNotice }',
     rendu: '« NOM Prénom » + lien notice',
     referentiel: 'Notice d\'autorité interne Studium ; VIAF en enrichissement',
@@ -36,6 +38,7 @@ export const SEMANTIC_TYPES = {
   },
   institution: {
     label: 'Institution',
+    description: 'Collectivité nommée (université, ordre, couvent, curie…) : nom officiel, sigle, uri.',
     structure: '{ nom, sigle?, uri }',
     rendu: '« Nom officiel (sigle) »',
     referentiel: 'Autorité interne Studium ; ROR/ISNI quand disponible',
@@ -45,6 +48,7 @@ export const SEMANTIC_TYPES = {
   },
   oeuvre: {
     label: 'Œuvre / titre',
+    description: 'Titre d\'opus ou d\'œuvre : forme canonique, variantes rattachées, notice dédiée.',
     structure: '{ titre, formeVariante?, uri }',
     rendu: 'Titre court + lien notice œuvre',
     referentiel: 'Notice d\'autorité œuvre interne ; BnF/VIAF en enrichissement',
@@ -54,6 +58,7 @@ export const SEMANTIC_TYPES = {
   },
   evenement: {
     label: 'Événement',
+    description: 'Factette datée et située (mort, procès, fondation, voyage…) : le récit source est conservé.',
     structure: '{ type, date?, lieu?, acteurs[], montant?, récit }',
     rendu: 'Factette structurée + récit d\'origine conservé',
     referentiel: 'Date : ISO 8601 ; lieu : GeoNames ; acteurs : notices personne',
@@ -63,6 +68,7 @@ export const SEMANTIC_TYPES = {
   },
   charge: {
     label: 'Charge / fonction',
+    description: 'Fonction exercée : intitulé du répertoire fermé + employeur, lieu, période.',
     structure: '{ intituléNormalisé, employeur?, période?, lieu?, uri? }',
     rendu: '« Fonction » ou « Fonction (employeur) » — « avocat (Parlement de Paris) »',
     referentiel:
@@ -74,6 +80,7 @@ export const SEMANTIC_TYPES = {
   },
   vocabulaire: {
     label: 'Vocabulaire contrôlé',
+    description: 'Terme d\'une liste fermée publiée : code machine + label humain, extension tracée.',
     structure: '{ code, label }',
     rendu: 'Label humain, code machine',
     referentiel: 'Liste fermée publiée dans le dictionnaire de données',
@@ -83,6 +90,7 @@ export const SEMANTIC_TYPES = {
   },
   date: {
     label: 'Date / période',
+    description: 'Instant ou période exprimé en ISO 8601, avec niveau de précision.',
     structure: '{ valeur ISO 8601, précision, type?, borne?, période? }',
     rendu: '« v. 1418 », « 1411-1418 »',
     referentiel: 'ISO 8601 / ISO 8601-2 (intervalles et précision)',
@@ -92,6 +100,7 @@ export const SEMANTIC_TYPES = {
   },
   texte: {
     label: 'Texte libre',
+    description: 'Texte savant non typé (récit, incipit, description) : contenu + langue.',
     structure: '{ contenu, langue }',
     rendu: 'Texte',
     referentiel: '— (langue : ISO 639-2 si identifiée)',
@@ -101,6 +110,7 @@ export const SEMANTIC_TYPES = {
   },
   source: {
     label: 'Source / référence bibliographique',
+    description: 'Référence bibliographique ou archivistique : citation normalisée, base factorisée.',
     structure: '{ citation, base?, auteur?, année?, uri? }',
     rendu: 'Citation développée + clé courte',
     referentiel: 'Répertoire des bases dépouillées (ORESM, RAG, Studial…) ; ISTC/GW pour les éditions',
@@ -110,6 +120,7 @@ export const SEMANTIC_TYPES = {
   },
   identifiant: {
     label: 'Identifiant',
+    description: 'Code émis par un tiers (matricule, cote, ISTC…) dont le format est tenu par regex.',
     structure: 'string (format regex documenté)',
     rendu: 'Code',
     referentiel: 'Émetteur de l\'identifiant (matricule interne, cote d\'archive, ISTC…)',
@@ -119,6 +130,7 @@ export const SEMANTIC_TYPES = {
   },
   url: {
     label: 'URL / lien',
+    description: 'Adresse ou lien interne normalisé, vérifié résolvable.',
     structure: 'string normalisée',
     rendu: 'Lien',
     referentiel: 'Convention interne du site (chemin + slug)',
@@ -128,6 +140,7 @@ export const SEMANTIC_TYPES = {
   },
   booleen: {
     label: 'Attribut booléen',
+    description: 'Attribut vrai/faux portant sur l\'observation, jamais champ séparé dans la cible.',
     structure: 'boolean',
     rendu: 'oui/non',
     referentiel: '—',
@@ -137,6 +150,7 @@ export const SEMANTIC_TYPES = {
   },
   systeme: {
     label: 'Système',
+    description: 'Donnée technique gérée par la base (ObjectId, horodatage), hors modèle métier.',
     structure: 'conservé tel quel',
     rendu: '—',
     referentiel: '—',
@@ -145,6 +159,7 @@ export const SEMANTIC_TYPES = {
   },
   abandon: {
     label: 'Hors modèle cible',
+    description: 'Donnée hors modèle cible : non migrée, archivée telle quelle.',
     structure: '—',
     rendu: '—',
     referentiel: '—',
@@ -153,44 +168,86 @@ export const SEMANTIC_TYPES = {
   },
 };
 
-/* ——— R1 : chemins système de premier niveau ——— */
+/* ——— Couche registre des types (édition manuelle) ———
+ * La typologie ci-dessus reste la source en code ; les personnalisations de
+ * la page « Types cibles » (création, édition, suppression) vivent dans
+ * `output/target-types.json` — dictionnaire complet `types` + liste
+ * `removed` — fusionné à la volée au service, comme les overrides de fiches.
+ * Supprimer l'entrée d'un type = retour à la définition du code.
+ */
 
-const SYSTEM_RULES = {
-  _id: { type: 'systeme', sort: 'conserver', rule: 'R1:_id', note: 'Identifiant technique MongoDB, hors modèle métier.' },
-  reference: {
-    type: 'identifiant',
-    sort: 'transformer',
-    status: 'à arbitrer',
-    rule: 'R1:reference',
-    note: 'Mélange matricules numériques et noms de personne (« 16225 » vs « ADA de Stupis ») : la cible n\'accepte que le matricule ; les noms dérivent vers identity.name.',
-  },
-  title: { type: 'texte', sort: 'conserver', rule: 'R1:title', note: 'Rabat d\'affichage dérivé de identity.name : conservé, regénéré, jamais édité seul.' },
-  link: { type: 'url', sort: 'transformer', rule: 'R1:link', note: 'URL interne /individus/{reference}-{slug} : slug normalisé (minuscules, sans accents).' },
-  'raw[]': { type: 'abandon', sort: 'abandonner', rule: 'R1:raw', note: 'Dump de l\'import, non interprétable en cible ; archivé hors collection.' },
+/** Clé (identifiant) d'un type : stable, immutable, sûre en URL et en CSS. */
+export const TYPE_KEY_RE = /^[a-z][a-z0-9_-]{1,29}$/;
+
+/** Rubriques modifiables d'un type cible, avec bornes de longueur. */
+export const TYPE_FIELDS = {
+  label: 60,
+  description: 600,
+  structure: 200,
+  rendu: 200,
+  referentiel: 500,
+  normalisation: 2000,
+  validation: 1000,
 };
 
-/* ——— R2 : satellites sous `.meta.` ——— */
+/** Valide la clé d'un type. Retourne {ok, key} ou {ok:false, error}. */
+export function sanitizeTypeKey(raw) {
+  const key = String(raw || '').trim();
+  if (!TYPE_KEY_RE.test(key)) {
+    return { ok: false, error: 'clé de type invalide : minuscule initiale puis 1–29 caractères [a-z0-9_-]' };
+  }
+  return { ok: true, key };
+}
 
-const META_INDEX = {
-  names: { type: 'personne', note: 'Index des noms de personnes mentionnés dans la notice du champ.' },
-  places: { type: 'lieu', note: 'Index des lieux mentionnés dans la notice du champ.' },
-  institutions: { type: 'institution', note: 'Index des institutions mentionnées dans la notice du champ.' },
-  titles: { type: 'oeuvre', note: 'Index des titres d\'œuvres mentionnés dans la notice du champ.' },
-};
+/**
+ * Valide la définition d'un type. En création (`partial:false`), `label` et
+ * `structure` sont requis ; en édition, seul le patch fourni est validé.
+ * Retourne {ok, def} ou {ok:false, error}.
+ */
+export function sanitizeTypeDef(body, { partial = false } = {}) {
+  const def = {};
+  for (const [field, max] of Object.entries(TYPE_FIELDS)) {
+    const v = body && body[field];
+    if (v === undefined || v === null) continue;
+    if (typeof v !== 'string' || v.length > max) {
+      return { ok: false, error: `champ « ${field} » invalide (${max} caractères max)` };
+    }
+    const trimmed = v.trim();
+    if (trimmed === '' && !partial) continue; // création : les vides prennent le défaut
+    def[field] = trimmed;
+  }
+  if (Object.keys(def).length === 0) return { ok: false, error: 'rien à enregistrer' };
+  if (!partial && !def.label) return { ok: false, error: 'un type cible doit avoir un nom (label)' };
+  if (!partial && !def.structure) return { ok: false, error: 'un type cible doit avoir une structure' };
+  return { ok: true, def };
+}
 
-/* ——— R3 : satellites de conteneur « information » ——— */
+/** Fusionne le registre stocké par-dessus les types du code. */
+export function withTypes(types, store) {
+  const removed = new Set((store && store.removed) || []);
+  const out = {};
+  for (const [key, def] of Object.entries(types)) {
+    if (!removed.has(key)) out[key] = def;
+  }
+  for (const [key, def] of Object.entries((store && store.types) || {})) {
+    if (!removed.has(key)) out[key] = { ...def, key };
+  }
+  return out;
+}
 
-const SATELLITE_RULES = {
-  comment: { type: 'texte', sort: 'conserver', note: 'Commentaire de l\'observateur : texte libre, langue documentée.' },
-  reference: { type: 'source', sort: 'transformer', note: 'Référence source attachée à l\'observation : citation normalisée, base factorisée.' },
-  mainTitle: { type: 'oeuvre', sort: 'transformer', note: 'Titre principal de l\'opus rattaché : notice œuvre.' },
-  isComment: { type: 'booleen', sort: 'conserver', note: 'Attribut de la structure d\'observation (le commentaire porte sur la valeur).' },
-  isLink: { type: 'booleen', sort: 'conserver', note: 'Attribut de la structure d\'observation (le lien porte sur la valeur).' },
-  certain: { type: 'booleen', sort: 'conserver', note: 'Indice de certitude de l\'information.' },
-};
+/** Conteneurs du dictionnaire R1 dont les feuilles dérivent vers ce type. */
+export function containersUsingType(key) {
+  const hits = [];
+  for (const [name, f] of Object.entries(CONTAINERS)) {
+    if (f.type === key) {
+      hits.push({ name, sort: f.sort || 'transformer', status: f.status || 'proposé', note: f.note });
+    }
+  }
+  return hits;
+}
 
-/* ——— R4 : dictionnaire des conteneurs (sémantique du `.value`) ———
- * Clé = nom du conteneur (dernier segment signifiant avant `value`/feuille).
+/* ——— R1 : dictionnaire des conteneurs (sémantique du `.value`) ———
+ * Clé = nom du conteneur (dernier segment signifiant avant `value`).
  * sort : conserver | transformer | restructurer | fusionner | abandonner. */
 
 export const CONTAINERS = {
@@ -228,7 +285,7 @@ export const CONTAINERS = {
 
   /* Bibliographie */
   workReferences: { type: 'source', sort: 'transformer', note: 'Références savantes citant la personne : citation normalisée + auteur/année factorisés.' },
-  workSources: { type: 'source', sort: 'transformer', note: 'Sources documentaires primaires : citation + cote (déjà indexée dans meta.cotes).' },
+  workSources: { type: 'source', sort: 'transformer', note: 'Sources documentaires primaires : citation + cote normalisée dans la fiche source.' },
   bookReferences: { type: 'source', sort: 'transformer', note: 'Références bibliographiques sur les livres possédés : même gabarit source.' },
   otherBases: { type: 'source', sort: 'transformer', note: 'Autres bases interrogées : la base (ORESM, RAG…) devient un code du répertoire des bases, plus une phrase libre.' },
 
@@ -302,7 +359,7 @@ export const CONTAINERS = {
   editionBefore1700: { type: 'source', sort: 'restructurer', note: 'Édition ancienne (« Ed. Paris %1526% in &Opera& ») : lieu + date + titre d\'édition extraits ; ISTC si connu.' },
   incipits: { type: 'texte', sort: 'transformer', note: 'Incipit latin : texte nu, le préfixe de convention « Inc. : » devient un attribut ; « Inc. : \\" » (vide) = anomalie dataquality.' },
   colophon: { type: 'texte', sort: 'transformer', note: 'Colophon / explicit latin : préfixe « Expl. : » → attribut.' },
-  manuscrits: { type: 'source', sort: 'transformer', note: 'Témoin manuscrit : cote (déjà dans meta.cotes) + dépôt (institution) ; mentions d\'atelier (« /Non retenu par LANZA et TOSTE. ») → commentaires.' },
+  manuscrits: { type: 'source', sort: 'transformer', note: 'Témoin manuscrit : cote + dépôt (institution) ; mentions d\'atelier (« /Non retenu par LANZA et TOSTE. ») à requalifier.' },
   dateAndPlace: { type: 'evenement', sort: 'restructurer', note: 'Date et lieu de composition : {date ISO, lieu uri} ; « ? » et « /Attribution incertaine » → attribut certitude.' },
   dedicaceOrAdress: { type: 'personne', sort: 'restructurer', note: 'Dédicace / destinataire : personne typée + rôle « dédicataire » extrait de « Adressé à $…$ ».' },
   language: { type: 'vocabulaire', sort: 'transformer', note: 'Langue de la version : code ISO 639-2 (« Latin » → lat) ; liste fermée, 9 valeurs observées.' },
@@ -349,7 +406,7 @@ const FALLBACK = {
   type: 'texte',
   sort: 'transformer',
   status: 'à arbitrer',
-  rule: 'R5:fallback',
+  rule: 'R3:fallback',
   note: 'Aucune règle ne couvre ce chemin : par défaut texte libre à requalifier lors de la revue (étape 4 du mode opératoire).',
 };
 
@@ -384,25 +441,23 @@ function computeSignals(node) {
 
 /* ——— Résolution d'une fiche ——— */
 
-/** Dernier segment « signifiant » d'un chemin (hors satellites et `[]`). */
+/** Nom du conteneur d'une feuille `value` : dernier segment signifiant. */
 function containerOf(path) {
   const segs = path.split('.');
   for (let i = segs.length - 1; i >= 0; i--) {
     const s = segs[i].replace(/\[\]$/, '');
-    if (!s) continue;
-    if (['value', 'date', 'type', 'comment', 'reference', 'mainTitle', 'id', 'isComment', 'isLink', 'cotes', 'startDate', 'endDate', 'dates', 'meta'].includes(s)) continue;
+    if (!s || s === 'value') continue;
     return s;
   }
-  return segs[0];
+  return segs[0].replace(/\[\]$/, '');
 }
 
 /**
- * Dérive la fiche cible d'un nœud feuille scalaire.
+ * Dérive la fiche cible d'une feuille `value`.
  * Retourne {type, sort, status, rule, note, cardinalite}.
  */
 export function deriveFiche(node) {
   const path = node.path;
-  const name = node.name.replace(/\[\]$/, '');
   const inArray = node.name.endsWith('[]') || path.includes('[].');
   const cardinalite = inArray ? 'plusieurs par conteneur' : 'unique par notice';
 
@@ -414,93 +469,25 @@ export function deriveFiche(node) {
     sort: f.sort || 'transformer',
   });
 
-  // R1 — chemins système exacts
-  if (SYSTEM_RULES[path]) return finish(SYSTEM_RULES[path], SYSTEM_RULES[path].rule);
-
-  // R2 — satellites sous `.meta.`
-  if (path.includes('.meta.')) {
-    const m = path.match(/\.meta\.([a-zA-Z-]+)(\[\])?(\.([a-zA-Z]+))?$/);
-    if (m) {
-      const satellite = m[1];
-      const sub = m[4];
-      if (META_INDEX[satellite]) {
-        return finish({ ...META_INDEX[satellite], sort: 'transformer', rule: `R2:meta.${satellite}` });
-      }
-      if (satellite === 'dates' || satellite === 'startDate' || satellite === 'endDate') {
-        if (sub === 'type' || satellite === 'type') {
-          return finish({ type: 'vocabulaire', sort: 'transformer', rule: 'R2:dates.type', note: 'Type de datation (« exact », « vers », « avant »…) : liste fermée qui pilote la précision ISO 8601.' });
-        }
-        if (sub === 'date') {
-          return finish({ type: 'date', sort: 'transformer', rule: 'R2:dates.date', note: 'Date d\'index : marqueurs %…% extraits, valeur ISO 8601 + précision.' });
-        }
-        if (satellite === 'startDate' || satellite === 'endDate') {
-          return finish({ type: 'date', sort: 'transformer', rule: 'R2:dates.borne', note: 'Borne de période (startDate/endDate) : structure DateInformation cible {type, date}.' });
-        }
-        return finish({ type: 'date', sort: 'transformer', rule: 'R2:dates', note: 'Nœud de date : DateInformation → {type, date ISO, précision}.' });
-      }
-      if (satellite === 'cotes') {
-        return finish({ type: 'identifiant', sort: 'transformer', rule: 'R2:cotes', note: 'Cote d\'archive : format « Dépôt + série + cote » normalisé (ex. « Paris, A.N., M 171 n° 31 »).' });
-      }
-      if (satellite === 'id') {
-        return finish({ type: 'identifiant', sort: 'conserver', rule: 'R2:id', note: 'Identifiant technique interne au champ (index, import) : conservé comme clé de rapprochement, jamais comme donnée métier.' });
-      }
-      if (satellite === 'isComment' || satellite === 'isLink') {
-        return finish({ ...SATELLITE_RULES[satellite], rule: `R2:meta.${satellite}` });
-      }
-      if (satellite === 'dates' || satellite === 'date') {
-        return finish({ type: 'date', sort: 'transformer', rule: 'R2:date', note: 'Date : ISO 8601 + précision.' });
-      }
-    }
-  }
-
-  // R3 — satellites de conteneur
-  if (SATELLITE_RULES[name] && name !== 'reference') {
-    return finish({ ...SATELLITE_RULES[name], rule: `R3:${name}` });
-  }
-  if (name === 'reference') {
-    // `reference` de premier niveau traité en R1 ; ici satellite d'un conteneur.
-    return finish({ ...SATELLITE_RULES.reference, rule: 'R3:reference' });
-  }
-  if (name === 'cotes') {
-    return finish({ type: 'identifiant', sort: 'transformer', rule: 'R3:cotes', note: 'Cote(s) : identifiant(s) d\'archive formatés.' });
-  }
-  if (name === 'mainTitle') {
-    return finish({ ...SATELLITE_RULES.mainTitle, rule: 'R3:mainTitle' });
-  }
-  if (name === 'id') {
-    return finish({ type: 'identifiant', sort: 'conserver', rule: 'R3:id', note: 'Identifiant interne au champ : clé technique, non migrée comme donnée métier.' });
-  }
-  if (name === 'link') {
-    return finish({ type: 'url', sort: 'transformer', rule: 'R3:link', note: 'Lien attaché à l\'observation (SimpleInformation) : URL interne normalisée.' });
-  }
-  if (name === 'type' && /\.dates?/.test(path)) {
-    return finish({ type: 'vocabulaire', sort: 'transformer', rule: 'R2:dates.type', note: 'Type de datation : liste fermée pilotant la précision.' });
-  }
-  if (name === 'date') {
-    return finish({ type: 'date', sort: 'transformer', rule: 'R2:dates.date', note: 'Date : marqueurs %…% extraits, valeur ISO 8601 + précision.' });
-  }
-  if (name === 'type') {
-    return finish({ type: 'vocabulaire', sort: 'transformer', rule: 'R3:type', note: 'Type de l\'observation : liste fermée à publier.' });
-  }
-
-  // R4 — valeur sémantique du conteneur
+  // R1 — dictionnaire des conteneurs
   const raw = containerOf(path);
   const container = CONTAINER_ALIASES[raw] || raw;
   if (CONTAINERS[container]) {
     const f = CONTAINERS[container];
     const alias = CONTAINER_ALIASES[raw];
-    return finish({ ...f, rule: `R4:${raw}${alias ? `→${alias}` : ''}` });
+    return finish({ ...f, rule: `R1:${raw}${alias ? `→${alias}` : ''}` });
   }
-  // R4b — conteneurs de langues sous `versions[]` (dénormalisation du modèle).
+
+  // R2 — conteneurs de langues sous `versions[]` (dénormalisation du modèle).
   if (/\.versions\[\]\./.test(path) && CONTAINERS.versionLangue) {
     return finish({
       ...CONTAINERS.versionLangue,
-      rule: `R4:${raw}→versionLangue`,
+      rule: `R2:${raw}→versionLangue`,
       status: 'à arbitrer',
     });
   }
 
-  // R5 — repli
+  // R3 — repli
   return finish(FALLBACK);
 }
 
@@ -532,7 +519,7 @@ function aggregate(node, fiches) {
     sort: 'n/a',
     status: arbitrer > 0 ? 'à arbitrer' : 'proposé',
     rule: 'AGG',
-    note: `Structure cible « observation » ({valeur typée, certitude, période, source, commentaire}) — ${scalar} feuille(s), type dominant « ${SEMANTIC_TYPES[dominant[0]].label} » (${dominant[1]}/${scalar}).`,
+    note: `Conteneur « observation » — ${scalar} feuille(s) value typée(s), type dominant « ${SEMANTIC_TYPES[dominant[0]].label} » (${dominant[1]}/${scalar}).`,
     leaves: scalar,
     dominantShare: Math.round((dominant[1] / scalar) * 100),
   };
@@ -547,11 +534,12 @@ function aggregate(node, fiches) {
 export const TARGET_SORTS = ['conserver', 'transformer', 'restructurer', 'fusionner', 'abandonner'];
 export const TARGET_STATUSES = ['proposé', 'à arbitrer', 'validé'];
 
-/** Valide/assainit un patch de fiche venant de l'UI. Retourne {ok, patch|error}. */
-export function sanitizeTargetPatch(body) {
+/** Valide/assainit un patch de fiche venant de l'UI. Retourne {ok, patch|error}.
+ * `types` = typologie effective (code + registre local) pour la validation du type. */
+export function sanitizeTargetPatch(body, types = SEMANTIC_TYPES) {
   const patch = {};
   if (body.type !== undefined) {
-    if (!SEMANTIC_TYPES[body.type]) return { ok: false, error: `type cible inconnu : ${body.type}` };
+    if (!types[body.type]) return { ok: false, error: `type cible inconnu : ${body.type}` };
     patch.type = body.type;
   }
   if (body.sort !== undefined) {
@@ -578,11 +566,13 @@ export function sanitizeTargetPatch(body) {
   return { ok: true, patch };
 }
 
-/** Applique les overrides sur un modèle cible (fusion, marque `edited`). */
+/** Applique les overrides sur un modèle cible (fusion, marque `edited`).
+ * La validation du type se fait sur la typologie effective du modèle
+ * (code + registre local des types). */
 export function applyOverrides(model, overrides) {
   for (const [p, patch] of Object.entries(overrides || {})) {
     const base = model.fields[p];
-    const clean = sanitizeTargetPatch(patch);
+    const clean = sanitizeTargetPatch(patch, model.types || SEMANTIC_TYPES);
     if (!clean.ok) continue; // un override corrompu n'empoisonne pas le modèle
     model.fields[p] = {
       ...(base || { rule: 'OVR:manuel', status: 'proposé', sort: 'transformer' }),
@@ -661,7 +651,7 @@ export function buildTargetModel(inventory) {
       },
       generatedAt: new Date().toISOString(),
       tool: 'studium-dataquality/bin/build-target.js',
-      rulesVersion: '1.1.0',
+      rulesVersion: '2.0.0',
       doc: 'docs/mode-operatoire-modele-cible.md',
     },
     types: SEMANTIC_TYPES,

@@ -1,12 +1,12 @@
 /**
  * Classification des nœuds découverts :
  *  - catégories / entités fonctionnelles du modèle prosopographique ;
- *  - structures reconnues (SimpleInformation, ProsopographyInformation,
- *    MetaInformation, RangeInformation, DateInformation).
+ *  - structure reconnue : le conteneur « information », dont seule la
+ *    feuille `value` est retenue par l'extraction (les satellites `meta`,
+ *    `comment`, `reference`… ne sont ni scannés ni affichés).
  */
 
 export const CATEGORIES = [
-  { keys: ['_id', 'reference'], key: 'system', label: 'Identifiants & système' },
   { keys: ['identity'], key: 'identity', label: 'Identité' },
   { keys: ['origin'], key: 'origin', label: 'Origines & ancrage parisien' },
   { keys: ['curriculum'], key: 'curriculum', label: 'Curriculum (université, grades)' },
@@ -22,9 +22,7 @@ export const CATEGORIES = [
   { keys: ['otherActivities'], key: 'activities', label: 'Autres activités' },
   { keys: ['distinctiveSign'], key: 'sign', label: 'Signe distinctif' },
   { keys: ['orality'], key: 'orality', label: 'Oralité' },
-  { keys: ['title', 'link'], key: 'meta', label: 'Métadonnées de fiche' },
   { keys: ['extras'], key: 'extras', label: 'Extras' },
-  { keys: ['raw'], key: 'raw', label: 'Données brutes (import)' },
 ];
 
 const CATEGORY_BY_KEY = new Map();
@@ -39,48 +37,16 @@ export function categoryFor(topKey) {
   return CATEGORY_BY_KEY.get(topKey) || UNCATEGORISED;
 }
 
-// Clés satellites tolérées autour d'un `value` pour reconnaître une structure
-// de type « information » du modèle Studium.
-const INFO_SATELLITES = new Set([
-  'meta',
-  'reference',
-  'comment',
-  'certain',
-  'link',
-  'source',
-  'type',
-  'page',
-  'volume',
-  'diff',
-]);
-
 /**
  * Détecte la structure fonctionnelle d'un nœud objet à partir des noms de ses
- * enfants directs. Retourne null si le nœud ne correspond à aucune structure
- * connue.
+ * enfants directs. Le modèle simplifié ne retient qu'une seule structure :
+ * le conteneur « information », identifiable à la présence d'un enfant
+ * `value` (ses satellites ne sont pas scannés). Retourne null sinon.
  */
 export function detectStructure(name, childNames) {
-  const names = new Set(childNames);
-
-  if (names.has('startDate') && names.has('endDate')) return 'DateInformation';
-  if (names.has('from') && names.has('to')) return 'RangeInformation';
-
-  if (names.has('value')) {
-    const satellites = [...names].filter((n) => n !== 'value');
-    if (satellites.every((s) => INFO_SATELLITES.has(s))) {
-      return names.has('meta') ? 'ProsopographyInformation' : 'SimpleInformation';
-    }
-  }
-
-  if (name === 'meta' && !names.has('value')) return 'MetaInformation';
-
-  return null;
+  return new Set(childNames).has('value') ? 'Information' : null;
 }
 
 export const STRUCTURE_DESCRIPTIONS = {
-  SimpleInformation: '{ value, certain?, comment?, link?, source? }',
-  ProsopographyInformation: '{ value, meta?, reference?, comment? }',
-  MetaInformation: 'regroupement des index (dates, names, places, titles, institutions…)',
-  RangeInformation: '{ from, to }',
-  DateInformation: '{ type, startDate, endDate }',
+  Information: 'conteneur « observation » — seule la feuille { value } est retenue',
 };

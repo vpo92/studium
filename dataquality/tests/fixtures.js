@@ -1,6 +1,8 @@
 /**
  * Fixtures calquées sur la structure réelle de la base `studium.prosopography`
- * (tableaux d'objets { value, meta, reference }).
+ * (tableaux d'objets { value, meta, reference }). Les satellites `meta`,
+ * `reference` et les champs système (`_id`, `extras`, …) sont présents exprès
+ * pour vérifier que l'extraction les ignore — seuls les `value` comptent.
  */
 
 import { ObjectId } from 'mongodb';

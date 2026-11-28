@@ -3,6 +3,10 @@
  * CLI d'extraction : balaie la collection cible et génère l'inventaire JSON
  * du modèle (livrables 1 et 2 du ticket #21).
  *
+ * Périmètre : seules les feuilles `value` sont extraites et profilées ;
+ * `meta`, `comment`, `reference`, `_id`, `raw`… ne sont ni scannés, ni
+ * restitués dans l'inventaire ni dans les tables de fréquences.
+ *
  * Usage :
  *   node bin/extract.js [options]
  *     --uri <mongodb://...>        déaut. : env MONGODB_URI / MONGODB_CONNECTION_STRING / mongodb://localhost:27017

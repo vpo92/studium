@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Scanner, typeOfValue } from '../src/scanner.js';
 import { FIXTURES } from './fixtures.js';
+import { ObjectId } from 'mongodb';
 
 test('typeOfValue classe les types JS et BSON', () => {
   assert.equal(typeOfValue('x'), 'string');
@@ -48,28 +49,58 @@ test('le scanner infère chemins, tableaux et occurrences', async () => {
   assert.equal(byPath.get('identity.gender[].value').valueCounts.size, 2);
 });
 
-test('les valeurs nulles et les types hétérogènes sont tracés', async () => {
+test('seules les feuilles « value » sont extraites — jamais meta/comment/reference/système', async () => {
   const scanner = new Scanner();
   await scanner.run(FIXTURES);
   const byPath = new Map(scanner.getStats().map((s) => [s.path, s]));
-  const ref = byPath.get('reference');
-  assert.equal(ref.count, 3);
-  assert.equal(ref.nulls, 1);
-  const typeNames = ref.types.map(([t]) => t);
-  assert.ok(typeNames.includes('number') && typeNames.includes('null'));
+
+  // Satellites : jamais descendus (l'objet porteur de `value` n'est suivi que par cette clé).
+  for (const absent of [
+    'identity.name[].meta',
+    'identity.nameVariant[].meta.names[]',
+    'identity.nameVariant[].reference[]',
+    'identity.datesOfActivity[].meta.dates[].date',
+    'origin.diocese[].comment',
+    'extras.activityMediane',
+    'mystery.from',
+  ]) {
+    assert.ok(!byPath.has(absent), `${absent} ne doit pas être scanné`);
+  }
+  // Champs système (scalaires hors `value`) : absents de l'extraction.
+  assert.ok(!byPath.has('_id'));
+  assert.ok(!byPath.has('reference'));
+
+  // Les conteneurs restent visibles pour la structure de l'arbre.
+  assert.ok(byPath.has('identity'));
+  assert.ok(byPath.has('identity.name'));
+  assert.ok(byPath.has('identity.name[]'));
 });
 
-test('les ObjectId sont profilés comme scalaires bson', async () => {
+test('les valeurs nulles et les types hétérogènes sont tracés sous `value`', async () => {
   const scanner = new Scanner();
-  await scanner.run(FIXTURES);
-  const id = scanner.getStats().find((s) => s.path === '_id');
-  assert.equal(id.types[0][0], 'objectId');
-  assert.equal(id.samples.length, 3);
+  await scanner.run([
+    { x: [{ value: 42 }, { value: null }] },
+    { x: [{ value: 'a' }] },
+  ]);
+  const byPath = new Map(scanner.getStats().map((s) => [s.path, s]));
+  const leaf = byPath.get('x[].value');
+  assert.equal(leaf.count, 3);
+  assert.equal(leaf.nulls, 1);
+  const typeNames = leaf.types.map(([t]) => t);
+  assert.ok(typeNames.includes('number') && typeNames.includes('string') && typeNames.includes('null'));
+});
+
+test('les ObjectId sont profilés comme scalaires bson (sous `value`)', async () => {
+  const scanner = new Scanner();
+  await scanner.run([{ k: { value: new ObjectId('5f0f0f0f0f0f0f0f0f0f0f09') } }]);
+  const leaf = scanner.getStats().find((s) => s.path === 'k.value');
+  assert.equal(leaf.types[0][0], 'objectId');
+  assert.equal(leaf.samples.length, 1);
 });
 
 test('la profondeur maximale tronque la descendance', async () => {
   const scanner = new Scanner({ maxDepth: 1 });
-  await scanner.run([{ a: { b: { c: 1 } } }]);
+  await scanner.run([{ a: { value: { b: { value: 1 } } } }]);
   const byPath = new Map(scanner.getStats().map((s) => [s.path, s]));
   assert.equal(byPath.get('a').truncated, true);
   assert.ok(!byPath.has('a.b'));
@@ -77,17 +108,17 @@ test('la profondeur maximale tronque la descendance', async () => {
 
 test('un document invalide n’interrompt pas le scan', async () => {
   const scanner = new Scanner();
-  await scanner.run([{ a: 1 }, null, { a: 2 }]);
+  await scanner.run([{ a: { value: 1 } }, null, { a: { value: 2 } }]);
   assert.equal(scanner.docsScanned, 3);
   assert.equal(scanner.errors, 1);
-  assert.equal(scanner.getStats().find((s) => s.path === 'a').count, 2);
+  assert.equal(scanner.getStats().find((s) => s.path === 'a.value').count, 2);
 });
 
 test('les valeurs distinctes sont bornées (mode approx)', async () => {
   const scanner = new Scanner({ topValuesLimit: 5 });
-  const docs = Array.from({ length: 50 }, (_, i) => ({ x: `v${i}` }));
+  const docs = Array.from({ length: 50 }, (_, i) => ({ x: { value: `v${i}` } }));
   await scanner.run(docs);
-  const x = scanner.getStats().find((s) => s.path === 'x');
+  const x = scanner.getStats().find((s) => s.path === 'x.value');
   assert.equal(x.valueCounts.size, 5);
   assert.equal(x.valuesApproximate, true);
   assert.equal(x.count, 50);

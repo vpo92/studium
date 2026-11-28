@@ -1,9 +1,47 @@
 /**
  * Construit l'inventaire : passe de la liste plate de statistiques du scanner
  * à une arborescence de champs regroupée par catégorie fonctionnelle.
+ *
+ * Modèle simplifié : l'arbre ne conserve que **les feuilles `value`** et les
+ * conteneurs qui y mènent. Tout le reste (scalaires `meta`, `comment`,
+ * `reference`, `_id`, `raw`… et sous-arbres sans feuille `value`) est élagué.
  */
 
 import { categoryFor, detectStructure, UNCATEGORISED, CATEGORIES } from './classifiers.js';
+import { isValuePath } from './scanner.js';
+
+const SCALAR_TYPE = new Set([
+  'string', 'number', 'boolean', 'date', 'objectId', 'long', 'int32', 'double',
+  'decimal128', 'timestamp', 'uuid', 'binary', 'regexp', 'null', 'undefined',
+]);
+
+function isScalarStat(s) {
+  return s.types.some(([t]) => SCALAR_TYPE.has(t));
+}
+
+/** Chemins ancêtres d'un chemin : `a.b[].value` → `a`, `a.b`, `a.b[]`. */
+function ancestorsOf(path) {
+  const out = [];
+  let acc = '';
+  for (const seg of path.split('.')) {
+    acc = acc ? `${acc}.${seg}` : seg;
+    out.push(acc);
+    if (seg.endsWith('[]')) out.push(acc.slice(0, -2));
+  }
+  out.pop(); // le chemin lui-même
+  return [...new Set(out)];
+}
+
+/** Élite les statistiques aux feuilles `value` + leurs ancêtres. */
+export function keepValueLeaves(stats) {
+  const keep = new Set();
+  for (const s of stats) {
+    if (!isValuePath(s.path) || !isScalarStat(s)) continue;
+    keep.add(s.path);
+    for (const a of ancestorsOf(s.path)) keep.add(a);
+  }
+  return stats.filter((s) => keep.has(s.path));
+}
 
 /** Nom affichable d'un chemin : dernier segment (`x[]` reste un seul segment). */
 function displayName(path) {
@@ -75,7 +113,8 @@ function toNodeJson(s, childrenByParent, denom) {
  * @param {object[]} stats  sortie de Scanner.getStats()
  * @param {object} meta     { database, collection, scanMode, documentsTotal, durationMs, generatedAt, tool }
  */
-export function buildInventory(stats, meta) {
+export function buildInventory(rawStats, meta) {
+  const stats = keepValueLeaves(rawStats);
   const childrenByParent = new Map();
   for (const s of stats) {
     if (!childrenByParent.has(s.parent)) childrenByParent.set(s.parent, []);
