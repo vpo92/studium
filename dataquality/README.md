@@ -158,6 +158,10 @@ API du serveur : `GET /api/inventory`, `GET /api/field?path=<chemin>`,
   origine `code | edited | custom` + usage : champs mappés, conteneurs R1) ;
 - `GET /api/types/<clé>/fields` — analyse : liste des champs mappés en cible
   sur ce type (avec occurrences, distinctes, sort, statut, règle) ;
+- `GET /api/types/<clé>/values[?format=json]` — export téléchargeable de
+  TOUTES les valeurs agrégées du type (CSV « ; » une ligne par variante brute,
+  ou agrégat JSON complet — mêmes données que l'onglet « Valeurs cibles », sans
+  pagination ni troncature) ;
 - `POST /api/types` / `PUT /api/types/<clé>` / `DELETE /api/types/<clé>` —
   créer / éditer / supprimer un type cible ; `POST /api/types/<clé>/restore`
   rétablit la définition du code (voir « Page Types cibles »).
@@ -286,7 +290,10 @@ source de vérité, rejouable, et le registre est fusionné à la volée (serveu
 comme à l'export (`npm run target`). L'analyse par type — **la liste des
 champs mappés en cible** avec occurrences, distinctes, sort, statut et règle —
 est servie par `GET /api/types/<clé>/fields` ; chaque chemin est cliquable
-(ouvre l'analyse du champ dans l'arborescence).
+(ouvre l'analyse du champ dans l'arborescence). Le bouton **« ⬇ Télécharger les
+valeurs »** exporte le fichier complet des valeurs du type (CSV `;` + BOM
+UTF-8, une ligne par variante brute avec compteurs et champs ; `?format=json`
+pour l'agrégat entier), prêt à ouvrir dans un tableur.
 
 ## Onglet « Valeurs cibles »
 

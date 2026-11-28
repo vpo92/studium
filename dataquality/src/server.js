@@ -190,6 +190,79 @@ function readValuesCached(fieldPath) {
   return found;
 }
 
+/**
+ * Agrégat COMPLET des valeurs d'un type cible : fusion des tables de
+ * fréquences de tous les champs mappés sur ce type (nettoyage + ordre des
+ * mots ignorés). Mis en cache par type, invalidé quand le modèle cible ou
+ * les valeurs exportées changent. Sert à l'onglet « Valeurs cibles » comme
+ * aux exports téléchargeables. Retourne null si le type est inconnu.
+ */
+function typeValuesAggregate(model, type, { refresh = false } = {}) {
+  if (!model.types[type]) return null;
+  let invMtime = -1;
+  try {
+    invMtime = fs.statSync(INVENTORY_FILE).mtimeMs; // proxy : `npm run extract` réécrit inventaire + valeurs ensemble
+  } catch {
+    /* inventaire absent — readValuesCached répond */
+  }
+  const sig = `${targetCache.sig}|${invMtime}`;
+  let entry = targetValuesCache.get(type);
+  if (!entry || entry.sig !== sig || refresh) {
+    const paths = Object.keys(model.fields).filter(
+      (p) => model.fields[p].type === type && model.fields[p].rule !== 'AGG'
+    );
+    const tables = [];
+    let missing = 0;
+    for (const p of paths) {
+      const found = readValuesCached(p);
+      if (!found) {
+        missing += 1;
+        continue;
+      }
+      tables.push([p, found.data.values]);
+    }
+    const { summary, groups } = aggregateValues(tables);
+    entry = {
+      sig,
+      payload: { type, label: model.types[type].label || type, fieldsWithoutValues: missing, summary, groups },
+      csv: null, // sérialisations d'export, construites à la demande puis gardées avec l'agrégat
+      json: null,
+    };
+    targetValuesCache.set(type, entry);
+  }
+  return entry;
+}
+
+function csvCell(v) {
+  const s = String(v ?? '');
+  return /[;"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/**
+ * Export CSV des valeurs agrégées d'un type : une ligne par variante brute
+ * (toutes les valeurs distinctes du type), compteurs cumulés, séparateur
+ * « ; » + BOM UTF-8 (Excel français).
+ */
+export function typeValuesCsv(payload) {
+  const header = 'valeur_cible;occurrences_valeur_cible;nb_variantes;variante_brute;occurrences_variante;champs';
+  const lines = [header];
+  for (const g of payload.groups) {
+    for (const v of g.variants) {
+      lines.push(
+        [
+          csvCell(g.canonical),
+          String(g.total),
+          String(g.variantCount),
+          csvCell(v.value),
+          String(v.count),
+          csvCell(v.fields.join('|')),
+        ].join(';')
+      );
+    }
+  }
+  return '\uFEFF' + lines.join('\r\n') + '\r\n';
+}
+
 export function createApp() {
   const app = express();
 
@@ -360,35 +433,7 @@ export function createApp() {
         .json({ error: `type cible inconnu : ${type}`, detail: 'types disponibles : ' + Object.keys(model.types).join(', ') });
     }
 
-    let invMtime = -1;
-    try {
-      invMtime = fs.statSync(INVENTORY_FILE).mtimeMs; // proxy : `npm run extract` réécrit inventaire + valeurs ensemble
-    } catch {
-      /* inventaire absent — readValuesCached répond */
-    }
-    const sig = `${targetCache.sig}|${invMtime}`;
-    let entry = targetValuesCache.get(type);
-    if (!entry || entry.sig !== sig || req.query.refresh === '1') {
-      const paths = Object.keys(model.fields).filter(
-        (p) => model.fields[p].type === type && model.fields[p].rule !== 'AGG'
-      );
-      const tables = [];
-      let missing = 0;
-      for (const p of paths) {
-        const found = readValuesCached(p);
-        if (!found) {
-          missing += 1;
-          continue;
-        }
-        tables.push([p, found.data.values]);
-      }
-      const { summary, groups } = aggregateValues(tables);
-      entry = {
-        sig,
-        payload: { type, label: model.types[type].label || type, fieldsWithoutValues: missing, summary, groups },
-      };
-      targetValuesCache.set(type, entry);
-    }
+    const entry = typeValuesAggregate(model, type, { refresh: req.query.refresh === '1' });
     const { payload } = entry;
 
     const q = (req.query.q || '').toString().trim().toLowerCase();
@@ -558,6 +603,35 @@ export function createApp() {
       summary.parStatut[f.status] = (summary.parStatut[f.status] || 0) + 1;
     }
     res.json({ type: key, label: def.label || key, definition: def, fields, containers: containersUsingType(key), summary });
+  });
+
+  // Export téléchargeable (bouton « ⬇ Télécharger les valeurs » de la page
+  // Types cibles) : TOUTES les valeurs agrégées du type — CSV par défaut
+  // (une ligne par variante brute), `?format=json` pour l'agrégat complet
+  // (groupes, variantes, champs). Aucune pagination : fichier intégral.
+  app.get('/api/types/:key/values', (req, res) => {
+    const keyClean = sanitizeTypeKey(req.params.key);
+    if (!keyClean.ok) return res.status(400).json({ error: keyClean.error });
+    let model;
+    try {
+      model = readTarget();
+    } catch (err) {
+      if (err.code === 'ENOENT') return targetMissing(res);
+      return res.status(500).json({ error: err.message });
+    }
+    const entry = typeValuesAggregate(model, keyClean.key, { refresh: req.query.refresh === '1' });
+    if (!entry) return res.status(404).json({ error: `type cible inconnu : ${keyClean.key}` });
+    const stamp = new Date().toISOString().slice(0, 10);
+    if (req.query.format === 'json') {
+      if (!entry.json) entry.json = JSON.stringify({ ...entry.payload, exportedAt: new Date().toISOString() });
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="valeurs-${keyClean.key}-${stamp}.json"`);
+      return res.send(entry.json);
+    }
+    if (!entry.csv) entry.csv = typeValuesCsv(entry.payload);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="valeurs-${keyClean.key}-${stamp}.csv"`);
+    res.send(entry.csv);
   });
 
   // Créer un type cible (écrit dans target-types.json, jamais dans le code).

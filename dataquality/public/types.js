@@ -190,6 +190,9 @@ function renderDetail() {
       </div>
       <div class="type-actions">
         <a class="ghost tiny" href="index.html#cible=${encodeURIComponent(t.key)}" title="Ouvrir les valeurs agrégées de ce type dans le dashboard">→ Valeurs cibles</a>
+        ${t.usage.fields > 0
+          ? `<a class="ghost tiny" href="api/types/${encodeURIComponent(t.key)}/values" download title="Télécharger TOUTES les valeurs de ce type : CSV « ; » (une ligne par variante brute, une par champ), prêt pour Excel. L’agrégat complet est aussi en ?format=json.">⬇ Télécharger les valeurs</a>`
+          : ''}
         ${t.origin === 'edited' ? '<button id="btn-reset-type" class="ghost tiny" title="Retirer l\'édition locale : retour à la définition de src/target.js">↩ Rétablir le code</button>' : ''}
         <button id="btn-edit-type" class="ghost tiny">✎ Modifier</button>
         <button id="btn-del-type" class="ghost tiny danger">✗ Supprimer</button>

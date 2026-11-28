@@ -17,8 +17,8 @@ Ce mode opératoire est **implémenté** dans ce module :
 | `output/target-model.json` | Livrable machine des **règles**, versionné (comme l'inventaire), régénérable |
 | `output/target-overrides.json` | **Corrections humaines** champ par champ (`chemin → patch`), versionnées et diffables ; fusionnées à la volée, jamais écrasées dans le modèle de règles |
 | `output/target-types.json` | **Répertoire local des types cibles** (créations, éditions, suppressions), fusionné par-dessus `SEMANTIC_TYPES` au service comme à l'export ; retirer une entrée = retour à la définition du code |
-| Serveur | `GET /api/target`, `GET /api/field/target?path=…` (fiche + gabarit), `PUT`/`DELETE /api/field/target` (édition / rétablissement) ; `GET /api/types`, `GET /api/types/<clé>/fields`, `POST`/`PUT`/`DELETE /api/types` (référentiel des types) |
-| Dashboard | Badge « → Type » (✎ si édité) sur chaque nœud, filtre **Types cible** (dont « ⚠ à arbitrer »), fiche **Modélisation cible** éditable (⚙ Paramétrer) dans le panneau d'analyse, page **◆ Types cibles** (détail, CRUD du type, analyse des champs mappés) |
+| Serveur | `GET /api/target`, `GET /api/field/target?path=…` (fiche + gabarit), `PUT`/`DELETE /api/field/target` (édition / rétablissement) ; `GET /api/types`, `GET /api/types/<clé>/fields`, `GET /api/types/<clé>/values` (export CSV/JSON des valeurs agrégées), `POST`/`PUT`/`DELETE /api/types` (référentiel des types) |
+| Dashboard | Badge « → Type » (✎ si édité) sur chaque nœud, filtre **Types cible** (dont « ⚠ à arbitrer »), fiche **Modélisation cible** éditable (⚙ Paramétrer) dans le panneau d'analyse, page **◆ Types cibles** (détail, CRUD du type, analyse des champs mappés, téléchargement de toutes les valeurs du type) |
 
 ---
 
