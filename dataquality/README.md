@@ -1,9 +1,10 @@
-# Studium · Data Quality — Extracteur & Explorateur de champs `*.value`
+# Studium · Data Quality — Extracteur, Explorateur & Atomiseur de champs `*.value`
 
 Extraction des valeurs métier de la base MongoDB `studium` vers une base
-analytique locale **DuckDB** (la source n'est jamais modifiée), puis
-exploration des champs et de la distribution de leurs valeurs brutes via
-une interface **Streamlit**.
+analytique locale **DuckDB** (la source n'est jamais modifiée), exploration
+des champs via **Streamlit**, puis atomisation des valeurs en entités
+typées (`Fait`, `Lieu`, `Moment`, `PersonnePhysique`, `PersonneMorale`,
+`Document`) via un pipeline en entonnoir piloté depuis l'interface web.
 
 ## Installation
 
@@ -62,3 +63,50 @@ Contenu de `data/fields.duckdb` :
   filtrable** des valeurs uniques triées par fréquence ; la sélection
   d'une ligne affiche les `reference` des individus liés (échantillon +
   export CSV complet).
+
+## 3. Atomisation en entités typées
+
+Le découpage des valeurs brutes en entités atomiques suit un **pipeline en
+entonnoir**, exécuté par un **worker détaché** (sous-processus, non bloquant
+pour l'interface) et piloté depuis l'onglet « 🧩 Atomisation ».
+
+### Étapes
+
+| Passe | Rôle | Résultat |
+|-------|------|----------|
+| **1 · Règles déterministes** | Balises natives du *Manuel de la base* : `%…%`→Moment, `$…$`→PersonnePhysique, `&…&`→Document, `*…`→Lieu, `£…`→PersonneMorale ; chaînage `=` ; incertitude `?` ; nettoyage ponctuation/tabulations ; motifs structurels (`MS. ville, coll. cote, f.…`, `Diocèse de X`, siècles). | `status='regle'` |
+| **2 · Clustering du résidu** | Regroupement des valeurs sans entité par similarité (rapidfuzz + n-grammes hachés), centroïde = valeur la plus fréquente. | `status='residu'`, liés à un `clusters` |
+| **3 · LLM (Ollama)** | **Hors périmètre actuel** : seuls les centroïdes sont marqués `llm_status='ready'`, prêts à être envoyés au modèle local, puis propagés aux membres. | — |
+
+### Pilotage depuis l'interface (Streamlit)
+- **Déclenchement en un clic** : boutons « Échantillon (200) » ou « Champ
+  complet » sur la fiche du champ sélectionné.
+- **Asynchrone & non bloquant** : le worker tourne en arrière-plan ; une
+  barre de progression (auto-raîchie via `st.fragment`) affiche lignes
+  traitées, ratio règles/résidu, nombre de centroïdes et ETA. Boutons
+  **Arrêt / Reprendre / Réinitialiser** ; la reprise reprend là où le
+  traitement s'est arrêté (idempotent par valeur).
+
+### Tableau avant / après & correction
+- Affichage paginé et filtrable (**statut** : règle / résidu / manuel,
+  **type d'entité**, recherche plein texte) montrant chaîne brute et badges
+  d'entités typées colorés.
+- **Édition manuelle** : changer le type ou le libellé, ajouter ou supprimer
+  une entité ; l'enregistrement passe la valeur en `status='manuel'`,
+  journalise dans `atom_audit`, et — la déduplication étant par
+  `(champ, valeur)` — la correction s'applique à **toutes les occurrences**
+  et donc à tous les individus liés.
+
+### CLI équivalente (sans l'UI)
+```bash
+.venv/bin/python atomize.py --field "curriculum.grades[].value" --scope sample
+.venv/bin/python atomize.py --field "identity.nameVariant[].value" --scope full
+.venv/bin/python atomize.py --job-id 5 --foreground   # (re)exécute un job créé
+```
+
+### Persistance (`data/atomisation.sqlite`, mode WAL)
+SQLite est utilisé côté atomisation car le worker écrit en arrière-plan
+pendant que l'interface lit/édite (DuckDB est mono-écrivain). Tables :
+`atom_jobs` (file & progression), `atoms` (une ligne par champ+valeur,
+entités & drapeaux en JSON), `clusters` (centroïdes + `llm_status`),
+`atom_audit` (historique des corrections manuelles).

@@ -3,3 +3,5 @@ duckdb>=1.0
 streamlit>=1.40
 pandas>=2.0
 plotly>=5.20
+rapidfuzz>=3.0
+numpy>=1.26
