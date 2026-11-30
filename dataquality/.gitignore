@@ -1,0 +1,4 @@
+# Extrait localement par les outils (base DuckDB, venv Python)
+.venv/
+data/
+__pycache__/
