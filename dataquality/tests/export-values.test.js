@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { typeValuesCsv } from '../src/server.js';
+import { typeValuesCsv, fieldValuesCsv } from '../src/server.js';
 
 const HEADER = 'valeur_cible;occurrences_valeur_cible;nb_variantes;variante_brute;occurrences_variante;champs';
 
@@ -56,4 +56,44 @@ test('typeValuesCsv — variantes vides ou multilignes conservées, échappées'
 
 test('typeValuesCsv — type sans valeur = en-tête seul', () => {
   assert.equal(typeValuesCsv({ groups: [] }), `\uFEFF${HEADER}\r\n`);
+});
+
+const FIELD_HEADER = 'valeur;occurrences;part_%';
+
+test('fieldValuesCsv — une ligne par valeur distincte, part calculée', () => {
+  const csv = fieldValuesCsv({
+    path: 'origin.birthPlace[].value',
+    occurrences: 10,
+    values: [
+      ['Paris', 7],
+      ['Rome', 2],
+      ['Lyon', 1],
+    ],
+  });
+  assert.ok(csv.startsWith('\uFEFF'), 'BOM UTF-8 pour Excel');
+  assert.ok(csv.endsWith('\r\n'));
+  const lines = csv.slice(1).split('\r\n');
+  assert.equal(lines[0], FIELD_HEADER);
+  assert.deepEqual(lines.slice(1, 4), ['Paris;7;70,00', 'Rome;2;20,00', 'Lyon;1;10,00']);
+  assert.equal(lines.length, 5, 'ordre du fichier conservé, aucune ligne ajoutée');
+});
+
+test('fieldValuesCsv — valeurs brutes échappées, non nettoyées', () => {
+  const csv = fieldValuesCsv({
+    occurrences: 3,
+    values: [
+      ['Rome; Nord', 1],
+      ['  ",  ', 1],
+      ['', 1],
+    ],
+  });
+  const lines = csv.slice(1).split('\r\n');
+  assert.equal(lines[1], '"Rome; Nord";1;33,33', 'les « ; » sont guillemetés');
+  assert.equal(lines[2], '"  "",  ";1;33,33', 'la valeur telle qu’en base, guillemets doublés');
+  assert.equal(lines[3], ';1;33,33', 'la valeur vide reste une cellule vide');
+});
+
+test('fieldValuesCsv — table vide ou sans occurrences = part vide', () => {
+  assert.equal(fieldValuesCsv({ values: [] }), `\uFEFF${FIELD_HEADER}\r\n`);
+  assert.equal(fieldValuesCsv({ occurrences: 0, values: [['?', 0]] }), `\uFEFF${FIELD_HEADER}\r\n?;0;\r\n`);
 });

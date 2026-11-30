@@ -274,6 +274,8 @@ function renderAnalysis(path, payload) {
     <div class="section-title">Toutes les valeurs (${fmt(payload.summary.distinctRaw)})</div>
     <div class="values-toolbar">
       <input id="values-filter" type="search" placeholder="Filtrer les valeurs…" value="${esc(valuesView && valuesView.path === path ? valuesView.q : '')}" />
+      <a class="ghost tiny" href="api/field/values?path=${encodeURIComponent(path)}&format=csv" download
+        title="Télécharger TOUTES les valeurs distinctes de ce champ telles qu'elles sont en base : CSV « ; » (valeur, occurrences, part), une ligne par valeur, sans pagination ni filtre. Le tableau complet est aussi en ?format=json.">⬇ Télécharger les valeurs</a>
       <span class="va-hint" id="values-count"></span>
     </div>
     <div id="values-list"></div>

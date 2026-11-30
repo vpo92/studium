@@ -263,6 +263,30 @@ export function typeValuesCsv(payload) {
   return '\uFEFF' + lines.join('\r\n') + '\r\n';
 }
 
+/**
+ * Export CSV de la table de fréquences d'un champ : une ligne par valeur
+ * distincte telle qu'elle est en base (aucun nettoyage), triée par occurrences
+ * décroissantes. Séparateur « ; » + BOM UTF-8 (Excel français).
+ */
+export function fieldValuesCsv(data) {
+  const total = data.occurrences || data.values.reduce((acc, [, count]) => acc + count, 0);
+  const lines = ['valeur;occurrences;part_%'];
+  for (const [value, count] of data.values) {
+    const part = total ? ((count / total) * 100).toFixed(2).replace('.', ',') : '';
+    lines.push(`${csvCell(value)};${count};${part}`);
+  }
+  return '\uFEFF' + lines.join('\r\n') + '\r\n';
+}
+
+/** Nom de fichier d'export lisible et sûr pour un chemin de champ. */
+function exportBaseName(fieldPath) {
+  const clean = String(fieldPath)
+    .replace(/[^A-Za-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 80);
+  return clean || 'champ';
+}
+
 export function createApp() {
   const app = express();
 
@@ -316,6 +340,7 @@ export function createApp() {
 
   // Table de fréquences complète des valeurs distinctes d'un champ (exportée par
   // l'extraction). Pagination par `limit` (défaut 500) + `offset`.
+  // `?format=csv` (ou `json`) : export téléchargeable INTÉGRAL, sans pagination.
   app.get('/api/field/values', (req, res) => {
     const fieldPath = req.query.path;
     if (!fieldPath) return res.status(400).json({ error: 'paramètre « path » requis' });
@@ -327,6 +352,30 @@ export function createApp() {
       });
     }
     const { data } = found;
+
+    const format = (req.query.format || '').toString().toLowerCase();
+    if (format === 'csv' || format === 'json') {
+      const stamp = new Date().toISOString().slice(0, 10);
+      const base = `valeurs-${exportBaseName(fieldPath)}-${stamp}`;
+      if (format === 'json') {
+        // sérialisations gardées avec l'entrée de cache : invalidées au prochain scan
+        if (!found.json) {
+          found.json = JSON.stringify(
+            { ...data, exportedAt: new Date().toISOString(), values: data.values.map(([value, count]) => ({ value, count })) },
+            null,
+            2
+          );
+        }
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Content-Disposition', `attachment; filename="${base}.json"`);
+        return res.send(found.json);
+      }
+      if (!found.csv) found.csv = fieldValuesCsv(data);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${base}.csv"`);
+      return res.send(found.csv);
+    }
+
     const limit = clampInt(req.query.limit, 500, 1, 20000);
     const offset = clampInt(req.query.offset, 0, 0, Number.MAX_SAFE_INTEGER);
     const q = (req.query.q || '').toString().trim().toLowerCase();

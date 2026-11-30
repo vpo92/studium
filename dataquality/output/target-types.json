@@ -1,0 +1,17 @@
+{
+ "updatedAt": "2026-11-30T14:43:41.190Z",
+ "tool": "dashboard dataquality — registre des types cibles",
+ "doc": "types = définitions complètes (créations et éditions) ; removed = types du code supprimés. Retirer une entrée = retour à la définition du code.",
+ "types": {
+  "evenement": {
+   "label": "Factoid",
+   "description": "Fait datée et située (mort, procès, fondation, voyage…) : le récit source est conservé.",
+   "structure": "{ type, date?, lieu?, acteurs[], montant?, récit }",
+   "rendu": "Factette structurée + récit d'origine conservé",
+   "referentiel": "Date : ISO 8601 ; lieu : GeoNames ; acteurs : notices personne",
+   "normalisation": "Le récit est conservé tel quel dans « récit » ; les marqueurs %date%, $personne$, &titre% sont extraits vers les champs typés correspondants.",
+   "validation": "au moins (date OU lieu OU acteurs) renseigné après extraction, sinon retour en texte simple."
+  }
+ },
+ "removed": []
+}

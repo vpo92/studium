@@ -143,6 +143,10 @@ API du serveur : `GET /api/inventory`, `GET /api/field?path=<chemin>`,
 
 - `GET /api/field/values?path=&q=&offset=&limit=` — table de fréquences
   complète des valeurs distinctes d'un champ (paginée, filtrable par `q`) ;
+  `?format=csv` (ou `json`) déclenche l'**export téléchargeable intégral** des
+  valeurs du champ (bouton « ⬇ Télécharger les valeurs » de l'analyse détaillée) :
+  CSV « ; » + BOM UTF-8, une ligne par valeur distincte telle qu'en base
+  (`valeur;occurrences;part_%`), sans pagination ni filtre ;
 - `GET /api/field/analysis?path=&groups=` — synthèse de qualité : valeurs
   distinctes **brutes → après nettoyage → après rapprochement** (pourcentage
   de réduction) et propositions de regroupement des valeurs similaires ;
@@ -168,7 +172,9 @@ API du serveur : `GET /api/inventory`, `GET /api/field?path=<chemin>`,
 
 L'UI (thème sombre) propose recherche transversale, filtres par structure/type,
 arborescence dépliable et panneau d'analyse par champ incluant la section
-**« Valeurs & rapprochements »** (liste complète filtrable + regroupements).
+**« Valeurs & rapprochements »** (liste complète filtrable + regroupements). Le
+bouton **« ⬇ Télécharger les valeurs »** de cette section exporte la totalité des
+valeurs du champ (CSV, option JSON) — la liste affichée, elle, reste paginée.
 
 ## Analyse des valeurs (page Analyse)
 
