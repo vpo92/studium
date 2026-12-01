@@ -124,14 +124,27 @@ def norm_gaz(name: str) -> str:
     return t.strip(" ,;.:·-'’")
 
 
-# Noms d'institutions/frères/années jamais lieux (le champ university porte
-# aussi des « Nation … ») : préfixes excluant l'entrée du gazetier.
+# Noms d'institutions/frères/statuts jamais lieux (le champ university porte
+# aussi des « Nation … » et des « Magister … ») : préfixes excluant
+# l'entrée du gazetier.
 GAZ_STOP_PREFIX = re.compile(
     r"^(nation|coll[èe]ge|couvent|abbaye|universit[ée]|chapitre|ordre|"
     r"eglise|[ée]glise|prieure|prieur[ée]|doyenn[ée]|saint-si[èe]ge|"
     r"facult[ée]|école|ecole|maison|hopital|h[ôo]telieu)\b",
     re.IGNORECASE,
 )
+# titres, statuts  et qualités jamais lieux (relevés dans curriculum.university)
+GAZ_STATUS_WORDS = {
+    "maître", "maistresse", "mairesse", "magister", "bachelier", "licencié",
+    "régent", "regent", "docteur", "doctor", "suppôt", "supporter",
+    "étudiant", "student", "scholar", "clerc", "prêtre", "prestre", "recteur",
+    "chancelier", "archevêque", "évêque", "episcopus", "pape", "roi", "reine",
+    "empereur", "comte", "duc", "baron", "chevalier", "écuyer", "boursier",
+    "écolier", "socius", "frère", "frater", "dominus",
+    # placeholders de la base (valeur = inconnu, pas un lieu)
+    "incertain", "inconnu", "ignore", "ignoré", "douteux", "aucun", "aucune",
+    "sans", "autre", "autres", "divers", "varia", "id", "s", "v",
+}
 PAREN_RE = re.compile(r"\(([^()]{2,60})\)")
 
 
@@ -147,14 +160,24 @@ def build_gazetteer(sq, force: bool = False) -> dict[str, str]:
     freq: dict[str, int] = {}
     best: dict[str, str] = {}
 
-    def add(name: str, weight: int) -> None:
-        name = re.sub(r"\s+", " ", name.replace("=", " ")).strip(" '’.-,;:")
+    sources: dict[str, set] = {}
+
+    def add(name: str, weight: int, src: str) -> None:
+        # groupes numériques isolés = dates résiduelles (« Paris 1464 »)
+        name = " ".join(tok for tok in name.replace("=", " ").split()
+                        if any(ch.isalpha() for ch in tok))
+        name = re.sub(r"\s+", " ", name).strip(" '’.-,;:")
         norm = norm_gaz(name)
         if not norm or len(norm) < 2:
             return
-        if GAZ_STOP_PREFIX.match(norm) or re.fullmatch(r"\d+", norm):
+        first = norm.split(" ")[0]
+        if (GAZ_STOP_PREFIX.match(norm) or re.fullmatch(r"\d+", norm)
+                or norm in GAZ_STATUS_WORDS or first in GAZ_STATUS_WORDS):
+            # premier mot = titre/statut/placeholder (« Maître ès arts »,
+            # « Incertain ») : pas un lieu
             return
         freq[norm] = freq.get(norm, 0) + weight
+        sources.setdefault(norm, set()).add(src)
         best.setdefault(norm, name)  # première surface rencontrée (ordre par fréquence)
 
     for value, occ in conn.execute(
@@ -167,7 +190,7 @@ def build_gazetteer(sq, force: bool = False) -> dict[str, str]:
             f = frag.strip(" '’.-?")
             if (2 <= len(f) <= 40 and len(f.split()) <= 4
                     and re.match(r"^[A-ZÀ-Ÿ]", f) and not f.isdigit()):
-                add(f, occ)
+                add(f, occ, "bp")
     for value, occ in conn.execute(
         "SELECT value, occurrences FROM field_values "
         "WHERE field='origin.diocese[].value' ORDER BY occurrences DESC, value"
@@ -175,7 +198,7 @@ def build_gazetteer(sq, force: bool = False) -> dict[str, str]:
         m = re.match(r"^Dioc[èe]se\s+d(?:e\s+|')([^.;,?]+)",
                      re.sub(r"[$%&*£]", "", value or "").strip(), re.IGNORECASE)
         if m:
-            add(m.group(1), occ)
+            add(m.group(1), occ, "dio")
     for value, occ in conn.execute(
         "SELECT value, occurrences FROM field_values "
         "WHERE field='curriculum.university[].value' ORDER BY occurrences DESC, value"
@@ -183,13 +206,17 @@ def build_gazetteer(sq, force: bool = False) -> dict[str, str]:
         t = re.sub(r"[$%&*£]", "", value or "").strip().strip("?;., ")
         m = re.match(r"^([A-ZÀ-Ÿ][^,(]{1,38})", t)
         if m and len(m.group(1).split()) <= 3:
-            add(m.group(1), occ)
+            add(m.group(1), occ, "uni")
     conn.close()
 
+    # On garde tout lieu identifié, y compris d'un seul champ (beaucoup de
+    # villes n'apparaissent que dans curriculum.university). Les faux
+    # positifs « statut » (Maître, Magister…) sont exclus par GAZ_STATUS_WORDS
+    # et GAZ_STOP_PREFIX, pas par une règle de corroboration.
     sq.execute("DELETE FROM gaz_places")
     sq.executemany(
         "INSERT INTO gaz_places(norm, label, freq) VALUES(?,?,?)",
-        [(norm, best[norm], freq[norm]) for norm in freq],
+        [(nm, best[nm], freq[nm]) for nm in freq],
     )
     return load_gazetteer(sq)
 
@@ -199,35 +226,60 @@ def load_gazetteer(sq) -> dict[str, str]:
             sq.execute("SELECT norm, label FROM gaz_places").fetchall()}
 
 
-def apply_rules(value: str | None, gaz: dict[str, str] | None = None
-                ) -> tuple[list[dict], dict, str]:
-    """Passe 1 : entités typées + drapeaux + texte nettoyé, selon le manuel.
+# Sémantique déclarée par le champ lui-même (chapitres du manuel) : une
+# valeur non balisée y prend le type du champ plutôt qu'un Fait fourre-tout.
+FIELD_ENTITY = {
+    "identity.name[].value": "PersonnePhysique",
+    "identity.nameVariant[].value": "PersonnePhysique",
+    "origin.birthPlace[].value": "Lieu",
+}
 
-    Retourne (entities, flags, cleaned). `entities` = liste de
-    {type, label, uncertain, source='rule'}.
-    """
+INFO_SPLIT_RE = re.compile(r"[;\n]+")
+# mots « en suspens » en bord de résidu (prépositions/conjonctions/copules)
+DANGLING_EDGE = re.compile(
+    r"^(?:de|du|des|au|aux|en|dans|et|à|a|sur|sous|par|pour|avec|vers|le|la|"
+    r"les|un|une|sans|chez|qui|que|est|fut|sont|était|etoit|avoit)\b[\s']*",
+    re.IGNORECASE,
+)
+ATOMIC_MAX_LEN = 90       # segment court = information atomique -> Fait direct
+ATOMIC_MAX_WORDS = 12
+COMPLEMENT_MAX_LEN = 140  # résidu collatéral des valeurs à marqueurs
+FIELD_MAX_LEN = 200
+
+
+def residual_label(residual: str) -> str:
+    """Texte résiduel rendu présentable : suppression des mots en suspens."""
+    t = re.sub(r"\s+", " ", residual or "").strip()
+    # épure bord à bord, jusqu'à stabilisation
+    for _ in range(3):
+        new_t = DANGLING_EDGE.sub("", t)
+        new_t = re.sub(
+            r"\b(?:de|du|des|au|aux|en|dans|et|a|à|sur|sous|par|pour|avec|vers|"
+            r"le|la|les|un|une|sans|chez|est|fut|sont|était)\b[\s.,;]*$",
+            "", new_t, flags=re.IGNORECASE)
+        new_t = new_t.strip(" ,;:.·—-")
+        if new_t == t:
+            break
+        t = new_t
+    return t
+
+
+def residual_atomic(label: str) -> bool:
+    return (2 <= len(label) <= ATOMIC_MAX_LEN
+            and len(label.split()) <= ATOMIC_MAX_WORDS
+            and bool(re.search(r"[A-Za-zÀ-Ÿ]{2}", label)))
+
+
+def _extract_segment(seg: str, gaz: dict | None) -> tuple[list[dict], str, list[str]]:
+    """Extraction d'un segment d'information : entités balisées/motifs,
+    texte résiduel, délimiteurs dépareillés."""
     entities: list[dict] = []
-    flags: dict = {"uncertain_whole": False, "unbalanced": [], "comment_prefix": False}
-    if value is None:
-        return [], flags, ""
-
-    text = value.replace("\t", " ")
-    # commentaire de paragraphe (§2.3) : préfixe "/"
-    if text.lstrip().startswith("/"):
-        flags["comment_prefix"] = True
-        text = text.lstrip().lstrip("/").lstrip()
-
-    # incertitude globale (§5) : "?" en tête de paragraphe, avant tout marqueur
-    stripped = text.lstrip()
-    if stripped.startswith("?") and not stripped.startswith("?%"):
-        flags["uncertain_whole"] = True
-        text = stripped[1:].lstrip()
-
-    spans = []
+    unbalanced: list[str] = []
+    spans: list[tuple[int, int]] = []
 
     def flush_between(a: int, b: int) -> None:
-        """Cherche *lieu / £institution dans le texte hors des spans balisés."""
-        chunk = text[a:b]
+        """*lieu / £institution dans le texte hors des spans balisés."""
+        chunk = seg[a:b]
         for m in LIEU_RE.finditer(chunk):
             label = clean_label(m.group(1))
             if label:
@@ -240,8 +292,9 @@ def apply_rules(value: str | None, gaz: dict[str, str] | None = None
                                  "uncertain": False, "source": "rule"})
 
     last = 0
-    for m in TOKEN_RE.finditer(text):
+    for m in TOKEN_RE.finditer(seg):
         flush_between(last, m.start())
+        spans.append((m.start(), m.end()))
         last = m.end()
         if m.group("personne") is not None:
             label = clean_label(m.group("personne"))
@@ -250,97 +303,187 @@ def apply_rules(value: str | None, gaz: dict[str, str] | None = None
                 if inst:
                     entities.append({"type": "PersonneMorale", "label": inst,
                                      "uncertain": False, "source": "rule"})
-            label = INST_RE.sub(lambda s: clean_label(s.group(1)), label)
-            label = LIEU_RE.sub(lambda s: s.group(1), label)
+            label = INST_RE.sub(lambda x: clean_label(x.group(1)), label)
+            label = LIEU_RE.sub(lambda x: x.group(1), label)
             if label:
                 entities.append({"type": "PersonnePhysique", "label": label,
-                                 "uncertain": flags["uncertain_whole"], "source": "rule"})
+                                 "uncertain": False, "source": "rule"})
         elif m.group("document") is not None:
             label = clean_label(m.group("document"))
             label = re.sub(r"[%$£*]", "", label)
             if label:
                 entities.append({"type": "Document", "label": label,
-                                 "uncertain": flags["uncertain_whole"], "source": "rule"})
+                                 "uncertain": False, "source": "rule"})
         else:  # %moment%
-            raw_inner = m.group("moment")
-            label, quals = parse_moment(raw_inner)
-            uncertain = bool(m.group("q1") or m.group("q2")
-                             or flags["uncertain_whole"])
+            label, quals = parse_moment(m.group("moment"))
+            uncertain = bool(m.group("q1") or m.group("q2"))
             entities.append({"type": "Moment", "label": label,
                              "uncertain": uncertain, "source": "rule",
                              "precision": quals or None})
-        # un `%` collé à une date est consommé par le span
 
-    flush_between(last, len(text))
+    flush_between(last, len(seg))
 
-    # délimiteurs dépareillés → signal de qualité, parsing tolérant
     for ch, name in (("$", "$…$"), ("%", "%…%"), ("&", "&…&")):
-        if text.count(ch) % 2 == 1:
-            flags["unbalanced"].append(name)
+        if seg.count(ch) % 2 == 1:
+            unbalanced.append(name)
 
-    # texte « nettoyé » : marqueurs retirés, chaînage, ponctuation de séparation
-    cleaned = TOKEN_RE.sub("", text)
-    cleaned = cleaned.replace("*", "").replace("£", "").replace("=", " ")
-    cleaned = re.sub(r"\s+", " ", cleaned).strip()
-    cleaned = cleaned.strip(" ;.:,·")
-    # point d'interrogation final isolé = doute sur l'ensemble (signal pour la suite)
-    flags["trailing_question"] = False
-    if cleaned.endswith("?"):
-        flags["trailing_question"] = True
-        cleaned = cleaned[:-1].strip(" ;.:,·")
+    # texte résiduel : marqueurs retirés, chaînage et ponctuation épurés
+    residual = TOKEN_RE.sub("", seg)
+    residual = residual.replace("*", "").replace("£", "").replace("=", " ")
+    residual = re.sub(r"\s+", " ", residual).strip().strip(" ;.:,·")
 
-    # ---- motifs structurels réguliers sur le résidu nettoyé
+    # motifs structurels réguliers si aucun marqueur n'a parlé
     if not entities:
-        if m := MS_RE.match(cleaned):
+        if m := MS_RE.match(residual):
             ville = clean_label(m.group("ville"))
             if ville:
                 entities.append({"type": "Lieu", "label": ville,
-                                 "uncertain": flags["uncertain_whole"], "source": "rule"})
+                                 "uncertain": False, "source": "rule"})
             doc = clean_label("MS. " + m.group("reste"))
             if doc:
                 entities.append({"type": "Document", "label": doc,
-                                 "uncertain": flags["uncertain_whole"], "source": "rule"})
-            if fol := FOLIO_RE.search(cleaned):
+                                 "uncertain": False, "source": "rule"})
+            if fol := FOLIO_RE.search(residual):
                 entities[-1]["folio"] = clean_label(fol.group(0))
-        elif m := DIOCESE_RE.match(cleaned):
+        elif m := DIOCESE_RE.match(residual):
             nom = clean_label(m.group("l"))
             pre = "d’" if nom[:1].lower() in "aeiouyh" else "de "
             inst = clean_label(f"Diocèse {pre}{nom}")
             if inst:
                 entities.append({"type": "PersonneMorale", "label": inst,
-                                 "uncertain": flags["uncertain_whole"], "source": "rule"})
+                                 "uncertain": False, "source": "rule"})
 
-    # siècle non balisé (§4 : %1201-1300% = XIIIe) — complémentaire, tous champs
-    for m in SIECLE_RE.finditer(cleaned):
+    # siècle non balisé (§4 : %1201-1300% = XIIIe)
+    for m in SIECLE_RE.finditer(residual):
         roman = m.group(1).upper()
-        if any(c in "IVXLCDM" for c in roman) and len(roman) <= 6:
+        if any(x in "IVXLCDM" for x in roman) and len(roman) <= 6:
             entities.append({"type": "Moment", "label": f"{roman}e siècle",
-                             "uncertain": flags["uncertain_whole"],
-                             "source": "rule", "precision": ["siècle"]})
+                             "uncertain": False, "source": "rule",
+                             "precision": ["siècle"]})
 
-    # — lieux entre parenthèses validés par le gazetier du corpus :
-    # « Étudiant (Paris) en %1464% ? » → Lieu Paris même sans balise `*`
-    # (le manuel indexe les lieux avec `*`, mais la saisie l'omet souvent ;
-    # le nom n'est typé que s'il figure dans le référentiel des lieux).
+    # lieux entre parenthèses validés par le gazetier du corpus ; la
+    # parenthèse typée est retirée du résidu (pas de doublon en complément)
     if gaz:
         seen_lieux = {norm_gaz(e["label"]) for e in entities if e["type"] == "Lieu"}
-        for m in PAREN_RE.finditer(cleaned):
-            token = m.group(1).strip().strip("'’.")
+        typed_parens = []
+        for m in PAREN_RE.finditer(residual):
+            token = m.group(1).strip().strip("’'.")
             uncertain = token.endswith("?")
             token = token.rstrip("? ").strip()
-            norm = norm_gaz(token)
-            if not norm or norm in seen_lieux:
+            nrm = norm_gaz(token)
+            if not nrm or nrm in seen_lieux:
                 continue
-            label = gaz.get(norm)
+            label = gaz.get(nrm)
             if label:
-                seen_lieux.add(norm)
+                seen_lieux.add(nrm)
+                typed_parens.append(m.group(0))
                 entities.append({"type": "Lieu", "label": label,
                                  "uncertain": uncertain, "source": "rule",
                                  "precision": ["parenthèse"]})
+        for paren in typed_parens:
+            residual = residual.replace(paren, " ")
 
+    return entities, residual, unbalanced
+
+
+def apply_rules(value: str | None, gaz: dict[str, str] | None = None,
+                field: str | None = None
+                ) -> tuple[list[dict], dict, str]:
+    """Passe 1 : découpe la valeur en segments d'information (le manuel §2.5
+    ponctue chaque changement d'information par « ; ») et produit des entités
+    pour chacun :
+
+    1. balises natives et motifs (→ _extract_segment) ;
+    2. sinon segment atomique court → Fait autonome (« Maître », « Clerc ») ;
+    3. sinon champ sémantiquement typé (nom → PersonnePhysique,
+       birthPlace → Lieu) → entité de type du champ ;
+    4. résidu textuel d'un segment à marqueurs → Fait « complément » ou
+       Lieu si le résidu est au gazetier (« Paris %1464% » → Lieu Paris).
+
+    Seuls restent sans entité (donc destinés au clustering/LLM) les segments
+    longs sans aucune structure reconnaissable.
+    """
+    entities: list[dict] = []
+    flags: dict = {"uncertain_whole": False, "unbalanced": [],
+                   "comment_prefix": False, "trailing_question": False}
+    if value is None:
+        return [], flags, ""
+
+    text = value.replace("\t", " ")
+    if text.lstrip().startswith("/"):          # commentaire (§2.3)
+        flags["comment_prefix"] = True
+        text = text.lstrip().lstrip("/").lstrip()
+
+    stripped = text.lstrip()
+    if stripped.startswith("?") and not stripped.startswith("?%"):
+        flags["uncertain_whole"] = True        # doute global (§5)
+        text = stripped[1:].lstrip()
+
+    field_type = FIELD_ENTITY.get(field) if field else None
+
+    for seg in INFO_SPLIT_RE.split(text):
+        seg = seg.strip().strip(", ")
+        if not seg:
+            continue
+        seg_unc = flags["uncertain_whole"]
+        if seg.endswith("?"):
+            seg = seg[:-1].rstrip(" ,;:")
+            seg_unc = True
+            flags["trailing_question"] = True
+
+        seg_ents, residual, unbalanced = _extract_segment(seg, gaz)
+        flags["unbalanced"].extend(unbalanced)
+        lab = residual_label(residual)
+        norms = {norm_gaz(e["label"]) for e in seg_ents}
+
+        if not seg_ents:
+            # segment entier = une information : type du champ si connu,
+            # sinon Fait si atomique ; le long non structuré reste résidu.
+            if lab and field_type and len(lab) <= FIELD_MAX_LEN:
+                seg_ents.append({"type": field_type, "label": lab,
+                                 "uncertain": seg_unc, "source": "rule",
+                                 "precision": ["champ"]})
+            elif lab and (residual_atomic(lab)
+                          or (gaz and norm_gaz(lab) in gaz)):
+                if gaz and norm_gaz(lab) in gaz:
+                    seg_ents.append({"type": "Lieu", "label": gaz[norm_gaz(lab)],
+                                     "uncertain": seg_unc, "source": "rule",
+                                     "precision": ["gazetier"]})
+                else:
+                    seg_ents.append({"type": "Fait", "label": lab,
+                                     "uncertain": seg_unc, "source": "rule"})
+        elif lab and len(lab) >= 4 and norm_gaz(lab) not in norms:
+            # collatéral textuel d'un segment à marqueurs
+            if gaz and norm_gaz(lab) in gaz:
+                seg_ents.append({"type": "Lieu", "label": gaz[norm_gaz(lab)],
+                                 "uncertain": seg_unc, "source": "rule",
+                                 "precision": ["résidu"]})
+            else:
+                precision = ["complément"]
+                shown = lab
+                if len(shown) > COMPLEMENT_MAX_LEN:
+                    shown = shown[: COMPLEMENT_MAX_LEN - 1].rstrip(" ,;:") + "…"
+                    precision.append("tronqué")
+                seg_ents.append({"type": "Fait", "label": shown,
+                                 "uncertain": seg_unc, "source": "rule",
+                                 "precision": precision})
+
+        if seg_unc:
+            for e in seg_ents:
+                e["uncertain"] = True
+        entities.extend(seg_ents)
+
+    # texte nettoyé global (affichage avant/après)
+    cleaned = TOKEN_RE.sub("", text)
+    cleaned = cleaned.replace("*", "").replace("£", "").replace("=", " ")
+    cleaned = re.sub(r"\s+", " ", cleaned).strip().strip(" ;.:,·")
+    if cleaned.endswith("?"):
+        cleaned = cleaned[:-1].strip().strip(" ;.:,·")
     if flags["uncertain_whole"]:
         for e in entities:
             e["uncertain"] = True
+    if flags["unbalanced"]:
+        flags["unbalanced"] = sorted(set(flags["unbalanced"]))
 
     return entities, flags, cleaned
 
@@ -572,7 +715,7 @@ def run_job(job_id: int, sleep_poll: float = 1.0) -> int:
 
     stop = False
     for value, occ in todo:
-        entities, flags, cleaned = apply_rules(value, gaz)
+        entities, flags, cleaned = apply_rules(value, gaz, field)
         if cleaned and cleaned != (value or "").strip():
             flags["clean"] = cleaned
         status = "regle" if entities else "residu"

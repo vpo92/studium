@@ -611,7 +611,7 @@ def render_fiche_table(rows: list[dict], atoms_map: dict, gaz: dict,
             src_label, src_color = SOURCE_LABELS.get(status, (status, "#555"))
             n_done += 1
         else:
-            ents, _flags, _clean = atomize.apply_rules(value, gaz)
+            ents, _flags, _clean = atomize.apply_rules(value, gaz, field)
             if ents:
                 src_label, src_color = "⚡ pré-calcul (règles)", "#1971c2"
             else:
