@@ -90,7 +90,10 @@ pour l'interface) et piloté depuis l'onglet « 🧩 Atomisation ».
 ### Tableau avant / après & correction
 - Affichage paginé et filtrable (**statut** : règle / résidu / manuel,
   **type d'entité**, recherche plein texte) montrant chaîne brute et badges
-  d'entités typées colorés.
+  d'entités typées colorés. Chaque ligne rattachée à un cluster porte de
+  plus une pastille **Centroid** affichant le représentant de son groupe
+  (jointure `atoms`→`clusters`, sans pollution des entités stockées) ;
+  l'éditeur manuel rappelle le centroïde concerné.
 - **Édition manuelle** : changer le type ou le libellé, ajouter ou supprimer
   une entité ; l'enregistrement passe la valeur en `status='manuel'`,
   journalise dans `atom_audit`, et — la déduplication étant par

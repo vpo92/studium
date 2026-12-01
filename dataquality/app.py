@@ -190,24 +190,27 @@ def job_eta(job) -> float | None:
 def load_atoms(field: str, status_f: str, types_f: tuple[str, ...],
                search: str, limit: int, offset: int) -> list[dict]:
     sq = get_sq()
-    where = ["field = ?"]
+    where = ["a.field = ?"]
     params: list = [field]
     if status_f != "Tous":
         key = {"Résolu par règles": "regle",
                "Résidu (prêt IA)": "residu",
                "Correction manuelle": "manuel"}[status_f]
-        where.append("status = ?")
+        where.append("a.status = ?")
         params.append(key)
     if types_f:
-        where.append("(" + " OR ".join("entities LIKE ?" for _ in types_f) + ")")
+        where.append("(" + " OR ".join("a.entities LIKE ?" for _ in types_f) + ")")
         params += [f'%"type": "{t}"%' for t in types_f]
     if search:
-        where.append("lower(value) LIKE ?")
+        where.append("lower(a.value) LIKE ?")
         params.append(f"%{search.lower()}%")
     rows = sq.execute(
-        f"""SELECT value, status, entities, flags, cluster_id, occurrences
-            FROM atoms WHERE {' AND '.join(where)}
-            ORDER BY occurrences DESC, value LIMIT ? OFFSET ?""",
+        f"""SELECT a.value, a.status, a.entities, a.flags, a.cluster_id, a.occurrences,
+                   c.representative AS centroid
+            FROM atoms a
+            LEFT JOIN clusters c ON c.id = a.cluster_id
+            WHERE {' AND '.join(where)}
+            ORDER BY a.occurrences DESC, a.value LIMIT ? OFFSET ?""",
         params + [limit, offset],
     ).fetchall()
     return [dict(r) for r in rows]
@@ -252,6 +255,20 @@ def entity_badges(entities: list[dict]) -> str:
     return " ".join(chips) or "<span style='color:#999'>—</span>"
 
 
+def centroid_badge(label: str) -> str:
+    """Pastille « Centroid » : représentant du cluster de ce résidu."""
+    text = html.escape(str(label))
+    if len(text) > 48:
+        text = text[:45] + "…"
+    color = "#0b7285"
+    return ("<span style='background:" + color + "22;color:" + color + ";"
+            "border:1px dotted " + color + ";border-radius:10px;padding:1px 8px;"
+            "margin:1px;font-size:0.8em;white-space:nowrap;display:inline-block'"
+            " title='Représentant du cluster — la future passe LLM ne traitera "
+            "que cette valeur, puis propagera le résultat aux membres'>"
+            "<b>Centroid</b> · " + text + "</span>")
+
+
 def render_atom_table(rows: list[dict]) -> str:
     head = ("<tr style='text-align:left;border-bottom:2px solid #555'>"
             "<th>Statut</th><th>Valeur brute</th><th>Entités extraites</th>"
@@ -263,11 +280,14 @@ def render_atom_table(rows: list[dict]) -> str:
         if len(raw) > 120:
             raw = raw[:117] + "…"
         ents = json.loads(r["entities"] or "[]")
+        badges = entity_badges(ents)
+        if r.get("centroid"):
+            badges += centroid_badge(r["centroid"])
         body.append(
             f"<tr style='border-bottom:1px solid #eee'>"
             f"<td style='color:{color};white-space:nowrap'>{label}</td>"
             f"<td><code>{raw}</code></td>"
-            f"<td>{entity_badges(ents)}</td>"
+            f"<td>{badges}</td>"
             f"<td>{r['occurrences']}</td></tr>"
         )
     return f"<table style='width:100%;border-collapse:collapse'>{head}{''.join(body)}</table>"
@@ -437,9 +457,13 @@ def render_before_after(field: str):
     entities = json.loads(row["entities"] or "[]")
     flags = json.loads(row["flags"] or "{}")
     n_occ, n_refs = field_stats_occ_refs(field, pick)
+    centroid_line = (
+        f"**Centroïde du cluster :** `{row['centroid'][:120]}`  \n"
+        if row.get("centroid") else ""
+    )
     st.markdown(
         f"**Brut :** `{pick if len(pick) <= 200 else pick[:200] + '…'}`  \n"
-        f"**Nettoyé :** `{flags.get('clean') or '—'}`  \n"
+        f"**Nettoyé :** `{flags.get('clean') or '—'}`  \n{centroid_line}"
         f"impact : {n_occ:,} occurrence(s), {n_refs:,} individu(s) lié(s)"
         .replace(",", " ")
     )
