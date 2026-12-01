@@ -666,9 +666,22 @@ def render_tab_transformation():
     st.success(f"Fiche **{ref}** — {name} · {len(rows)} (champ, valeur) distincts")
     field_filter = st.text_input("Filtrer les champs", key="transf_field",
                                  placeholder="ex. curriculum")
+    visible = [r for r in rows
+               if not field_filter or field_filter.lower() in r["field"].lower()]
+    if len(visible) > 100:
+        cap = st.selectbox("Lignes affichées", ["100", "500", "tout"],
+                           index=0, key="transf_cap",
+                           help=f"{len(visible)} (champ, valeur) après filtre ; "
+                           "limitez l'affichage pour les très grosses fiches.")
+        cap_n = {"100": 100, "500": 500, "tout": len(visible)}[cap]
+    else:
+        cap_n = len(visible)
     atoms_map = fiche_atoms_map(tuple(sorted({r["field"] for r in rows})))
     table_html, n_done, n_computed = render_fiche_table(
-        rows, atoms_map, get_gaz(), field_filter)
+        visible[:cap_n], atoms_map, get_gaz(), field_filter)
+    if len(visible) > cap_n:
+        st.info(f"Affichage limité à {cap_n} lignes sur {len(visible)} "
+                "— affinez avec le filtre de champ.")
     if not table_html:
         st.info("Aucune ligne pour ce filtre de champ.")
         return
