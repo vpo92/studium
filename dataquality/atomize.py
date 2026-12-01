@@ -490,6 +490,17 @@ def already_done(sq: sqlite3.Connection, field: str) -> set[str]:
         "SELECT value FROM atoms WHERE field=?", [field]).fetchall()}
 
 
+def _is_uncertain(flags_json: str | None) -> bool:
+    """Drapeau global d'incertitude d'une valeur (résidu → Fait incertain)."""
+    if not flags_json:
+        return False
+    try:
+        f = json.loads(flags_json)
+    except (ValueError, TypeError):
+        return False
+    return bool(f.get("uncertain_whole") or f.get("trailing_question"))
+
+
 def run_job(job_id: int, sleep_poll: float = 1.0) -> int:
     """Exécute le job (reprise incluse) ; retourne le code de sortie."""
     sq = atomstore.connect()
@@ -574,7 +585,7 @@ def run_job(job_id: int, sleep_poll: float = 1.0) -> int:
 
     # ---- passe 2 : clustering du résidu en attente de centroïdes
     residus = sq.execute(
-        """SELECT value, occurrences FROM atoms
+        """SELECT value, occurrences, flags FROM atoms
            WHERE field=? AND status='residu' AND cluster_id IS NULL
            ORDER BY occurrences DESC, value""",
         [field],
@@ -595,13 +606,20 @@ def run_job(job_id: int, sleep_poll: float = 1.0) -> int:
             print("Job arrete pendant la passe 2.", flush=True)
             sq.close()
             return 0
-        # agregre les stats de cluster puis persiste atomiquement
+        # agrège les stats de cluster puis persiste atomiquement
+        v_flags = {r[0]: r[2] for r in residus}
         occ = dict((r[0], r[1]) for r in residus)
         stats: dict[str, list[int]] = {}
         for v, t in assigned.items():
-            st = stats.setdefault(t, [0, 0])
-            st[0] += 1
-            st[1] += occ.get(v, 0)
+            st_ = stats.setdefault(t, [0, 0])
+            st_[0] += 1
+            st_[1] += occ.get(v, 0)
+        # Le centroïde devient une entité « Fait » (source 'cluster') portée
+        # par chaque membre : la valeur apparaît comme un fait atomique dont
+        # le libellé canonique est le représentant du groupe. La passe LLM
+        # pourra ensuite préciser ou remplacer ce Fait.
+        uncertain_vals = {v for v in assigned
+                          if _is_uncertain(v_flags.get(v))}
         now = time.strftime("%Y-%m-%dT%H:%M:%S")
         sq.execute("BEGIN")
         try:
@@ -617,6 +635,15 @@ def run_job(job_id: int, sleep_poll: float = 1.0) -> int:
             sq.executemany(
                 "UPDATE atoms SET cluster_id=? WHERE field=? AND value=?",
                 [(rep_id[t], field, v) for v, t in assigned.items()],
+            )
+            sq.executemany(
+                """UPDATE atoms SET entities=?
+                   WHERE field=? AND value=? AND status='residu'""",
+                [(json.dumps([{"type": "Fait", "label": t,
+                                "uncertain": v in uncertain_vals,
+                                "source": "cluster"}], ensure_ascii=False),
+                  field, v)
+                 for v, t in assigned.items()],
             )
             sq.execute("COMMIT")
         except Exception:

@@ -75,7 +75,7 @@ pour l'interface) et piloté depuis l'onglet « 🧩 Atomisation ».
 | Passe | Rôle | Résultat |
 |-------|------|----------|
 | **1 · Règles déterministes** | Balises natives du *Manuel de la base* : `%…%`→Moment, `$…$`→PersonnePhysique, `&…&`→Document, `*…`→Lieu, `£…`→PersonneMorale ; chaînage `=` ; incertitude `?` ; nettoyage ponctuation/tabulations ; motifs structurels (`MS. ville, coll. cote, f.…`, `Diocèse de X`, siècles) ; **lieux entre parenthèses** (`(Paris)`) validés par un gazetier de lieux dérivé des seules valeurs du corpus (`birthPlace`, `diocese`, `university` — jamais `metadata.*`), reconstruisible via `atomize.py --rebuild-gazetteer`. | `status='regle'` |
-| **2 · Clustering du résidu** | Regroupement des valeurs sans entité par similarité (rapidfuzz + n-grammes hachés), centroïde = valeur la plus fréquente. | `status='residu'`, liés à un `clusters` |
+| **2 · Clustering du résidu** | Regroupement des valeurs sans entité par similarité (rapidfuzz + n-grammes hachés), centroïde = valeur la plus fréquente. Le centroïde est alors inscrit dans chaque membre comme **entité extraite de type `Fait`** (`source='cluster'`, libellé = représentant du groupe, incertain si la valeur portait `?`) : la valeur apparaît comme un fait atomique canonique, filtrable/éditable comme Lieu ou Moment. La passe LLM pourra préciser ou remplacer ce Fait. | `status='residu'` + entité `Fait` |
 | **3 · LLM (Ollama)** | **Hors périmètre actuel** : seuls les centroïdes sont marqués `llm_status='ready'`, prêts à être envoyés au modèle local, puis propagés aux membres. | — |
 
 ### Pilotage depuis l'interface (Streamlit)
@@ -90,10 +90,9 @@ pour l'interface) et piloté depuis l'onglet « 🧩 Atomisation ».
 ### Tableau avant / après & correction
 - Affichage paginé et filtrable (**statut** : règle / résidu / manuel,
   **type d'entité**, recherche plein texte) montrant chaîne brute et badges
-  d'entités typées colorés. Chaque ligne rattachée à un cluster porte de
-  plus une pastille **Centroid** affichant le représentant de son groupe
-  (jointure `atoms`→`clusters`, sans pollution des entités stockées) ;
-  l'éditeur manuel rappelle le centroïde concerné.
+  d'entités typées colorés. Le centroïde de chaque résidu est rendu comme
+  une pastille **Fait** ordinaire (bordure pointillée = `source='cluster'`),
+  donc filtrable via « Type d'entité → Fait » et éditable comme les autres.
 - **Édition manuelle** : changer le type ou le libellé, ajouter ou supprimer
   une entité ; l'enregistrement passe la valeur en `status='manuel'`,
   journalise dans `atom_audit`, et — la déduplication étant par
