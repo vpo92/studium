@@ -592,16 +592,14 @@ SOURCE_LABELS = {
 }
 
 
-def render_fiche_table(rows: list[dict], atoms_map: dict, gaz: dict,
-                       field_filter: str) -> tuple[str, int, int]:
+def render_fiche_table(rows: list[dict], atoms_map: dict,
+                       gaz: dict) -> tuple[str, int, int]:
     head = ("<tr style='text-align:left;border-bottom:2px solid #555'>"
             "<th>Champ</th><th>Valeur brute</th>"
             "<th>Transformation proposée</th><th>Origine</th></tr>")
     body, n_done, n_computed = [], 0, 0
     for r in rows:
         field, value = r["field"], r["value"]
-        if field_filter and field_filter.lower() not in field.lower():
-            continue
         shown = html.escape(str(value if value is not None else "(vide)"))
         if len(shown) > 160:
             shown = shown[:157] + "…"
@@ -664,10 +662,26 @@ def render_tab_transformation():
     name = next((r["value"] for r in rows
                  if r["field"] == "identity.name[].value" and r["value"]), "—")
     st.success(f"Fiche **{ref}** — {name} · {len(rows)} (champ, valeur) distincts")
-    field_filter = st.text_input("Filtrer les champs", key="transf_field",
-                                 placeholder="ex. curriculum")
-    visible = [r for r in rows
-               if not field_filter or field_filter.lower() in r["field"].lower()]
+    # sélection des champs avec auto-complete intégré (multiselect) ; la
+    # saisie libre partielle reste acceptée (allow_creation) et filtre en
+    # sous-chaîne. Aucun champ coché = tous les champs.
+    field_options = sorted({r["field"] for r in rows})
+    chosen = st.multiselect(
+        "Filtrer les champs", field_options,
+        placeholder="ex. curriculum, status…",
+        key="transf_fields",
+        accept_new_options=True,
+        help="Tapez quelques caractères : les noms de champ correspondants "
+             "sont proposés. Plusieurs selections combinables (OU) ; une "
+             "sous-chaîne libre (ex. « identity ») est acceptée. Vide = tout.",
+    ) or []
+
+    def _keep(field: str) -> bool:
+        if not chosen:
+            return True
+        return any(c.lower() in field.lower() or c == field for c in chosen)
+
+    visible = [r for r in rows if _keep(r["field"])]
     if len(visible) > 100:
         cap = st.selectbox("Lignes affichées", ["100", "500", "tout"],
                            index=0, key="transf_cap",
@@ -678,12 +692,12 @@ def render_tab_transformation():
         cap_n = len(visible)
     atoms_map = fiche_atoms_map(tuple(sorted({r["field"] for r in rows})))
     table_html, n_done, n_computed = render_fiche_table(
-        visible[:cap_n], atoms_map, get_gaz(), field_filter)
+        visible[:cap_n], atoms_map, get_gaz())
     if len(visible) > cap_n:
         st.info(f"Affichage limité à {cap_n} lignes sur {len(visible)} "
-                "— affinez avec le filtre de champ.")
+                "— affinez avec la sélection de champs.")
     if not table_html:
-        st.info("Aucune ligne pour ce filtre de champ.")
+        st.info("Aucune ligne pour cette sélection de champs.")
         return
     st.markdown(table_html, unsafe_allow_html=True)
     st.caption(

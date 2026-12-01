@@ -127,8 +127,11 @@ brute `*.value` et son découpage proposé en entités typées.
   règles + gazetier : la proposition est donc identique à celle qu'un job
   produirait, sans avoir rien à lancer.
 - Une pastille d'origine (📥 job / ⚡ pré-calcul / ✏️ manuel) distingue
-  explicitement les deux, et un filtre permet de n'afficher qu'un sous-ensemble
-  de champs (ex. `curriculum`).
+  explicitement les deux. Le **filtre de champs** est un sélecteur avec
+  auto-complete (`st.multiselect`) sur les champs présents dans la fiche :
+  taper quelques caractères propose les noms correspondants, selections
+  multiples combinées en OU, sous-chaîne libre acceptée (ex. `identity`),
+  vide = tout afficher.
 
 Cet onglet donne ainsi une vue « avant / après » centrée sur une fiche,
 complémentaire de la vue statistique par champ des deux premiers onglets.
