@@ -199,8 +199,11 @@ def load_atoms(field: str, status_f: str, types_f: tuple[str, ...],
         where.append("a.status = ?")
         params.append(key)
     if types_f:
-        where.append("(" + " OR ".join("a.entities LIKE ?" for _ in types_f) + ")")
-        params += [f'%"type": "{t}"%' for t in types_f]
+        conds = " OR ".join(
+            "EXISTS (SELECT 1 FROM json_each(a.entities) j"
+            " WHERE json_extract(j.value,'$.type') = ?)" for _ in types_f)
+        where.append("(" + conds + ")")
+        params += list(types_f)
     if search:
         where.append("lower(a.value) LIKE ?")
         params.append(f"%{search.lower()}%")
@@ -228,8 +231,11 @@ def count_atoms(field: str, status_f: str, types_f: tuple[str, ...], search: str
         where.append("status = ?")
         params.append(key)
     if types_f:
-        where.append("(" + " OR ".join("entities LIKE ?" for _ in types_f) + ")")
-        params += [f'%"type": "{t}"%' for t in types_f]
+        conds = " OR ".join(
+            "EXISTS (SELECT 1 FROM json_each(entities) j"
+            " WHERE json_extract(j.value,'$.type') = ?)" for _ in types_f)
+        where.append("(" + conds + ")")
+        params += list(types_f)
     if search:
         where.append("lower(value) LIKE ?")
         params.append(f"%{search.lower()}%")

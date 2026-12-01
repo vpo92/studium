@@ -501,6 +501,32 @@ def _is_uncertain(flags_json: str | None) -> bool:
     return bool(f.get("uncertain_whole") or f.get("trailing_question"))
 
 
+FAIT_STRIP = " ;:.·,-?!"
+
+
+def fait_label(representative: str, flags_json: str | None) -> str:
+    """Libellé canonique du Fait : texte du centroïde nettoyé.
+
+    Reprend le texte déjà épuré en passe 1 (flags['clean'] : balises et
+    ponctuation de séparation retirées) sinon nettoie légèrement le brut ;
+    « Magister ? » → « Magister », « Maître ès arts ; » → « Maître ès arts ».
+    Le pointement/doute éventuel n'est pas perdu : il reste porté par
+    l'attribut uncertain du Fait.
+    """
+    lab = None
+    if flags_json:
+        try:
+            lab = json.loads(flags_json).get("clean")
+        except (ValueError, TypeError):
+            lab = None
+    if not lab:
+        lab = representative
+    lab = re.sub(r"[$%&*£]", "", lab or "").replace("=", " ")
+    lab = re.sub(r"\s+", " ", lab).strip()
+    lab = lab.strip(FAIT_STRIP) or (representative or "").strip()
+    return lab
+
+
 def run_job(job_id: int, sleep_poll: float = 1.0) -> int:
     """Exécute le job (reprise incluse) ; retourne le code de sortie."""
     sq = atomstore.connect()
@@ -639,7 +665,7 @@ def run_job(job_id: int, sleep_poll: float = 1.0) -> int:
             sq.executemany(
                 """UPDATE atoms SET entities=?
                    WHERE field=? AND value=? AND status='residu'""",
-                [(json.dumps([{"type": "Fait", "label": t,
+                [(json.dumps([{"type": "Fait", "label": fait_label(t, v_flags.get(t)),
                                 "uncertain": v in uncertain_vals,
                                 "source": "cluster"}], ensure_ascii=False),
                   field, v)
