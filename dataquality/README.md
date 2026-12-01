@@ -113,3 +113,22 @@ pendant que l'interface lit/édite (DuckDB est mono-écrivain). Tables :
 entités & drapeaux en JSON), `clusters` (centroïdes + `llm_status`),
 `atom_audit` (historique des corrections manuelles), `gaz_places`
 (gazetier des lieux dérivé du corpus, utilisé par la passe 1).
+## 4. Transformation par fiche (onglet « 🔀 Transformation »)
+
+Un troisième onglet raisonne **par individu** : on saisit un numéro de
+fiche (`reference`) et l'interface affiche, **champ par champ**, la valeur
+brute `*.value` et son découpage proposé en entités typées.
+
+- Les valeurs déjà passées par un job d'atomisation affichent le résultat
+  **mémorisé** (`atoms`), avec son origine : règles (passe 1), Fait de
+  cluster (passe 2) ou **correction manuelle**.
+- Les valeurs non encore traitées (champ jamais atomisé, ou absent d'un
+  échantillon) sont **pré-calculées à la volée** par le même moteur de
+  règles + gazetier : la proposition est donc identique à celle qu'un job
+  produirait, sans avoir rien à lancer.
+- Une pastille d'origine (📥 job / ⚡ pré-calcul / ✏️ manuel) distingue
+  explicitement les deux, et un filtre permet de n'afficher qu'un sous-ensemble
+  de champs (ex. `curriculum`).
+
+Cet onglet donne ainsi une vue « avant / après » centrée sur une fiche,
+complémentaire de la vue statistique par champ des deux premiers onglets.

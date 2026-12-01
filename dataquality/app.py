@@ -539,6 +539,147 @@ def render_clusters(field: str):
                "(Ollama, à venir) n'en traitera qu'un seul par groupe.")
 
 
+# ------------------------------------------------------------- transformation
+@st.cache_data(ttl=600, show_spinner=False)
+def get_gaz() -> dict:
+    """Gazetier des lieux (construit au premier besoin)."""
+    sq = get_sq()
+    gaz = atomize.load_gazetteer(sq)
+    if not gaz:
+        gaz = atomize.build_gazetteer(sq)
+    return gaz
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def load_fiche_values(reference: str) -> list[dict]:
+    conn = get_conn()
+    rows = conn.execute(
+        """SELECT field, value, COUNT(*) AS n FROM occurrences
+           WHERE reference = ?
+           GROUP BY field, value ORDER BY field, n DESC, value""",
+        [reference],
+    ).fetchall()
+    return [{"field": r[0], "value": r[1], "n": r[2]} for r in rows]
+
+
+@st.cache_data(ttl=30, show_spinner=False)
+def fiche_atoms_map(fields: tuple[str, ...]) -> dict:
+    """(champ, valeur) -> (statut mémorisé, entités stockées) pour les champs
+    déjà passés par un job d'atomisation."""
+    if not fields:
+        return {}
+    sq = get_sq()
+    out: dict = {}
+    CHUNK = 400  # limite SQLite ? max_number_expression_arg : requêtes par lots
+    fl = list(fields)
+    for i in range(0, len(fl), CHUNK):
+        batch = fl[i:i + CHUNK]
+        rows = sq.execute(
+            f"""SELECT field, value, status, entities FROM atoms
+                WHERE field IN ({','.join('?' * len(batch))})""",
+            batch,
+        ).fetchall()
+        for r in rows:
+            out[(r["field"], r["value"])] = (
+                r["status"], json.loads(r["entities"] or "[]"))
+    return out
+
+
+SOURCE_LABELS = {
+    "regle": ("📥 job · règles", "#2b8a3e"),
+    "residu": ("📥 job · cluster (Fait)", "#e67700"),
+    "manuel": ("✏️ correction manuelle", "#5f3dc4"),
+}
+
+
+def render_fiche_table(rows: list[dict], atoms_map: dict, gaz: dict,
+                       field_filter: str) -> tuple[str, int, int]:
+    head = ("<tr style='text-align:left;border-bottom:2px solid #555'>"
+            "<th>Champ</th><th>Valeur brute</th>"
+            "<th>Transformation proposée</th><th>Origine</th></tr>")
+    body, n_done, n_computed = [], 0, 0
+    for r in rows:
+        field, value = r["field"], r["value"]
+        if field_filter and field_filter.lower() not in field.lower():
+            continue
+        shown = html.escape(str(value if value is not None else "(vide)"))
+        if len(shown) > 160:
+            shown = shown[:157] + "…"
+        key = (field, value)
+        if key in atoms_map:
+            status, ents = atoms_map[key]
+            src_label, src_color = SOURCE_LABELS.get(status, (status, "#555"))
+            n_done += 1
+        else:
+            ents, _flags, _clean = atomize.apply_rules(value, gaz)
+            if ents:
+                src_label, src_color = "⚡ pré-calcul (règles)", "#1971c2"
+            else:
+                src_label, src_color = "⚡ pré-calcul · résidu", "#868e96"
+            n_computed += 1
+        badges = entity_badges(ents) if ents else "<span style='color:#999'>—</span>"
+        body.append(
+            "<tr style='border-bottom:1px solid #eee'>"
+            f"<td style='white-space:nowrap'><code>{html.escape(field)}</code>"
+            + (f" <b style='color:#888'>×{r['n']}</b>" if r["n"] > 1 else "")
+            + "</td>"
+            f"<td><code>{shown}</code></td>"
+            f"<td>{badges}</td>"
+            f"<td style='color:{src_color};white-space:nowrap;font-size:0.85em'>{src_label}</td>"
+            "</tr>"
+        )
+    return (f"<table style='width:100%;border-collapse:collapse'>{head}{''.join(body)}</table>"
+            if body else ""), n_done, n_computed
+
+
+def render_tab_transformation():
+    st.caption(
+        "Pour une fiche (individu) donnée : les valeurs brutes de chaque "
+        "champ `*.value` et leur découpage proposé en entités typées. "
+        "Les champs déjà atomisés affichent le résultat mémorisé (jobs, "
+        "clustering, corrections manuelles) ; les autres sont "
+        "pré-calculés à la volée par le moteur de règles."
+    )
+    c1, c2 = st.columns([1, 3])
+    with c1:
+        ref = st.text_input("Numéro de fiche (reference)", key="transf_ref",
+                            placeholder="ex. 23693").strip()
+    with c2:
+        st.markdown(
+            "<div style='margin-top:28px'>Exemples : "
+            + " · ".join(
+                f"<code>{ex}</code>" for ex in
+                ("23693", "1533", "12000", "51944", "58754"))
+            + "</div>",
+            unsafe_allow_html=True,
+        )
+    if not ref:
+        st.info("Saisissez un numéro de fiche pour afficher ses transformations.")
+        return
+    rows = load_fiche_values(ref)
+    if not rows:
+        st.warning(f"Aucune valeur `*.value` trouvée pour la fiche **{ref}** "
+                   "(vérifiez le numéro).")
+        return
+    name = next((r["value"] for r in rows
+                 if r["field"] == "identity.name[].value" and r["value"]), "—")
+    st.success(f"Fiche **{ref}** — {name} · {len(rows)} (champ, valeur) distincts")
+    field_filter = st.text_input("Filtrer les champs", key="transf_field",
+                                 placeholder="ex. curriculum")
+    atoms_map = fiche_atoms_map(tuple(sorted({r["field"] for r in rows})))
+    table_html, n_done, n_computed = render_fiche_table(
+        rows, atoms_map, get_gaz(), field_filter)
+    if not table_html:
+        st.info("Aucune ligne pour ce filtre de champ.")
+        return
+    st.markdown(table_html, unsafe_allow_html=True)
+    st.caption(
+        f"{n_done} valeur(s) issue(s) des jobs d'atomisation, "
+        f"{n_computed} pré-calculée(s) à la volée. Pour mémoriser un champ, "
+        "lancez son job dans l'onglet « 🧩 Atomisation »."
+    )
+
+
 # ---------------------------------------------------------------- UI
 st.title("🔎 Studium · champs `*.value`")
 
@@ -550,7 +691,9 @@ if not DB_PATH.exists():
     st.stop()
 
 fields = load_fields()
-tab_explore, tab_atom = st.tabs(["📊 Explorateur de champs", "🧩 Atomisation"])
+tab_explore, tab_atom, tab_transf = st.tabs(
+    ["📊 Explorateur de champs", "🧩 Atomisation", "🔀 Transformation"]
+)
 
 # ============================ onglet 1 : explorateur
 with tab_explore:
@@ -691,3 +834,7 @@ with tab_atom:
     if cur_field:
         render_before_after(cur_field)
         render_clusters(cur_field)
+
+# ============================ onglet 3 : transformation par fiche
+with tab_transf:
+    render_tab_transformation()
