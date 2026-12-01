@@ -302,7 +302,7 @@ def render_tab_atomisation(fields: pd.DataFrame):
     a_left, a_right = st.columns([2, 1])
     with a_left:
         field = st.selectbox(
-            "Champ à atomiser", fields["Champ"].tolist(), key="atom_field",
+            "Champ à atomiser", sorted(fields["Champ"].tolist()), key="atom_field",
             format_func=lambda c: (
                 f"{c}  "
                 f"({int(fields.loc[fields['Champ'] == c, 'Valeurs uniques'].iloc[0]):,} valeurs uniques)"
