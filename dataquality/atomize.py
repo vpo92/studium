@@ -10,7 +10,10 @@ Passe 1 — règles déterministes issues du Manuel de la base Studium
 * incertitude `?` (début de paragraphe = global, collé à une date = borne) ;
 * nettoyage : tabulations/`/` de commentaire, ponctuation finale (`;` `.` `:`) ;
 * motifs structurels réguliers : lignes « MS. ville, bibl. cote »,
-  « Diocèse de X », siècles « XIIIe siècle ».
+  « Diocèse de X », siècles « XIIIe siècle » ;
+* lieux entre parenthèses « (Paris) » validés par un gazetier de lieux
+  dérivé des seules valeurs du corpus (birthPlace / diocese / university,
+  jamais les blocs metadata.*).
 
 Passe 2 — clustering du résidu (valeurs sans entité) : normalisation, puis
 similarité lexicale (rapidfuzz) combinée à une proximité TF-IDF numpy,
@@ -113,7 +116,91 @@ def parse_moment(inner: str) -> tuple[str, list[str]]:
     return label, quals
 
 
-def apply_rules(value: str | None) -> tuple[list[dict], dict, str]:
+def norm_gaz(name: str) -> str:
+    """Clé du gazetier : minuscules, chaînage `=` épuré, ponctuation retirée."""
+    t = name.lower().replace("=", " ")
+    t = re.sub(r"[$%&*£]+", " ", t)
+    t = re.sub(r"\s+", " ", t)
+    return t.strip(" ,;.:·-'’")
+
+
+# Noms d'institutions/frères/années jamais lieux (le champ university porte
+# aussi des « Nation … ») : préfixes excluant l'entrée du gazetier.
+GAZ_STOP_PREFIX = re.compile(
+    r"^(nation|coll[èe]ge|couvent|abbaye|universit[ée]|chapitre|ordre|"
+    r"eglise|[ée]glise|prieure|prieur[ée]|doyenn[ée]|saint-si[èe]ge|"
+    r"facult[ée]|école|ecole|maison|hopital|h[ôo]telieu)\b",
+    re.IGNORECASE,
+)
+PAREN_RE = re.compile(r"\(([^()]{2,60})\)")
+
+
+def build_gazetteer(sq, force: bool = False) -> dict[str, str]:
+    """Référentiel des lieux dérivé des seuls champs `*.value` du corpus
+    (birthPlace, diocese, university) — aucun usage des blocs metadata.
+
+    Retourne {clé normalisée : forme canonique}.
+    """
+    if not force and sq.execute("SELECT COUNT(*) FROM gaz_places").fetchone()[0]:
+        return load_gazetteer(sq)
+    conn = duckdb.connect(str(FIELDS_DB), read_only=True)
+    freq: dict[str, int] = {}
+    best: dict[str, str] = {}
+
+    def add(name: str, weight: int) -> None:
+        name = re.sub(r"\s+", " ", name.replace("=", " ")).strip(" '’.-,;:")
+        norm = norm_gaz(name)
+        if not norm or len(norm) < 2:
+            return
+        if GAZ_STOP_PREFIX.match(norm) or re.fullmatch(r"\d+", norm):
+            return
+        freq[norm] = freq.get(norm, 0) + weight
+        best.setdefault(norm, name)  # première surface rencontrée (ordre par fréquence)
+
+    for value, occ in conn.execute(
+        "SELECT value, occurrences FROM field_values "
+        "WHERE field='origin.birthPlace[].value' ORDER BY occurrences DESC, value"
+    ).fetchall():
+        t = re.sub(r"[$%&*£]", "", value or "").replace("=", " ")
+        t = t.strip().strip("?.; ")
+        for frag in re.split(r"[(,) ;:]", t):
+            f = frag.strip(" '’.-?")
+            if (2 <= len(f) <= 40 and len(f.split()) <= 4
+                    and re.match(r"^[A-ZÀ-Ÿ]", f) and not f.isdigit()):
+                add(f, occ)
+    for value, occ in conn.execute(
+        "SELECT value, occurrences FROM field_values "
+        "WHERE field='origin.diocese[].value' ORDER BY occurrences DESC, value"
+    ).fetchall():
+        m = re.match(r"^Dioc[èe]se\s+d(?:e\s+|')([^.;,?]+)",
+                     re.sub(r"[$%&*£]", "", value or "").strip(), re.IGNORECASE)
+        if m:
+            add(m.group(1), occ)
+    for value, occ in conn.execute(
+        "SELECT value, occurrences FROM field_values "
+        "WHERE field='curriculum.university[].value' ORDER BY occurrences DESC, value"
+    ).fetchall():
+        t = re.sub(r"[$%&*£]", "", value or "").strip().strip("?;., ")
+        m = re.match(r"^([A-ZÀ-Ÿ][^,(]{1,38})", t)
+        if m and len(m.group(1).split()) <= 3:
+            add(m.group(1), occ)
+    conn.close()
+
+    sq.execute("DELETE FROM gaz_places")
+    sq.executemany(
+        "INSERT INTO gaz_places(norm, label, freq) VALUES(?,?,?)",
+        [(norm, best[norm], freq[norm]) for norm in freq],
+    )
+    return load_gazetteer(sq)
+
+
+def load_gazetteer(sq) -> dict[str, str]:
+    return {r["norm"]: r["label"] for r in
+            sq.execute("SELECT norm, label FROM gaz_places").fetchall()}
+
+
+def apply_rules(value: str | None, gaz: dict[str, str] | None = None
+                ) -> tuple[list[dict], dict, str]:
     """Passe 1 : entités typées + drapeaux + texte nettoyé, selon le manuel.
 
     Retourne (entities, flags, cleaned). `entities` = liste de
@@ -230,6 +317,26 @@ def apply_rules(value: str | None) -> tuple[list[dict], dict, str]:
             entities.append({"type": "Moment", "label": f"{roman}e siècle",
                              "uncertain": flags["uncertain_whole"],
                              "source": "rule", "precision": ["siècle"]})
+
+    # — lieux entre parenthèses validés par le gazetier du corpus :
+    # « Étudiant (Paris) en %1464% ? » → Lieu Paris même sans balise `*`
+    # (le manuel indexe les lieux avec `*`, mais la saisie l'omet souvent ;
+    # le nom n'est typé que s'il figure dans le référentiel des lieux).
+    if gaz:
+        seen_lieux = {norm_gaz(e["label"]) for e in entities if e["type"] == "Lieu"}
+        for m in PAREN_RE.finditer(cleaned):
+            token = m.group(1).strip().strip("'’.")
+            uncertain = token.endswith("?")
+            token = token.rstrip("? ").strip()
+            norm = norm_gaz(token)
+            if not norm or norm in seen_lieux:
+                continue
+            label = gaz.get(norm)
+            if label:
+                seen_lieux.add(norm)
+                entities.append({"type": "Lieu", "label": label,
+                                 "uncertain": uncertain, "source": "rule",
+                                 "precision": ["parenthèse"]})
 
     if flags["uncertain_whole"]:
         for e in entities:
@@ -420,9 +527,15 @@ def run_job(job_id: int, sleep_poll: float = 1.0) -> int:
             atomstore.upsert_atoms(sq, batch)
             batch = []
 
+    gaz = load_gazetteer(sq)
+    if not gaz:
+        gaz = build_gazetteer(sq)
+        print(f"Gazetier des lieux construit : {len(gaz)} noms "
+              "(dérivés des valeurs birthPlace/diocese/university).", flush=True)
+
     stop = False
     for value, occ in todo:
-        entities, flags, cleaned = apply_rules(value)
+        entities, flags, cleaned = apply_rules(value, gaz)
         if cleaned and cleaned != (value or "").strip():
             flags["clean"] = cleaned
         status = "regle" if entities else "residu"
@@ -552,10 +665,16 @@ def main() -> int:
     parser.add_argument("--sample-size", type=int, default=200)
     parser.add_argument("--foreground", action="store_true",
                         help="exécuter dans ce processus au lieu de détacher")
+    parser.add_argument("--rebuild-gazetteer", action="store_true",
+                        help="reconstruire le gazetier des lieux et quitter")
     args = parser.parse_args()
 
     atomstore.init()
     sq = atomstore.connect()
+    if args.rebuild_gazetteer:
+        gaz = build_gazetteer(sq, force=True)
+        print(f"Gazetier reconstruit : {len(gaz)} lieux.")
+        return 0
     if args.field:
         existing = atomstore.running_job_for_field(sq, args.field)
         if existing:

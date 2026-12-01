@@ -86,6 +86,15 @@ CREATE TABLE IF NOT EXISTS atom_audit (
     after   TEXT,
     ts      TEXT
 );
+
+-- Gazettes des lieux dérivées du corpus lui-même (valeurs birthPlace /
+-- diocese / university uniquement — jamais les blocs metadata.*),
+-- utilisées par la passe 1 pour typer les lieux entre parenthèses.
+CREATE TABLE IF NOT EXISTS gaz_places (
+    norm  TEXT PRIMARY KEY,   -- clé normalisée (minuscules, chaînage épuré)
+    label TEXT NOT NULL,      -- forme canonique la plus fréquente
+    freq  INTEGER NOT NULL DEFAULT 0
+);
 """
 
 

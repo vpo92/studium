@@ -74,7 +74,7 @@ pour l'interface) et piloté depuis l'onglet « 🧩 Atomisation ».
 
 | Passe | Rôle | Résultat |
 |-------|------|----------|
-| **1 · Règles déterministes** | Balises natives du *Manuel de la base* : `%…%`→Moment, `$…$`→PersonnePhysique, `&…&`→Document, `*…`→Lieu, `£…`→PersonneMorale ; chaînage `=` ; incertitude `?` ; nettoyage ponctuation/tabulations ; motifs structurels (`MS. ville, coll. cote, f.…`, `Diocèse de X`, siècles). | `status='regle'` |
+| **1 · Règles déterministes** | Balises natives du *Manuel de la base* : `%…%`→Moment, `$…$`→PersonnePhysique, `&…&`→Document, `*…`→Lieu, `£…`→PersonneMorale ; chaînage `=` ; incertitude `?` ; nettoyage ponctuation/tabulations ; motifs structurels (`MS. ville, coll. cote, f.…`, `Diocèse de X`, siècles) ; **lieux entre parenthèses** (`(Paris)`) validés par un gazetier de lieux dérivé des seules valeurs du corpus (`birthPlace`, `diocese`, `university` — jamais `metadata.*`), reconstruisible via `atomize.py --rebuild-gazetteer`. | `status='regle'` |
 | **2 · Clustering du résidu** | Regroupement des valeurs sans entité par similarité (rapidfuzz + n-grammes hachés), centroïde = valeur la plus fréquente. | `status='residu'`, liés à un `clusters` |
 | **3 · LLM (Ollama)** | **Hors périmètre actuel** : seuls les centroïdes sont marqués `llm_status='ready'`, prêts à être envoyés au modèle local, puis propagés aux membres. | — |
 
@@ -109,4 +109,5 @@ SQLite est utilisé côté atomisation car le worker écrit en arrière-plan
 pendant que l'interface lit/édite (DuckDB est mono-écrivain). Tables :
 `atom_jobs` (file & progression), `atoms` (une ligne par champ+valeur,
 entités & drapeaux en JSON), `clusters` (centroïdes + `llm_status`),
-`atom_audit` (historique des corrections manuelles).
+`atom_audit` (historique des corrections manuelles), `gaz_places`
+(gazetier des lieux dérivé du corpus, utilisé par la passe 1).
