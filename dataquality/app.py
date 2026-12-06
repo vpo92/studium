@@ -5,6 +5,11 @@
 - Atomisation : pipeline en entonnoir (règles du Manuel → clustering →
   prêt pour la future passe LLM), piloté depuis la web UI, exécuté par un
   worker détaché qui écrit dans data/atomisation.sqlite.
+- Transformation : vue avant/après par fiche (individu).
+- Types cible : définition (création/édition/suppression) des types
+  d'entités et de leurs propriétés, persistée dans SQLite.
+- Relations : mapping éditable champ `*.value` → verbe de relation,
+  utilisé par les arêtes du modèle nœud/relations (onglet Transformation).
 
 Lancement :
     .venv/bin/streamlit run app.py
@@ -26,21 +31,12 @@ import streamlit as st
 
 import atomize
 import atomstore
-from atomstore import ENTITY_TYPES
 
 DB_PATH = Path(__file__).resolve().parent / "data" / "fields.duckdb"
 MAX_PARETO_BARS = 200
 
 st.set_page_config(page_title="Studium · Champs *.value & atomisation", layout="wide")
 
-TYPE_COLORS = {
-    "Fait": "#6b7280",
-    "Lieu": "#2f9e44",
-    "Moment": "#1971c2",
-    "PersonnePhysique": "#7048e8",
-    "PersonneMorale": "#e8590c",
-    "Document": "#c2255c",
-}
 STATUS_LABELS = {
     "regle": ("🟢 règle", "#2b8a3e"),
     "residu": ("⏳ résidu → IA", "#e67700"),
@@ -58,6 +54,43 @@ def get_conn() -> duckdb.DuckDBPyConnection:
 def get_sq():
     atomstore.init()
     return atomstore.connect()
+
+
+# ------------------------------------------------- types cible (définitions)
+@st.cache_data(ttl=120, show_spinner=False)
+def load_type_defs() -> list[dict]:
+    """Définitions des types cible (nom, couleur, description, propriétés) ;
+    la table SQLite `entity_types` est la source de vérité depuis l'onglet
+    « 🏷️ Types cible » (au premier `init()`, une table vide est semée avec
+    les types par défaut)."""
+    return atomstore.list_entity_types(get_sq())
+
+
+def type_names() -> list[str]:
+    """Types actifs, dans l'ordre de définition (pour les sélecteurs)."""
+    return [t["name"] for t in load_type_defs() if t["active"]]
+
+
+def type_color_map() -> dict[str, str]:
+    """Couleur par type, y compris types inactifs (les badges existants
+    gardent leur couleur)."""
+    return {t["name"]: t["color"] for t in load_type_defs()}
+
+
+def entity_type_options(current: str | None = None) -> list[str]:
+    """Types proposés à l'édition : types actifs +, le cas échéant, le type
+    actuel de l'entité (inactif ou supprimé) pour ne pas le perdre."""
+    opts = type_names()
+    if current and current not in opts:
+        opts.append(current)
+    return opts
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def load_field_relations() -> dict:
+    """Mapping champ *.value → relation (verbe, type attendu, note) ;
+    entretenu par l'onglet « 🔗 Relations »."""
+    return {r["field"]: r for r in atomstore.list_field_relations(get_sq())}
 
 
 @st.cache_data(ttl=300)
@@ -245,12 +278,22 @@ def count_atoms(field: str, status_f: str, types_f: tuple[str, ...], search: str
 
 def entity_badges(entities: list[dict]) -> str:
     chips = []
+    colors = type_color_map()
     for e in entities:
-        color = TYPE_COLORS.get(e.get("type"), "#6b7280")
+        color = colors.get(e.get("type"), "#6b7280")
         label = html.escape(str(e.get("label", "")))
         if len(str(e.get("label", ""))) > 48:
             label = label[:45] + "…"
         uncert = " ?" if e.get("uncertain") else ""
+        props = e.get("props") or {}
+        props_html = ""
+        if props:
+            txt = " ".join(f"{k}={v}" for k, v in props.items())
+            if len(txt) > 40:
+                txt = txt[:37] + "…"
+            props_html = (f" <span style='opacity:0.75' "
+                          f"title='{html.escape(json.dumps(props, ensure_ascii=False), quote=True)}'>"
+                          f"{html.escape(txt)}</span>")
         cluster = e.get("source") == "cluster"
         title = (" title='Entité portée par le centroïde de son cluster "
                  "(résidu regroupé par similarité)'" if cluster else "")
@@ -259,7 +302,7 @@ def entity_badges(entities: list[dict]) -> str:
             f"border:1px {'dotted' if cluster else ('dashed' if e.get('uncertain') else 'solid')} {color};"
             f"border-radius:10px;padding:1px 8px;margin:1px;"
             f"font-size:0.8em;white-space:nowrap;display:inline-block'>"
-            f"<b>{html.escape(e.get('type',''))}</b> · {label}{uncert}</span>"
+            f"<b>{html.escape(e.get('type',''))}</b> · {label}{uncert}{props_html}</span>"
         )
     return " ".join(chips) or "<span style='color:#999'>—</span>"
 
@@ -413,7 +456,7 @@ def render_before_after(field: str):
                                            "Résidu (prêt IA)", "Correction manuelle"],
                                 key="ba_status")
     with f2:
-        types_f = st.multiselect("Type d'entité", ENTITY_TYPES, key="ba_types")
+        types_f = st.multiselect("Type d'entité", type_names(), key="ba_types")
     with f3:
         search = st.text_input("Rechercher dans les valeurs", key="ba_search",
                                placeholder="ex. Avignon")
@@ -463,9 +506,11 @@ def render_before_after(field: str):
     edited: list[dict] = []
     for i, e in enumerate(entities):
         col_t, col_l, col_u, col_d = st.columns([2, 4, 1, 1])
+        cur = e.get("type")
+        opts = entity_type_options(cur)
         with col_t:
-            t = st.selectbox("Type", ENTITY_TYPES,
-                             index=ENTITY_TYPES.index(e.get("type", "Fait")),
+            t = st.selectbox("Type", opts,
+                             index=opts.index(cur) if cur in opts else 0,
                              key=f"et_{i}")
         with col_l:
             lab = st.text_input("Libellé", e.get("label", ""), key=f"el_{i}",
@@ -482,7 +527,8 @@ def render_before_after(field: str):
             edited.append(ne)
 
     with st.expander("➕ Ajouter une entité"):
-        nt = st.selectbox("Type", ENTITY_TYPES, key="add_type")
+        nt_opts = type_names() or [t["name"] for t in load_type_defs()]
+        nt = st.selectbox("Type", nt_opts, key="add_type")
         nl = st.text_input("Libellé", key="add_label")
         nu = st.checkbox("Incertain", key="add_unc")
 
@@ -592,12 +638,318 @@ SOURCE_LABELS = {
 }
 
 
+# ------------------------------------------------ modèle nœud / relations
+def _dot_escape(text: str) -> str:
+    return (str(text).replace("\\", "\\\\").replace('"', '\\"')
+            .replace("\n", " ").replace("\r", " "))
+
+
+def _light(hexcolor: str, factor: float = 0.86) -> str:
+    """Teinte pastel (mélange avec le blanc) pour le fond des nœuds."""
+    h = str(hexcolor or "").lstrip("#")
+    if len(h) != 6:
+        return "#f1f3f5"
+    try:
+        r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    except ValueError:
+        return "#f1f3f5"
+    mix = lambda c: int(c + (255 - c) * factor)
+    return f"#{mix(r):02x}{mix(g):02x}{mix(b):02x}"
+
+
+def _short_field(field: str) -> str:
+    return field.replace("[]", "").replace(".value", "")
+
+
+def collect_fiche_graph(ref: str, subj_label: str,
+                        graph_rows: list[tuple[str, list[dict]]]
+                        ) -> tuple[dict, dict]:
+    """Agregre le modèle produit par la transformation d'une fiche :
+    nœuds d'entités dédupliqués par (type, libellé), arêtes indexées par
+    champ porteur. Les entités PersonnePhysique au nom du sujet fusionnent
+    dans le nœud sujet (champs « nommants », ex. identity.name)."""
+    subj_type = atomize.SUBJECT_TYPE
+    subject_fields: dict[str, int] = {}
+    nodes: dict[tuple[str, str], dict] = {}
+    for field, ents in graph_rows:
+        for e in ents or []:
+            t = str(e.get("type") or "?")
+            lab = str(e.get("label") or "").strip()
+            if not lab:
+                continue
+            if (t == subj_type and subj_label
+                    and lab.casefold() == subj_label.casefold()):
+                subject_fields[field] = subject_fields.get(field, 0) + 1
+                continue
+            nd = nodes.setdefault((t, lab), {"fields": {}, "uncertain": False})
+            nd["fields"][field] = nd["fields"].get(field, 0) + 1
+            nd["uncertain"] = nd["uncertain"] or bool(e.get("uncertain"))
+    return nodes, subject_fields
+
+
+def _edge_label(fields: list[str], rels: dict, mode: str) -> str:
+    """Libellé d'arête : verbe du mapping si cartographié, sinon chemin
+    court du champ ; `mode` choisit l'affichage verbe / chemin / les deux."""
+    def one(f: str) -> str:
+        verb = (rels.get(f) or {}).get("verb")
+        if not verb:
+            return _short_field(f)
+        if mode == "verbes":
+            return verb
+        if mode == "complet":
+            return f"{verb} · {_short_field(f)}"
+        return _short_field(f)          # mode « champs » : ignorés ici
+
+    labels = [one(f) for f in fields] if mode != "champs" else \
+        [_short_field(f) for f in fields]
+    out = ", ".join(labels[:2])
+    if len(labels) > 2:
+        out += f" +{len(labels) - 2}"
+    return out
+
+
+def build_fiche_dot(ref: str, subj_label: str, nodes: dict,
+                    defs: dict[str, dict], relations: dict | None = None,
+                    label_mode: str = "verbes") -> str:
+    """Source Graphviz (digraphe en étoile) : entité sujet PersonnePhysique
+    + un nœud par entité extraite, une arête par entité étiquetée de la
+    relation du mapping champ → verbe (à défaut, du champ porteur)."""
+    subj_type = atomize.SUBJECT_TYPE
+    subj_color = defs.get(subj_type, {}).get("color", "#7048e8")
+    lab = subj_label or f"fiche {ref}"
+    if len(lab) > 44:
+        lab = lab[:41] + "…"
+    lines = [
+        "digraph fiche {",
+        "  rankdir=LR;",
+        '  graph [fontname="Helvetica", nodesep=0.12, ranksep=0.8];',
+        '  node [shape=box, style=filled, fontname="Helvetica", fontsize=10,'
+        ' margin="0.16,0.08"];',
+        '  edge [fontname="Helvetica", fontsize=8, color="#adb5bd",'
+        ' fontcolor="#868e96", arrowsize=0.7];',
+        f'  subj [label="{_dot_escape(subj_type)}\\n{_dot_escape(lab)}\\n'
+        f'reference={_dot_escape(ref)}", fillcolor="{subj_color}",'
+        ' fontcolor="white", peripheries=2];',
+    ]
+    for i, ((t, nlab), nd) in enumerate(sorted(nodes.items())):
+        color = defs.get(t, {}).get("color", "#6b7280")
+        shown = nlab if len(nlab) <= 44 else nlab[:41] + "…"
+        unc = " ?" if nd.get("uncertain") else ""
+        lines.append(
+            f'  n{i} [label="{_dot_escape(t)}\\n{_dot_escape(shown)}{unc}",'
+            f' fillcolor="{_light(color)}", color="{color}"];')
+        fields = sorted(nd["fields"], key=lambda f: (-nd["fields"][f], f))
+        rel = _edge_label(fields, relations or {}, label_mode)
+        dash = "style=dashed, " if nd.get("uncertain") else ""
+        lines.append(f'  subj -> n{i} [{dash}label="{_dot_escape(rel)}"];')
+    lines.append("}")
+    return "\n".join(lines)
+
+
+def build_fiche_plotly(ref: str, subj_label: str, nodes: dict,
+                       defs: dict[str, dict], relations: dict | None,
+                       label_mode: str):
+    """Vue radiale interactive (plotly) : sujet au centre, entités en cercle
+    groupées par type ; survol = relation, champs, occurrences."""
+    rels = relations or {}
+    items = sorted(nodes.items(), key=lambda kv: (kv[0][0], kv[0][1]))
+    n = len(items)
+    import math as _m
+    fig = go.Figure()
+    pos: dict[tuple[str, str], tuple[float, float]] = {}
+    R = 1.0
+    for i, (key, _nd) in enumerate(items):
+        ang = _m.pi / 2 - 2 * _m.pi * i / max(n, 1)
+        pos[key] = (R * _m.cos(ang), R * _m.sin(ang))
+
+    def rel_info(field: str) -> str:
+        verb = (rels.get(field) or {}).get("verb")
+        if not verb:
+            return _short_field(field)
+        return {"verbes": verb, "complet": f"{verb} · {_short_field(field)}",
+                "champs": _short_field(field)}[label_mode]
+
+    # arêtes (traits fins) + étiquettes au 2/3 du rayon (masquées si > 45)
+    show_labels = n <= 45
+    ex, ey, lx, ly, ltext, lhover = [], [], [], [], [], []
+    for key, (x, y) in pos.items():
+        ex += [0, x, None]
+        ey += [0, y, None]
+        fields = sorted(nodes[key]["fields"],
+                        key=lambda f: (-nodes[key]["fields"][f], f))
+        rel = _edge_label(fields, rels, label_mode)
+        if show_labels:
+            lx.append(x * 0.66); ly.append(y * 0.66)
+            ltext.append(rel if len(rel) <= 28 else rel[:26] + "…")
+            detail = "<br>".join(
+                f"{rel_info(f)}  ({nodes[key]['fields'][f]}×)" for f in fields)
+            lhover.append(detail)
+    fig.add_scatter(x=ex, y=ey, mode="lines", hoverinfo="skip",
+                    line=dict(color="#ced4da", width=1), showlegend=False)
+    if show_labels:
+        fig.add_scatter(x=lx, y=ly, mode="text", text=ltext,
+                        textfont=dict(size=7, color="#495057"),
+                        textposition="middle center",
+                        customdata=lhover, showlegend=False,
+                        hovertemplate="%{customdata}<extra></extra>")
+
+    # nœuds d'entités
+    mx, my, mtext, mcolor, mh, msize = [], [], [], [], [], []
+    for key, (x, y) in pos.items():
+        t, lab = key
+        nd = nodes[key]
+        mx.append(x); my.append(y)
+        mtext.append(lab if len(lab) <= 34 else lab[:31] + "…")
+        mcolor.append(defs.get(t, {}).get("color", "#6b7280"))
+        fields = sorted(nd["fields"],
+                        key=lambda f: (-nd["fields"][f], f))
+        mh.append(f"<b>{t}</b> · {lab}"
+                  + (" — incertain" if nd["uncertain"] else "")
+                  + "<br>" + rel_info(fields[0]))
+        msize.append(13)
+    # étiquettes à l'extérieur du cercle, ancrées selon le quadrant
+    anchors = ["middle right" if x > 0.35 else
+               "middle left" if x < -0.35 else
+               ("bottom center" if y > 0 else "top center")
+               for x, _y in zip(mx, my)]
+    fig.add_scatter(x=mx, y=my, mode="markers+text", text=mtext,
+                    textposition=anchors,
+                    textfont=dict(size=8, color="#343a46"),
+                    marker=dict(color=mcolor, size=msize,
+                                line=dict(width=1, color="#ffffff")),
+                    customdata=mh, hovertemplate="%{customdata}<extra></extra>",
+                    showlegend=False)
+
+    # sujet au centre
+    subj_color = defs.get(atomize.SUBJECT_TYPE, {}).get("color", "#7048e8")
+    fig.add_scatter(x=[0], y=[0], mode="markers+text",
+                    text=[f"◉ {subj_label or ('fiche ' + ref)}"],
+                    textposition="bottom center",
+                    textfont=dict(size=10, color=subj_color),
+                    marker=dict(symbol="circle", size=26, color=subj_color,
+                                line=dict(width=2, color="#ffffff")),
+                    customdata=[f"<b>{atomize.SUBJECT_TYPE}</b> (sujet)<br>"
+                                f"reference = {ref}"],
+                    hovertemplate="%{customdata}<extra></extra>",
+                    showlegend=False)
+
+    height = max(430, 16 * n + 220) if n <= 45 else 700
+    fig.update_layout(
+        height=height,
+        margin=dict(l=40, r=40, t=30, b=60),
+        xaxis=dict(visible=False, range=[-1.55, 1.55]),
+        yaxis=dict(visible=False, range=[-1.35, 1.35], scaleanchor="x"),
+        showlegend=False,
+        hovermode="closest",
+    )
+    return fig
+
+
+def render_fiche_graph(ref: str, name: str,
+                       graph_rows: list[tuple[str, list[dict]]]):
+    st.markdown("#### 🕸️ Modèle nœud / relations")
+    st.caption(
+        "La transformation produit une entité sujet **PersonnePhysique** "
+        f"portant la `reference` racine (`{ref}`) ; chaque entité extraite "
+        "des valeurs est un nœud relié au sujet par une arête étiquetée de "
+        "la **relation** définie dans l'onglet « 🔗 Relations » (à défaut, "
+        "du chemin du champ porteur). Le nom du sujet lui-même "
+        "(identity.name…) fusionne dans son nœud central. **Survolez** un "
+        "nœud ou une étiquette pour le détail (relations, champs, "
+        "occurrences) ; les nœuds sont groupés par type (mêmes couleur et "
+        "ordre)."
+    )
+    defs = {t["name"]: t for t in load_type_defs()}
+    relations = load_field_relations()
+    subj_label = "" if name == "—" else name
+    nodes, subject_fields = collect_fiche_graph(ref, subj_label, graph_rows)
+    if not nodes:
+        st.info("Aucune entité extraite pour cette sélection de champs — "
+                "pas de modèle nœud/relations à afficher.")
+        return
+    present = sorted({t for t, _ in nodes})
+    keep = st.multiselect("Types de nœuds affichés", present, default=present,
+                          key="graph_types")
+    cap = st.selectbox("Nœuds maximums", ["30", "60", "120", "tout"], index=2,
+                       key="graph_cap",
+                       help="Au-delà, seules les entités les plus reliées au "
+                            "sujet restent affichées (tout le détail reste "
+                            "dans le tableau).")
+    ctrl1, ctrl2 = st.columns(2)
+    with ctrl1:
+        rendu = st.radio(
+            "Type de rendu", ["Interactif", "Graphviz"], index=0,
+            horizontal=True, key="graph_render",
+            help="Interactif (défaut) : survol, zoom et déplacement à la "
+                 "souris. Graphviz : disposition hiérarchique statique.",
+        )
+    with ctrl2:
+        mode = st.radio(
+            "Étiquettes des arêtes",
+            ["verbes", "complet", "champs"], index=0, horizontal=True,
+            key="graph_label_mode",
+            format_func=lambda m: {"verbes": "Verbes du mapping",
+                                   "complet": "Verbes + champs",
+                                   "champs": "Chemins de champs"}[m],
+            help="Les verbes se définissent dans l'onglet « 🔗 Relations » ; "
+                 "un champ non cartographié reste étiqueté par son chemin.",
+        )
+    if not keep:
+        st.info("Aucun type sélectionné.")
+        return
+    shown = {k: v for k, v in nodes.items() if k[0] in keep}
+    ranked = sorted(shown.items(),
+                    key=lambda kv: (len(kv[1]["fields"]),
+                                    sum(kv[1]["fields"].values())),
+                    reverse=True)
+    n_cap = {"30": 30, "60": 60, "120": 120, "tout": len(ranked)}[cap]
+    kept = dict(ranked[:n_cap])
+    hidden = len(ranked) - len(kept)
+
+    dot = build_fiche_dot(ref, subj_label, kept, defs, relations, mode)
+    if rendu == "Graphviz":
+        st.graphviz_chart(dot, width="stretch")
+    else:
+        st.plotly_chart(
+            build_fiche_plotly(ref, subj_label, kept, defs, relations, mode),
+            width="stretch",
+        )
+
+    chips = []
+    for t in present:
+        n_t = sum(1 for (tt, _) in kept if tt == t)
+        if not n_t:
+            continue
+        color = defs.get(t, {}).get("color", "#6b7280")
+        chips.append(
+            f"<span style='background:{color}22;color:{color};"
+            f"border:1px solid {color};border-radius:10px;padding:1px 8px;"
+            f"margin-right:4px;font-size:0.8em'>{t} · {n_t}</span>")
+    st.markdown(" ".join(chips), unsafe_allow_html=True)
+    involved = {f for nd in kept.values() for f in nd["fields"]}
+    cartographies = sum(1 for f in involved if (relations.get(f) or {}).get("verb"))
+    st.caption(
+        f"{len(kept)} nœud(s) + entité sujet · {len(kept)} relation(s)"
+        + (f" · {hidden} entité(s) masquée(s) par la limite" if hidden else "")
+        + f" · {cartographies}/{len(involved)} champ(s) cartographié(s)"
+        + (f" · {len(subject_fields)} champ(s) nommant directement le sujet"
+           if subject_fields else "")
+    )
+    st.download_button(
+        "⬇️ Exporter le modèle (DOT / Graphviz)", data=dot,
+        file_name=f"modele_fiche_{ref}.dot", mime="text/vnd.graphviz",
+        key="graph_dot_dl",
+    )
+
+
 def render_fiche_table(rows: list[dict], atoms_map: dict,
-                       gaz: dict) -> tuple[str, int, int]:
+                       gaz: dict
+                       ) -> tuple[str, int, int, list[tuple[str, list[dict]]]]:
     head = ("<tr style='text-align:left;border-bottom:2px solid #555'>"
             "<th>Champ</th><th>Valeur brute</th>"
             "<th>Transformation proposée</th><th>Origine</th></tr>")
     body, n_done, n_computed = [], 0, 0
+    graph_rows: list[tuple[str, list[dict]]] = []
     for r in rows:
         field, value = r["field"], r["value"]
         shown = html.escape(str(value if value is not None else "(vide)"))
@@ -615,6 +967,8 @@ def render_fiche_table(rows: list[dict], atoms_map: dict,
             else:
                 src_label, src_color = "⚡ pré-calcul · résidu", "#868e96"
             n_computed += 1
+        if ents:
+            graph_rows.append((field, ents))
         badges = entity_badges(ents) if ents else "<span style='color:#999'>—</span>"
         body.append(
             "<tr style='border-bottom:1px solid #eee'>"
@@ -627,12 +981,14 @@ def render_fiche_table(rows: list[dict], atoms_map: dict,
             "</tr>"
         )
     return (f"<table style='width:100%;border-collapse:collapse'>{head}{''.join(body)}</table>"
-            if body else ""), n_done, n_computed
+            if body else ""), n_done, n_computed, graph_rows
 
 
 def render_tab_transformation():
     st.caption(
-        "Pour une fiche (individu) donnée : les valeurs brutes de chaque "
+        "Pour une fiche (individu) donnée : d'abord le **modèle "
+        "nœud/relations** produit par la transformation (synthèse "
+        "visuelle), puis le détail ligne à ligne — valeurs brutes de chaque "
         "champ `*.value` et leur découpage proposé en entités typées. "
         "Les champs déjà atomisés affichent le résultat mémorisé (jobs, "
         "clustering, corrections manuelles) ; les autres sont "
@@ -662,6 +1018,27 @@ def render_tab_transformation():
     name = next((r["value"] for r in rows
                  if r["field"] == "identity.name[].value" and r["value"]), "—")
     st.success(f"Fiche **{ref}** — {name} · {len(rows)} (champ, valeur) distincts")
+
+    # Règle de modèle : l'objet prosopography donne suite à une entité sujet
+    # PersonnePhysique portant la `reference` racine en propriété obligatoire.
+    subject = atomize.subject_entity(ref, None if name == "—" else name)
+    subj_color = type_color_map().get(atomize.SUBJECT_TYPE, "#7048e8")
+    st.markdown(
+        "<div style='background:#f8f9fb;border:1px solid #d6dae1;"
+        f"border-left:4px solid {subj_color};border-radius:6px;"
+        "padding:8px 12px;margin:6px 0 10px'>"
+        "<span style='color:#555'>Objet <code>prosopography</code> → "
+        "entité sujet&nbsp;: </span>"
+        + entity_badges([subject])
+        + "<div style='color:#77808d;font-size:0.85em;margin-top:4px'>"
+        "Le champ <code>reference</code> est à la <b>racine</b> du document "
+        "(ce n'est pas un champ <code>*.value</code>, il n'apparaît donc pas "
+        "dans le tableau ci-dessous) : il devient la propriété obligatoire "
+        "<code>reference</code> de cette PersonnePhysique — définie dans "
+        "l'onglet « 🏷️ Types cible » — et rattache toutes les entités "
+        "extraites des valeurs de la fiche.</div></div>",
+        unsafe_allow_html=True,
+    )
     # sélection des champs avec auto-complete intégré (multiselect) ; la
     # saisie libre partielle reste acceptée (allow_creation) et filtre en
     # sous-chaîne. Aucun champ coché = tous les champs.
@@ -691,7 +1068,7 @@ def render_tab_transformation():
     else:
         cap_n = len(visible)
     atoms_map = fiche_atoms_map(tuple(sorted({r["field"] for r in rows})))
-    table_html, n_done, n_computed = render_fiche_table(
+    table_html, n_done, n_computed, graph_rows = render_fiche_table(
         visible[:cap_n], atoms_map, get_gaz())
     if len(visible) > cap_n:
         st.info(f"Affichage limité à {cap_n} lignes sur {len(visible)} "
@@ -699,12 +1076,420 @@ def render_tab_transformation():
     if not table_html:
         st.info("Aucune ligne pour cette sélection de champs.")
         return
+
+    # d'abord la synthèse visuelle (modèle nœud/relations), puis le détail
+    render_fiche_graph(ref, name, graph_rows)
+    st.divider()
+    st.markdown("#### 📋 Détail ligne à ligne")
     st.markdown(table_html, unsafe_allow_html=True)
     st.caption(
         f"{n_done} valeur(s) issue(s) des jobs d'atomisation, "
         f"{n_computed} pré-calculée(s) à la volée. Pour mémoriser un champ, "
         "lancez son job dans l'onglet « 🧩 Atomisation »."
     )
+
+
+@st.cache_data(ttl=120, show_spinner=False)
+def load_type_usage() -> dict:
+    """Usages (atomes, entités) de chaque type cible — un seul scan JSON."""
+    return atomstore.type_usage_map(get_sq())
+
+
+def render_tab_types():
+    st.caption(
+        "Définition des **types cible** des entités extraites : création, "
+        "édition (couleur, description, activation, renommage), suppression, "
+        "et propriétés de chaque type. Ces types alimentent les filtres, les "
+        "sélecteurs d'entités et la couleur des badges des autres onglets."
+    )
+    sq = get_sq()
+    types = atomstore.list_entity_types(sq)
+    usage = load_type_usage()
+
+    # -------------------------------------------------------- vue d'ensemble
+    head = ("<tr style='text-align:left;border-bottom:2px solid #555'>"
+            "<th>Type</th><th>Description</th><th>Statut</th>"
+            "<th>Propriétés</th><th>Atomes · Entités utilisant le type</th></tr>")
+    body = []
+    for t in types:
+        n_atoms, n_ents = usage.get(t["name"], (0, 0))
+        chip = (f"<span style='background:{t['color']}22;color:{t['color']};"
+                f"border:1px solid {t['color']};border-radius:10px;"
+                f"padding:1px 8px;font-size:0.85em;white-space:nowrap'>"
+                f"<b>{html.escape(t['name'])}</b></span>")
+        body.append(
+            "<tr style='border-bottom:1px solid #eee'>"
+            f"<td style='white-space:nowrap'>{chip}</td>"
+            f"<td>{html.escape(t['description'] or '—')}</td>"
+            f"<td style='white-space:nowrap'>{'🟢 actif' if t['active'] else '⚪ inactif'}</td>"
+            f"<td>{t['n_props']}</td>"
+            f"<td style='white-space:nowrap'>{n_atoms:,} · {n_ents:,}</td></tr>"
+            .replace(",", " ")
+        )
+    st.markdown(
+        f"<table style='width:100%;border-collapse:collapse'>{head}{''.join(body)}</table>",
+        unsafe_allow_html=True,
+    )
+    st.divider()
+
+    col_create, col_manage = st.columns([1, 2])
+
+    def _flash(section: str, message: str) -> None:
+        st.session_state["tt_err"] = (section, message)
+
+    # ------------------------------------------------------------- création
+    def _create_type():
+        name = (st.session_state.get("tt_new_name") or "").strip()
+        try:
+            atomstore.create_entity_type(sq, name,
+                                         st.session_state["tt_new_color"],
+                                         st.session_state.get("tt_new_desc"))
+        except ValueError as err:
+            _flash("create", str(err))
+        else:
+            # callback = exécuté avant les widgets : modifier tt_sel est licite
+            st.session_state["tt_sel"] = name
+            st.session_state.pop("tt_new_name", None)
+            st.session_state.pop("tt_new_desc", None)
+            st.cache_data.clear()
+            st.toast(f"Type « {name} » créé.")
+
+    with col_create:
+        st.markdown("#### ➕ Créer un type cible")
+        n_name = st.text_input("Nom (identifiant, sans espace)",
+                               key="tt_new_name", placeholder="ex. Fonction")
+        n_color = st.color_picker("Couleur du badge", value="#0d9488",
+                                  key="tt_new_color")
+        n_desc = st.text_input("Description", key="tt_new_desc",
+                               placeholder="rôle de ce type dans le corpus…")
+        st.button("✅ Créer le type", type="primary", width="stretch",
+                  key="tt_create_btn", disabled=not n_name.strip(),
+                  on_click=_create_type)
+        if st.session_state.get("tt_err", ("",))[0] == "create":
+            st.error(st.session_state.pop("tt_err")[1])
+
+    # --------------------------------------------------------- édition / props
+    with col_manage:
+        st.markdown("#### ✏️ Éditer un type et ses propriétés")
+        if not types:
+            st.info("Aucun type défini — créez-en un à gauche.")
+            return
+        names = [t["name"] for t in types]
+        sel = st.selectbox(
+            "Type à gérer", names, key="tt_sel",
+            format_func=lambda n: (
+                n + ("" if next(t for t in types if t["name"] == n)["active"]
+                     else "  ·  inactif")),
+        )
+        t = atomstore.get_entity_type(sq, sel)
+        # absent de la carte des usages = aucune entité stockée de ce type
+        n_atoms, n_ents = usage.get(sel, (0, 0))
+
+        e_name = st.text_input(
+            "Nom", t["name"], key=f"tt_edit_name_{sel}",
+            help="Renommer un type déjà utilisé met à jour toutes les "
+                 "entités stockées (atoms.entities) en cascade.",
+        )
+        c1, c2 = st.columns([1, 3])
+        with c1:
+            e_color = st.color_picker("Couleur", t["color"],
+                                      key=f"tt_edit_color_{sel}")
+        with c2:
+            e_desc = st.text_input("Description", t["description"] or "",
+                                   key=f"tt_edit_desc_{sel}")
+        e_active = st.checkbox("Type actif (proposé dans les sélecteurs et "
+                               "les filtres d'entités)", bool(t["active"]),
+                               key=f"tt_edit_active_{sel}")
+
+        def _save_type(old: str):
+            new = (st.session_state.get(f"tt_edit_name_{old}") or "").strip()
+            try:
+                target = old
+                if new and new != old:
+                    atomstore.rename_entity_type(sq, old, new)
+                    target = new
+                atomstore.update_entity_type(
+                    sq, target,
+                    st.session_state[f"tt_edit_color_{old}"],
+                    st.session_state.get(f"tt_edit_desc_{old}"),
+                    st.session_state[f"tt_edit_active_{old}"],
+                )
+            except ValueError as err:
+                _flash("save", str(err))
+            else:
+                if target != old:
+                    st.session_state["tt_sel"] = target
+                st.cache_data.clear()
+                st.toast(f"Type « {target} » mis à jour.")
+
+        def _delete_type(name: str):
+            atomstore.delete_entity_type(sq, name)
+            st.session_state.pop("tt_sel", None)
+            st.cache_data.clear()
+            st.toast(f"Type « {name} » supprimé.")
+
+        renamed = e_name.strip() != sel and e_name.strip() != ""
+        confirm = False
+        if renamed and n_ents:
+            confirm = st.checkbox(
+                f"⚠️ {n_ents:,} entités stockées utilisent « {sel} » — "
+                "je confirme la mise à jour en cascade de leurs types."
+                .replace(",", " "),
+                key=f"tt_rename_confirm_{sel}",
+            )
+        b1, b2, _ = st.columns([1, 1, 2])
+        with b1:
+            st.button("💾 Enregistrer", type="primary", width="stretch",
+                      key=f"tt_save_{sel}",
+                      disabled=(renamed and n_ents and not confirm),
+                      on_click=_save_type, args=(sel,))
+        with b2:
+            with st.expander("🗑️ Supprimer ce type"):
+                if n_ents:
+                    st.warning(
+                        f"Suppression impossible : le type est utilisé par "
+                        f"{n_atoms:,} valeur(s) atomisée(s) "
+                        f"({n_ents:,} entités). Décochez « Type actif » pour "
+                        "le retirer des sélecteurs, ou commencez par "
+                        "réattribuer ses entités (onglet Atomisation → "
+                        "édition manuelle).".replace(",", " ")
+                    )
+                else:
+                    del_ok = st.checkbox("Confirmer la suppression (propriétés "
+                                         "comprises)", key=f"tt_del_{sel}")
+                    st.button("🗑️ Supprimer", width="stretch",
+                              key=f"tt_del_btn_{sel}", disabled=not del_ok,
+                              on_click=_delete_type, args=(sel,))
+        if st.session_state.get("tt_err", ("",))[0] == "save":
+            st.error(st.session_state.pop("tt_err")[1])
+
+        # ------------------------------------------------------ propriétés
+        st.markdown(f"##### 🧩 Propriétés du type « {sel} »")
+        st.caption("Attributs attendus pour les entités de ce type "
+                   "(schéma indicatif pour la passe LLM et les corrections "
+                   "manuelles).")
+        props = atomstore.list_type_props(sq, sel)
+        dtypes = atomstore.PROP_DTYPES
+        h1, h2, h3, h4, h5 = st.columns([2, 1.4, 0.9, 3.1, 0.7])
+        h1.markdown("**Nom**")
+        h2.markdown("**Donnée**")
+        h3.markdown("**Oblig.**")
+        h4.markdown("**Description**")
+        h5.markdown("")
+        for i, p in enumerate(props):
+            c1, c2, c3, c4, c5 = st.columns([2, 1.4, 0.9, 3.1, 0.7])
+            with c1:
+                st.text_input("Nom", p["name"], label_visibility="collapsed",
+                              key=f"tp_n_{sel}_{i}")
+            with c2:
+                st.selectbox("Type de donnée", dtypes,
+                             index=dtypes.index(p["dtype"])
+                             if p["dtype"] in dtypes else 0,
+                             label_visibility="collapsed",
+                             key=f"tp_t_{sel}_{i}")
+            with c3:
+                st.checkbox("Obligatoire", bool(p["required"]),
+                            label_visibility="collapsed",
+                            key=f"tp_r_{sel}_{i}")
+            with c4:
+                st.text_input("Description", p["description"] or "",
+                              label_visibility="collapsed",
+                              key=f"tp_d_{sel}_{i}")
+            with c5:
+                st.markdown("<div style='height:28px'></div>",
+                            unsafe_allow_html=True)
+                st.checkbox("Supprimer", False, key=f"tp_x_{sel}_{i}")
+        if not props:
+            st.caption("_Aucune propriété définie pour ce type._")
+
+        with st.expander("➕ Ajouter une propriété"):
+            c1, c2, c3 = st.columns([2, 1.4, 0.9])
+            with c1:
+                st.text_input("Nom", key=f"tp_new_n_{sel}")
+            with c2:
+                st.selectbox("Type de donnée", dtypes, key=f"tp_new_t_{sel}")
+            with c3:
+                st.markdown("<div style='height:28px'></div>",
+                            unsafe_allow_html=True)
+                st.checkbox("Obligatoire", key=f"tp_new_r_{sel}")
+            st.text_input("Description", key=f"tp_new_d_{sel}")
+
+        def _save_props(tname: str, n_existing: int):
+            rows: list[dict] = []
+            for i in range(n_existing):
+                if st.session_state.get(f"tp_x_{tname}_{i}"):
+                    continue
+                rows.append({
+                    "name": st.session_state.get(f"tp_n_{tname}_{i}") or "",
+                    "dtype": st.session_state.get(f"tp_t_{tname}_{i}", "texte"),
+                    "required": st.session_state.get(f"tp_r_{tname}_{i}", False),
+                    "description": st.session_state.get(f"tp_d_{tname}_{i}") or "",
+                })
+            nn = (st.session_state.get(f"tp_new_n_{tname}") or "").strip()
+            if nn:
+                rows.append({
+                    "name": nn,
+                    "dtype": st.session_state.get(f"tp_new_t_{tname}", "texte"),
+                    "required": st.session_state.get(f"tp_new_r_{tname}", False),
+                    "description": st.session_state.get(f"tp_new_d_{tname}") or "",
+                })
+            try:
+                atomstore.replace_type_props(sq, tname, rows)
+            except ValueError as err:
+                _flash("props", str(err))
+            else:
+                # réinitialise toutes les saisies (les index de lignes ont
+                # pu se décaler après suppressions)
+                for k in (f"tp_new_n_{tname}", f"tp_new_t_{tname}",
+                          f"tp_new_r_{tname}", f"tp_new_d_{tname}"):
+                    st.session_state.pop(k, None)
+                for i in range(n_existing):
+                    for pre in ("tp_n", "tp_t", "tp_r", "tp_d", "tp_x"):
+                        st.session_state.pop(f"{pre}_{tname}_{i}", None)
+                st.cache_data.clear()
+                st.toast(f"Propriétés du type « {tname} » enregistrées.")
+
+        st.button("💾 Enregistrer les propriétés", key=f"tp_save_{sel}",
+                  on_click=_save_props, args=(sel, len(props)))
+        if st.session_state.get("tt_err", ("",))[0] == "props":
+            st.error(st.session_state.pop("tt_err")[1])
+
+
+def render_tab_relations():
+    st.caption(
+        "Mapping des champs `*.value` vers des **relations sémantiques** : "
+        "dans le modèle nœud/relations de l'onglet « 🔀 Transformation », "
+        "l'arête entité sujet → entité extraite issue d'un champ porte le "
+        "verbe défini ici (ex. `origin.birthPlace[].value` → « né(e) à »). "
+        "Un champ non cartographié reste étiqueté par son chemin."
+    )
+    sq = get_sq()
+    rels = atomstore.list_field_relations(sq)
+    rels_map = {r["field"]: r for r in rels}
+    flds = load_fields()
+    occ_by_field = dict(zip(flds["Champ"], flds["Occurrences"]))
+
+    occ_total = int(flds["Occurrences"].sum())
+    occ_map = sum(int(occ_by_field.get(f, 0)) for f in rels_map)
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Relations définies", f"{len(rels):,}".replace(",", " "))
+    c2.metric("Couverture du volume de valeurs",
+              f"{occ_map / occ_total:.1%}" if occ_total else "—",
+              help="Part des occurrences portées par des champs cartographiés.")
+    c3.metric("Champs du corpus", f"{len(flds):,}".replace(",", " "))
+
+    # ------------------------------------------------------ relations listées
+    st.markdown("#### Relations définies")
+    if rels:
+        head = ("<tr style='text-align:left;border-bottom:2px solid #555'>"
+                "<th>Champ</th><th>Relation (sujet → entité)</th>"
+                "<th>Type attendu</th><th>Note</th><th>Occurrences</th></tr>")
+        colors = type_color_map()
+        body = []
+        for r in sorted(rels, key=lambda x: -occ_by_field.get(x["field"], 0)):
+            t = r["target_type"]
+            color = colors.get(t, "#6b7280")
+            tt = (f"<span style='background:{color}22;color:{color};"
+                  f"border:1px solid {color};border-radius:10px;padding:1px 8px;"
+                  f"font-size:0.8em'>{html.escape(t)}</span>"
+                  if t else "<span style='color:#999'>tout type</span>")
+            body.append(
+                "<tr style='border-bottom:1px solid #eee'>"
+                f"<td><code>{html.escape(r['field'])}</code></td>"
+                "<td><b>→</b> "
+                f"<span style='background:#1971c222;color:#1971c2;"
+                "border:1px solid #1971c2;border-radius:10px;padding:1px 8px;"
+                f"font-size:0.85em'>{html.escape(r['verb'])}</span></td>"
+                f"<td>{tt}</td><td>{html.escape(r['note'] or '—')}</td>"
+                f"<td>{occ_by_field.get(r['field'], 0):,}</td></tr>"
+                .replace(",", " ")
+            )
+        st.markdown(
+            f"<table style='width:100%;border-collapse:collapse'>{head}{''.join(body)}</table>",
+            unsafe_allow_html=True,
+        )
+        orphelins = [r["field"] for r in rels if r["field"] not in occ_by_field]
+        if orphelins:
+            st.caption("Champs cartographiés absents du corpus actuel "
+                       "(extraction plus ancienne ?) : "
+                       + " · ".join(f"`{f}`" for f in orphelins))
+    else:
+        st.info("Aucune relation définie — le graphe utilise pour l'instant "
+                "les chemins de champs.")
+
+    st.divider()
+
+    # ------------------------------------------------------------- éditeur
+    st.markdown("#### ✏️ Cartographier un champ")
+    mapped_first = [f for f in flds["Champ"] if f in rels_map]
+    rest = [f for f in flds["Champ"] if f not in rels_map]
+    extra = sorted(set(rels_map) - set(mapped_first) - set(rest))
+    options = mapped_first + rest + extra
+    if not options:
+        st.warning("Aucun champ disponible dans la base extraite.")
+        return
+
+    def _fmt(f: str) -> str:
+        r = rels_map.get(f)
+        occ = int(occ_by_field.get(f, 0))
+        return (f"{f}  —  {r['verb']}" if r else f"{f}") + \
+            f"  ({occ:,} occ.)".replace(",", " ")
+
+    sel = st.selectbox("Champ à cartographier", options, key="rel_sel",
+                       format_func=_fmt,
+                       help="Les champs déjà cartographiés apparaissent en "
+                            "tête ; la zone de recherche filtre par "
+                            "sous-chaîne.")
+    r = rels_map.get(sel) or {}
+    verb = st.text_input("Relation (sujet → entité)", value=r.get("verb", ""),
+                         key=f"rel_verb_{sel}",
+                         placeholder="ex. né(e) à, a obtenu le grade de…")
+    type_opts = ["— peu importe —"] + [t["name"] for t in load_type_defs()]
+    cur_tt = r.get("target_type")
+    if cur_tt and cur_tt not in type_opts:
+        type_opts.append(cur_tt)
+    tt = st.selectbox("Type attendu de l'entité liée (informatif)", type_opts,
+                      index=type_opts.index(cur_tt) if cur_tt in type_opts else 0,
+                      key=f"rel_tt_{sel}",
+                      help="Rappel du type que ce champ produit "
+                           "habituellement ; n'altère pas l'extraction.")
+    note = st.text_input("Note", value=r.get("note") or "",
+                         key=f"rel_note_{sel}",
+                         placeholder="précisions d'usage, source du manuel…")
+    b1, b2, _ = st.columns([1, 1, 2])
+    with b1:
+        if st.button("💾 Enregistrer la relation", type="primary",
+                     width="stretch", key=f"rel_save_{sel}"):
+            try:
+                atomstore.upsert_field_relation(
+                    sq, sel, verb,
+                    None if tt.startswith("—") else tt, note)
+            except ValueError as err:
+                st.error(str(err))
+            else:
+                st.cache_data.clear()
+                st.toast(f"Champ « {sel} » → « {verb.strip()} ».")
+                st.rerun()
+    with b2:
+        if sel in rels_map:
+            if st.button("🗑️ Retirer la cartographie", width="stretch",
+                         key=f"rel_del_{sel}"):
+                atomstore.delete_field_relation(sq, sel)
+                for k in (f"rel_verb_{sel}", f"rel_tt_{sel}", f"rel_note_{sel}"):
+                    st.session_state.pop(k, None)
+                st.cache_data.clear()
+                st.toast(f"Cartographie de « {sel} » retirée.")
+                st.rerun()
+
+    with st.expander("🎯 Suggérer : champs majeurs non cartographiés"):
+        if not rest:
+            st.success("Tous les champs du corpus sont cartographiés.")
+        else:
+            rows_ = [{"Champ": f, "Occurrences": int(occ_by_field.get(f, 0))}
+                     for f in rest[:15]]
+            st.dataframe(pd.DataFrame(rows_), hide_index=True, width="stretch")
+            st.caption("Sélectionnez l'un d'eux dans le champ ci-dessus pour "
+                       "lui donner un verbe de relation.")
 
 
 # ---------------------------------------------------------------- UI
@@ -718,8 +1503,9 @@ if not DB_PATH.exists():
     st.stop()
 
 fields = load_fields()
-tab_explore, tab_atom, tab_transf = st.tabs(
-    ["📊 Explorateur de champs", "🧩 Atomisation", "🔀 Transformation"]
+tab_explore, tab_atom, tab_transf, tab_types, tab_rel = st.tabs(
+    ["📊 Explorateur de champs", "🧩 Atomisation", "🔀 Transformation",
+     "🏷️ Types cible", "🔗 Relations"]
 )
 
 # ============================ onglet 1 : explorateur
@@ -865,3 +1651,11 @@ with tab_atom:
 # ============================ onglet 3 : transformation par fiche
 with tab_transf:
     render_tab_transformation()
+
+# ============================ onglet 4 : définition des types cible
+with tab_types:
+    render_tab_types()
+
+# ============================ onglet 5 : mapping champs → relations
+with tab_rel:
+    render_tab_relations()

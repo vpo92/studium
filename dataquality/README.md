@@ -112,7 +112,12 @@ pendant que l'interface lit/édite (DuckDB est mono-écrivain). Tables :
 `atom_jobs` (file & progression), `atoms` (une ligne par champ+valeur,
 entités & drapeaux en JSON), `clusters` (centroïdes + `llm_status`),
 `atom_audit` (historique des corrections manuelles), `gaz_places`
-(gazetier des lieux dérivé du corpus, utilisé par la passe 1).
+(gazetier des lieux dérivé du corpus, utilisé par la passe 1),
+`entity_types` / `entity_type_props` (définition des types cible et leurs
+propriétés, y compris la propriété obligatoire `reference` du type
+PersonnePhysique, voir §5), `field_relations` (mapping champ → verbe de
+relation, onglet « 🔗 Relations »), `atom_meta` (marqueurs
+d'initialisation).
 ## 4. Transformation par fiche (onglet « 🔀 Transformation »)
 
 Un troisième onglet raisonne **par individu** : on saisit un numéro de
@@ -135,3 +140,94 @@ brute `*.value` et son découpage proposé en entités typées.
 
 Cet onglet donne ainsi une vue « avant / après » centrée sur une fiche,
 complémentaire de la vue statistique par champ des deux premiers onglets.
+
+### Entité sujet de la fiche (règle de modèle)
+
+La `reference` est un champ **racine** du document MongoDB
+`prosopography` — ce n'est pas un champ `*.value`, elle n'est donc ni
+listée dans l'explorateur, ni atomisée comme une donnée. Elle est portée
+par le modèle cible : **chaque objet prosopography donne suite à une
+PersonnePhysique** (l'entité sujet, `source='fiche'`) dont la propriété
+obligatoire `reference` vaut cette valeur racine, et à laquelle
+s'accrochent toutes les entités extraites des valeurs de la fiche.
+L'onglet « 🔀 Transformation » affiche cette entité sujet en tête de fiche ;
+la propriété est déclarée dans le type `PersonnePhysique` de l'onglet
+« 🏷️ Types cible » (semée automatiquement au premier lancement).
+Constructeur : `atomize.subject_entity(reference, name)`.
+
+### Mapping champ → relation (onglet « 🔗 Relations »)
+
+Les arêtes du modèle nœud/relations portent un **verbe sémantique**
+(`PersonnePhysique —[né(e) à]→ Lieu`) défini dans un cinquième onglet,
+persisté dans la table SQLite `field_relations` (clé : chemin du champ
+`*.value`) :
+
+- **Semé au premier lancement** avec 17 relations plausibles pour les
+  champs majeurs du corpus (`identity.nameVariant` → « aussi nommé(e) »,
+  `origin.birthPlace` → « né(e) à », `curriculum.grades` → « a obtenu le
+  grade de », `bibliography.workReferences` → « cité dans l'ouvrage »…) —
+  entièrement modifiable, chaque fiche pouvant en enrichir d'autres.
+- **Éditeur** : selectbox recherche sur les champs réels du corpus (le
+  sélecteur est pré-rempli avec la relation existante, les champs déjà
+  cartographiés en tête), verbe, type attendu de l'entité liée
+  (informatif, colors = Types cible), note ; enregistrement, retrait.
+- **Couverture** mesurée en KPI (part des occurrences portant un champ
+  cartographié) + liste des relations définies + suggestion des champs
+  majeurs non cartographiés.
+- Dans le graphe, trois modes d'étiquettes : **Verbes du mapping**
+  (défaut ; champ non cartographié → chemin), **Verbes + champs**,
+  **Chemins de champs**.
+
+### Modèle nœud / relations (avant le tableau)
+
+Sous l'entité sujet, la fiche est d'abord restituée dans sa forme cible —
+**le graphe passe avant le détail ligne à ligne** — avec deux rendus :
+
+- **Interactif (défaut, plotly)** : entité sujet au centre, nœuds d'entités
+  en couronne groupés par type (couleurs = « 🏷️ Types cible ») ; zoom,
+  déplacement et **survol** de chaque nœud ou étiquette (relations,
+  champs, occurrences). Les étiquettes d'arêtes se masquent au-delà de
+  45 nœuds (tout reste au survol) ;
+- **Graphviz (statique)** : disposition hiérarchique gauche→droite, avec
+  export `.dot` téléchargeable dans les deux cas.
+
+Les arêtes (modèle en étoile sujet → entité) portent le **verbe du
+mapping** « 🔗 Relations » — trois modes : Verbes, Verbes + champs,
+Chemins de champs ; un champ non cartographié retombe sur son chemin. Les
+entités incertaines : arêtes pointillées + `?`. Dans le DOT comme dans le
+plotly, les entités `PersonnePhysique` homonymes du nom fusionnent dans le
+nœud sujet.
+
+## 5. Types cible (onglet « 🏷️ Types cible »)
+
+Le référentiel des types d'entités produits par l'atomisation n'est plus
+codé en dur : il vit dans SQLite (tables `entity_types` et
+`entity_type_props`, semées au premier lancement avec les six types
+historiques `Fait`, `Lieu`, `Moment`, `PersonnePhysique`,
+`PersonneMorale`, `Document`) et se pilote depuis un quatrième onglet.
+
+- **Vue d'ensemble** : pastille colorée de chaque type, description,
+  statut actif/inactif, nombre de propriétés et usage réel dans la base
+  (atomes et entités qui référencent le type, calculé par un seul scan
+  JSON de `atoms.entities`).
+- **Création** : nom (identifiant sans espace, unique), couleur du badge,
+  description.
+- **Édition** : couleur, description, activation/désactivation. Un
+  **renommage** est possible même sur un type massivement utilisé : il est
+  propagé en cascade aux définitions, aux propriétés et à toutes les
+  entités stockées (transaction unique ; case à confirmer obligatoire
+  quand le type référencé des entités existent).
+- **Suppression** : bloquée tant que des entités stockées référencent le
+  type (privilégier la désactivation ou réattribuer les entités via
+  l'onglet Atomisation) ; sinon confirmée, avec suppression en cascade
+  des propriétés.
+- **Propriétés** : chaque type déclare ses attributs attendus (nom, type
+  de donnée — texte, nombre, date, booléen, liste, référence —,
+  caractère obligatoire, description). Ce schéma indicatif alimentera la
+  passe LLM et guide les corrections manuelles.
+
+Les types **actifs** alimentent dynamiquement le filtre « Type d'entité »
+et les sélecteurs « Type » de l'édition manuelle ; la couleur définie ici
+colore les badges d'entités dans tous les onglets. Une entité portant un
+type désactivé ou supprimé reste éditable (le sélecteur l'ajoute à
+titre conservatoire) et conserve sa couleur de badge.

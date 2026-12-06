@@ -45,7 +45,6 @@ import duckdb
 from rapidfuzz import fuzz
 
 import atomstore
-from atomstore import ENTITY_TYPES  # noqa: F401  (repris par l'UI)
 
 FIELDS_DB = Path(__file__).resolve().parent / "data" / "fields.duckdb"
 
@@ -233,6 +232,26 @@ FIELD_ENTITY = {
     "identity.nameVariant[].value": "PersonnePhysique",
     "origin.birthPlace[].value": "Lieu",
 }
+
+# Règle de modèle : un objet `prosopography` (fiche individu) a pour SUJET
+# une PersonnePhysique dont la propriété obligatoire `reference` vaut le
+# champ `reference` RACINE du document MongoDB. Comme ce n'est pas un champ
+# `*.value`, l'extraction ne le collecte pas comme donnée : il est porté par
+# l'entité sujet, et toutes les entités extraites des valeurs de la fiche
+# lui sont rattachées.
+SUBJECT_TYPE = "PersonnePhysique"
+
+
+def subject_entity(reference: str | int, name: str | None = None) -> dict:
+    """Entité PersonnePhysique sujet de la fiche, portant `reference` en
+    propriété (définition : atomstore.REFERENCE_PROP)."""
+    return {
+        "type": SUBJECT_TYPE,
+        "label": (name or "").strip() or f"fiche {reference}",
+        "uncertain": False,
+        "source": "fiche",
+        "props": {"reference": str(reference)},
+    }
 
 INFO_SPLIT_RE = re.compile(r"[;\n]+")
 # mots « en suspens » en bord de résidu (prépositions/conjonctions/copules)
