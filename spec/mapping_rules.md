@@ -2,13 +2,96 @@
 
 Complète et prolonge `spec_rg.md` (règles R1–R3 conservées et harmonisées).
 
+## Introduction — but du projet
+
+**Studium** est une base de données prosopographique consacrée aux personnes qui
+ont fréquenté les écoles et l'Université de Paris du XIIe au XVIe siècle. Chaque
+fiche décrit une personne — identité, origine, parenté et relations, cursus
+universitaire, carrière ecclésiastique, professionnelle et politique, voyages,
+commissions, biens, production textuelle, bibliographie — sous la forme d'un
+document JSON structuré en sections et en « entrées d'information » (EI, §A).
+Le corpus compte aujourd'hui environ 29 000 fiches, saisies et enrichies par
+des historiens.
+
+Le projet consiste à **projeter ce corpus dans un graphe Neo4j conforme au
+modèle factuoïde DAPHNE v2**, afin de rendre exploitable ce qui fait la valeur
+scientifique des fiches : les relations. Le modèle documentaire actuel
+(MongoDB + API REST Node.js + interface PHP) reste adapté à la consultation et
+à l'édition d'une fiche isolée ; il l'est beaucoup moins pour répondre à des
+questions réticulaires — qui a été l'élève de qui, quels réseaux de patronage
+relient les bénéficiers d'une même institution, comment circulent les
+personnes entre universités, cours et diocèses, quels acteurs se rencontrent
+dans un même acte. Le graphe rend ces questions interrogeables directement
+(Cypher) et visualisables.
+
+**MongoDB reste la source de vérité.** Neo4j est une couche dérivée : le graphe
+est (re)construit à partir des fiches JSON, fiche par fiche, de façon
+réexécutable ; aucune donnée n'est éditée dans le graphe et aucune double
+saisie n'est introduite. La projection suit le schéma `schemaDAPHNE_v2.jpg` :
+une personne physique, des noms, des lieux, des zones, des entités morales,
+des rôles, des grades, des œuvres et des sources, reliés par des faits
+(`Factoid`) datés et localisés. Ce choix conserve la granularité historique de
+la fiche (qui, quoi, où, quand, d'après quelle source) tout en produisant un
+modèle interopérable.
+
+Le public visé est celui des **chercheurs et historiens** : le graphe doit
+servir l'analyse de réseaux (parenté, sociabilité, enseignement, patronage,
+service, controverses, circulation des personnes et des œuvres), et non
+remplacer l'interface d'édition ni exposer le corpus à un public non
+spécialiste.
+
+Ce document est le **contrat de mapping** entre le JSON source et le graphe
+cible. Il décrit, champ par champ, les nœuds et relations produits, les règles
+de normalisation et de dédoublonnage, les décisions d'arbitrage (partie P) et
+les taxonomies contrôlées (partie Q). Il fait référence pour toute évolution de
+l'ingestion. L'implémentation actuelle (`api/src/services/graph/`) projette
+volontairement un modèle plus aplati, décrit dans `neo4j/graph_model.md` ; en
+cas d'écart, c'est la présente spécification qui définit la cible.
+
 Sources :
 - **Modèle source** : JSON « prosopography » — `api/types/Prosopography.js`,
   `batchs/src/rawFilesParser/types.js`, et les fiches réelles de référence
   (`neo4j/487.json`, `neo4j/50875.json`, …).
 - **Modèle cible** : `schémaDAPHNE_v2.jpg` (modèle factuoïde).
+- **Corpus complet** : extraction `dataquality` (`fields.duckdb`,
+  28 990 fiches) → rapport `spec/taxonomie_role_extraction.md` pour les
+  taxonomies T3/T4 ; script `spec/extract_roles.py`.
 - **Notes** : `« … »` = valeur littérale ; `X[]` = tableau ; `→` = « génère ».
   Les noms de nœuds et de relations sont ceux du schéma DAPHNE.
+
+## Sommaire
+
+- [Introduction — but du projet](#introduction--but-du-projet)
+- [A. Conventions générales](#a-conventions-générales)
+- [B. Règles génériques de mapping d'une EI](#b-règles-génériques-de-mapping-dune-ei)
+- [C. Section `identity`](#c-section-identity)
+- [D. Section `origin`](#d-section-origin)
+- [E. Section `relationalInsertion`](#e-section-relationalinsertion)
+- [F. Section `curriculum`](#f-section-curriculum)
+- [G. Section `ecclesiasticalCareer`](#g-section-ecclesiasticalcareer)
+- [H. Section `professionalCareer`](#h-section-professionalcareer)
+- [I. Section `politicalCareer`](#i-section-politicalcareer)
+- [J. Sections `travels`, `commissions`](#j-sections-travels-commissions)
+- [K. Section `assets`](#k-section-assets)
+- [L. Sections `distinctiveSign`, `orality`, `otherActivities`](#l-sections-distinctivesign-orality-otheractivities)
+- [M. Section `textualProduction` (œuvres)](#m-section-textualproduction-œuvres)
+  - [Structure source rappelée](#structure-source-rappelée)
+- [N. Section `bibliography`](#n-section-bibliography)
+- [O. Champs de niveau fiche](#o-champs-de-niveau-fiche-provenance-non-mapped-ou-faiblement-mapped)
+- [Points ouverts — informations manquantes](#points-ouverts--informations-manquantes)
+- [P. Décisions consolidées](#p-décisions-consolidées)
+  - [P.1 — Nommage canonique (exécution de D12)](#p1--nommage-canonique-exécution-de-d12)
+- [Q. Taxonomies](#q-taxonomies)
+  - [T1 — `kinship`](#t1--kinship-propriété-de-connectedby-décision-d1)
+  - [T2 — `link_type`](#t2--link_type-propriété-de-linkedto-décision-d2)
+  - [T3 — `Role.role_description`](#t3--rolerole_description-professions-et-fonctions-décisions-d3d12--verrouillée)
+  - [T4 — `Rank.rankname`](#t4--rankrankname-grades-universitaires--verrouillée)
+  - [T5 — `FactoidType`](#t5--factoidtype-décisions-d3-r14)
+  - [T6 — `DocumentType`](#t6--documenttype-décisions-d3-d18)
+  - [T7 — `genre`](#t7--genre-décision-d9)
+  - [T8 — `certainty`](#t8--certainty-r13-d14)
+  - [T9 — sous-types techniques](#t9--sous-types-techniques)
+  - [T10 — réservée](#t10--réservée-décision-d4)
 
 ---
 
@@ -706,7 +789,7 @@ décision prime sur tout texte de règle antérieur en cas de contradiction.
 |----|----------|------------------|
 | D1 | `ConnectedBy.kinship` : vocabulaire **figé** → taxonomie T1 (parentés). | R11, R24 |
 | D2 | `LinkedTo.link_type` : vocabulaire **figé** → taxonomie T2 (types de lien). T1 et T2 sont deux taxonomies distinctes. | R12, R22–R33, R47, R49–R57, R62–R73, R79 |
-| D3 | Vocabulaires contrôlés → taxonomies T3 (`Role`/professions), T4 (`Rank`/grades), T5 (`FactoidType`), T6 (`DocumentType`). Les listes `Object_type`/`PropertyName` deviennent sans objet (D10). | R4, R14, R19, R34–R47, R71 |
+| D3 | Vocabulaires contrôlés → taxonomies T3 (`Role`/professions), T4 (`Rank`/grades), T5 (`FactoidType`), T6 (`DocumentType`) ; T3/T4 verrouillées sur extraction du corpus complet (rapport `taxonomie_role_extraction.md`). Les listes `Object_type`/`PropertyName` deviennent sans objet (D10). | R4, R14, R19, R34–R47, R71 |
 | D4 | `OccuredAt.datingType`, `OccuredAt.precision`, `Time.granularity` : **non renseignés pour l'instant** (propriétés absentes). Taxonomie T10 réservée. | R6, R35 |
 | D5 | `identity.datesOfLife` → **deux `Factoid`** : « Naissance » et « Décès », chacun relié à son `Instant`. | R18, R50 |
 | D6 | `activityPeriod` et `activityMediane` → **simples attributs** du `PhysicalPerson` ; pas de `Time`/`AsOf` pour l'identité. | R17 |
@@ -748,9 +831,10 @@ La référence est la clé réellement présente dans MongoDB (les échantillons
 
 Une **taxonomie** = liste de valeurs figées pour un type de données. Une
 valeur hors liste est refusée à l'import (journalisée, D12/R80), jamais
-créée comme nouveau terme. Les listes T1–T2 et T4–T9 sont **proposées
-verrouillables** ; la liste T3 est une **amorce** à valider par expertise
-(script d'extraction du corpus complet à lancer avant verrouillage).
+créée comme nouveau terme. **T3 et T4 sont verrouillées** sur extraction
+du corpus complet (28 990 fiches) — rapport `spec/taxonomie_role_extraction.md`,
+script relançable `spec/extract_roles.py`. T1, T2, T5–T9 sont des listes
+closes définies par la spec ; T10 est réservée (D4).
 
 ### T1 — `kinship` (propriété de `ConnectedBy`, décision D1)
 
@@ -792,55 +876,116 @@ Termes du corpus à mapper : « son père est… », « fils de… », « son fr
 | `sceau sur` | R57 |
 | `fiche de` | R79 (Document fiche → PhysicalPerson) |
 
-### T3 — `Role` (professions et fonctions, décision D3) — AMORCE À VALIDER
+### T3 — `Role.role_description` (professions et fonctions, décisions D3/D12 — VERROUILLÉE)
 
 Normalisation : singulier, minuscule, **sans complément de lieu ni
-d'institution** (« chanoine d'Avranches » → `Role: chanoine` + `Place:
-Avranches`). Les grades universitaires relèvent de T4, pas de T3.
+d'institution** (« chanoine d'Amiens » → `Role: chanoine` + `Place:
+Amiens` ; « maître d'école à Paris en 1380 » → `Role: maître d'école` +
+lieu + date via R8/R6). Les grades universitaires relèvent de T4.
+Latinismes mappés vers le terme français (dictionnaire `MERGE` du script) :
+`magister`→maître, `nuntius`→nonce, `clericus`→clerc, `frater`→frère,
+`lector`→lecteur, `temptator/exinator`→examinateur, `archdeacon`→archidiacre,
+`cursor`→coursier, `socius`→socius.
+Les sigles d'ordre (`O.P.`, `O.F.M.`, `O.S.B.`, `O.Cist.`, `O.Clun.`,
+`O.E.S.A.`, `O.Carm.`, `O.Praem.`) ne sont **pas** des rôles : ils créent
+la `Moral entity` de l'ordre, le rôle étant `frère X` / `moine X` /
+`chanoine régulier`. Les actes de grâce (`provision`, `expectative`,
+`supplique`, `mandat`, `sentence`…) et les institutions rencontrées en
+tête de valeur (`parlement`, `concile`, `abbaye`, `couvent`…) ne sont pas
+des rôles.
 
-- École/université : `écolâtre`, `régent`, `maître d'école`, `professeur`,
-  `précepteur`, `pupille`?, `boursier`, `recteur`, `procurateur`, `chef de
-  nation`
-- Clergé séculier : `clerc`, `tonsuré`, `acolyte`, `sous-diacre`, `diacre`,
-  `prêtre`, `chanoine`, `doyen`, `archidiacre`, `archiprêtre`, `chantre`,
-  `trésorier`, `écolâtre`, `curé`, `vicaire`, `chapelain`, `aumônier`,
-  `confesseur`, `pénitencier`
-- Clergé régulier : `moine`, `frère`, `convers`, `abbé`, `prieur`,
-  `gardien`, `questeur`, `définiteur`, `provincial`, `maître des novices`,
-  `abbesse`, `prieure`, `beguine`?
-- Curie/papauté : `cardinal`, `légat`, `nonce`, `proto-notaire`,
-  `collecteur`, `familier du pape`, `chapelier`?, `camérier`?
-- Justice/droit : `juriste`, `avocat`, `procureur`, `juge`, `official`,
-  `promoteur`, `notaire`, `scrutateur`?
-- Administration royale/locale : `secrétaire du roi`, `chancelier`,
-  `conseiller`, `maître des requêtes`, `ambassadeur`, `messager`, `bailli`,
-  `sénéchal`, `prévôt`, `consul`, `échevin`, `jurat`, `argentier`,
-  `trésorier de France`, `collecteur d'aides`
-- Médecine/arts mécaniques/économie : `médecin`, `chirurgien`,
-  `apothicaire`, `herboriste`, `marchand`, `libraire`, `parcheminier`,
-  `enlumineur`, `imprimeur`, `drapier`, `changeur`, `bankerier`?, `orfèvre`
-- Autre : `croisé`, `pèlerin`, `guerrier`, `diplomaticien`?
+Liste close (~135 termes ; occurrences = corpus du 2026-12-06, rapport §2) :
 
-→ Avant verrouillage : extraire les valeurs réelles de tous les champs
-`*Functions*`, `*Position*`, `status`, `otherJob`, `business` des ~29 000
-fiches Mongo, fréquence, puis arbitrer la liste définitive (préfixe `?` =
-terme à confirmer).
+- **Université / école** : `lecteur` 4217 · `candidat` 3998 · `maître
+  régent` 2187 · `recteur` 1650 · `procureur` (de nation) 1234 ·
+  `écolâtre` 256 · `professeur` 220 · `témoin` 153 · `auditeur` 124 ·
+  `référendaire` 25 · `régent` 76 · `examinateur` 101 · `coursier` 20 ·
+  `maître d'école` 126 · `précepteur` 69 · `enseignant` 24 · `fellow` 55 ·
+  `socius` 42 · `député` 41 · `conservateur` 24 · `notaire` (Université)
+  478 · `scribe` 88 · `chef de nation` · `boursier` · `pupille`
+- **Clergé séculier — ordres et cura** : `clerc` 3255 · `prêtre` 2677 ·
+  `curé` 1375 · `chapelain` 1487 · `vicaire` 497 · `vicaire général` 44 ·
+  `sous-diacre` 414 · `diacre` 251 · `acolyte` 28 · `tonsuré` ·
+  `confesseur` 145 · `pénitencier` 97 · `aumônier` 86 · `prédicateur` 34 ·
+  `bénéficier` · `laïc` 113
+- **Dignités cathédrales** : `chanoine` 11341 · `chanoine prébendé` 279 ·
+  `chanoine régulier` 227 · `chanoine augustin` 46 · `archidiacre` 1505 ·
+  `archiprêtre` 120 · `doyen` 1117 · `doyen rural` 23 · `chantre` 417 ·
+  `sous-chantre` 72 · `préchantre` 48 · `trésorier` 338 · `chevecier` 20 ·
+  `camérier` 31 · `sacriste` 38 · `bedeau` 80 · `écolâtre` (cf. univ.)
+- **Épiscopat / curie** : `évêque` 1268 · `archevêque` 288 · `cardinal`
+  67 · `cardinal-prêtre` · `cardinal-évêque` · `cardinal-diacre` · `légat`
+  220 · `nonce` 305 · `patriarche` 33 · `pape` (traîne longue) ·
+  `protonotaire` 89 · `abréviateur` 43 · `collecteur` 78 ·
+  `sous-collecteur` 30 · `familier` 430 · `official` 552
+- **Ordres réguliers — rôles** : `frère` 237 · `frère dominicain` 702 ·
+  `frère franciscain` 539 · `frère augustin` 255 · `frère carme` 83 ·
+  `moine` 107 · `moine bénédictin` 547 · `moine clunisien` 39 · `moine
+  cistercien` 37 · `religieux` 28 · `convers` · `abbé` 759 · `abbesse` ·
+  `prieur` 699 · `prieur provincial` 46 · `prieur général` 30 ·
+  `grand-prieur` · `sous-prieur` 34 · `gardien` 61 · `custode` ·
+  `questeur` · `définiteur` 137 · `provincial` 160 · `ministre` 98 ·
+  `maître général` 27 · `visiteur` 64 · `inquisiteur` 68
+- **Justice / droit** : `avocat` 274 · `juriste` · `juge` 46 ·
+  `promoteur` · `lieutenant` 34 · `assesseur` · `arbitre` ·
+  `conseiller-clerc` 151 · `conseiller-lai` 44 · `tabellion` 23 ·
+  `notaire` 478
+- **Administration royale et urbaine** : `roi` 61 · `reine` · `duc` 23 ·
+  `comte` · `conseiller` 571 · `secrétaire` 299 · `chancelier` 424 ·
+  `vice-chancelier` 40 · `chambellan` 26 · `argentier` · `bailli` 26 ·
+  `sénéchal` · `prévôt` 541 · `receveur` 201 · `sergent` 23 · `garde` 24 ·
+  `scelleur` 24 · `consul` · `échevin` · `jurat` · `administrateur` 50 ·
+  `gouverneur` · `proviseur` 34 · `mandataire` · `trésorier` (de France)
+- **Diplomatie / missions** : `ambassadeur` 270 · `envoyé` 250 ·
+  `représentant` 144 · `délégué` 110 · `commissaire` 67 · `membre` (de
+  commission) 356 · `missionnaire` · `protecteur` · `protégé` 109 ·
+  `fondateur` 36
+- **Médecine et arts du livre** : `médecin` 574 · `chirurgien` 66 ·
+  `barbier` 59 · `apothicaire` · `libraire` 173 · `parcheminier` 25 ·
+  `enlumineur` 20 · `imprimeur` · `écrivain`
+- **Métiers divers** : `marchand` 37 · `changeur` · `drapier` · `orfèvre`
+  · `boucher` 26 · `tisserand` · `verrier` · `horloger` · `croisé` ·
+  `pèlerin`
 
-### T4 — `Rank` (grades universitaires, décision D3)
+Règle d'import : toute valeur importée est rapprochée (lemmatisation +
+`MERGE`) ; si aucun terme de la liste ne correspond, la `Role` n'est pas
+créée, l'information reste dans `Factoid.description`, et le terme inconnu
+est journalisé pour revue (R80). Les termes < 20 occurrences non repris ci
+sont listés au rapport §2 (traîne longue) — les reprendre les ajoute à la
+liste par simple PR sur ce fichier.
 
-Observé dans le corpus (11 fiches) + formes canoniques à figer :
+### T4 — `Rank.rankname` (grades universitaires — VERROUILLÉE)
 
-`écolier` · `étudiant ès arts` · `bachelier ès arts` ·
-`bachelier biblique (thebiblicus)` · `bachelier formé (formatus)` ·
-`licencié ès arts` · `maître ès arts` · `bachelier en théologie` ·
-`licencié en théologie` · `maître en théologie` · `régent en théologie` ·
-`docteur en théologie` · `docteur en décret` · `docteur en loi` ·
-`docteur en médecine` · `docteur ès arts`
+Liste close (grade × faculté ; occurrences = corpus, rapport §3) :
 
-Règle de normalisation : `Maître ès arts`/`Maître en arts` → `maître ès
-arts` ; `Docteur en théologie`/`Docteur en sainte théologie` → `docteur en
-théologie`. Les équivalents latins (`artium magister`, etc.) sont mappés
-vers la forme française.
+`étudiant` 7731 · `suppôt` 844 · `gradué` 4161 · `bachelier` 4829 ·
+`bachelier ès arts` 4457 · `bachelier biblique (thebiblicus)` 45 ·
+`bachelier formé (formatus)` 19 · `bachelier sententiaire` 21 ·
+`bachelier curseur` 16 · `bachelier en théologie` · `bachelier en
+décret` 90 · `bachelier ès lois` 68 · `bachelier in utroque iure` 125 ·
+`licencié` 3104 · `licencié ès arts` 2851 · `licencié en théologie` ·
+`licencié décret` 21 · `licencié ès lois` 166 · `licencié in utroque
+iure` 354 · `maître` 4920 · `maître ès arts` 7893 · `maître en
+théologie` · `docteur` 1231 · `docteur ès arts` · `docteur en théologie`
+· `docteur en décret` · `docteur régent` · `docteur en médecine` ·
+`docteur ès lois` 17 · `docteur in utroque iure` 183
+
+**Sigles des matricules** (dictionnaire figé) : `B.A`→`bachelier ès
+arts` · `M.A`→`maître ès arts` · `L.A`→`licencié ès arts` ·
+`B.T`→`bachelier en théologie` · `L.T`→`licencié en théologie` ·
+`B.D`→`bachelier en décret` · `B.CN.L`/`É.CN.L`→`bachelier`/`licencié`
+en droit canon · `MAG`→`maître ès arts` · lat. `magister`→`maître ès
+arts` (avec la faculté si elle est nommée).
+
+Règle de normalisation : « Maître ès arts »/« Maître en arts »/« maîtrise
+ès arts » → `maître ès arts` ; « Docteur en théologie »/« Docteur en
+sainte théologie » → `docteur en théologie` ; « bachelier=biblique »,
+« bachelier-formé » → formes ci-dessus.
+
+Liaison R19 (D7) : quand `identity.status.value` est une valeur de T4
+(`Maître`, `Étudiant`, `Gradué`, `Suppôt`), le `Factoid` « Statut »
+s'oriente vers `Rank` (arc `Participate` vers `Rank`, conformément au
+schéma) et non vers `Role`.
 
 ### T5 — `FactoidType` (décisions D3, R14)
 
