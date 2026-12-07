@@ -230,6 +230,14 @@ relation `hasRoleIn` du `Factoid` vers ce `Moral entity` (rôles de
 fonction : `hasFunctionIn`, cf. sections G et H). Le nom de l'institution est
 nettoyé des ponctuations parasites (« Eberbach, » → « Eberbach »).
 
+**Exception de désambiguïsation** : certaines valeurs de `meta.institutions`
+sont en réalité des lieux (« Lyon » dans « Concile de Lyon ») ou des villes
+saisies à la place d'une institution. Si la valeur est un lieu connu (ville,
+diocèse, région — ressource `geo-classification.json`, alimentée notamment par
+`api/resources/json/birthplace.json` et `dioceses-studium-points.json`), elle
+génère un nœud `Place` ou `Zone` et la relation `TookPlaceAt`/`TookPlaceIn`
+correspondante, **et non** un `Moral entity`. Le cas est journalisé (R80).
+
 #R11
 Les personnes citées — mentions `$Nom, qualité$` dans `value`/`comment` et
 champ `meta.names[]` — génèrent un nœud `Person` {`shortdesc` ← partie après

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Studium — Explorateur de conversion</title>
+  <script>
+    // Garantit une URL de base avec slash final pour que les ressources
+    // relatives fonctionnent aussi derrière /proxy/3010 (sans slash).
+    (function () {
+      var path = window.location.pathname;
+      if (path !== '/' && !path.endsWith('/') && !/\.[^/]+$/.test(path)) {
+        window.location.replace(path + '/' + window.location.search + window.location.hash);
+      }
+    })();
+  </script>
+  <!-- Chemins relatifs : l'application doit fonctionner derrière un préfixe
+       nginx du type /proxy/3010/ sans connaître ce préfixe. -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">S</div>
+      <div>
+        <h1>Studium · explorateur de conversion</h1>
+        <p>Fiche prosopographique → graphe DAPHNE</p>
+      </div>
+    </div>
+
+    <form id="load-form" class="load-form" autocomplete="off">
+      <label for="reference">Référence</label>
+      <input
+        id="reference"
+        name="reference"
+        type="text"
+        inputmode="numeric"
+        placeholder="487"
+        aria-describedby="reference-help"
+        required
+      >
+      <button type="submit" id="load-button" class="button button-primary">Charger la fiche</button>
+      <button type="button" id="convert-button" class="button button-accent" disabled>Convertir en graphe</button>
+      <span id="source-badge" class="source-badge" hidden></span>
+    </form>
+    <div id="reference-help" class="examples">
+      <span>Exemples :</span>
+      <button type="button" class="example" data-reference="487">487</button>
+      <button type="button" class="example" data-reference="385">385</button>
+      <button type="button" class="example" data-reference="1533">1533</button>
+      <button type="button" class="example" data-reference="50875">50875</button>
+    </div>
+  </header>
+
+  <div id="status" class="status" role="status" hidden></div>
+
+  <main class="layout">
+    <section class="panel tree-panel" aria-labelledby="tree-title">
+      <div class="panel-header">
+        <div>
+          <h2 id="tree-title">Arborescence de la fiche</h2>
+          <p class="muted">Sections <code>reference</code>, <code>identity</code>, <code>origin</code> et <code>professionalCareer</code>.</p>
+        </div>
+        <div class="panel-actions">
+          <button type="button" id="expand-all" class="button button-small">Tout déplier</button>
+          <button type="button" id="collapse-all" class="button button-small">Tout replier</button>
+        </div>
+      </div>
+      <div id="tree" class="tree">
+        <div class="empty-state">
+          Saisis une référence puis clique sur <strong>Charger la fiche</strong>.
+        </div>
+      </div>
+    </section>
+
+    <section class="panel graph-panel" aria-labelledby="graph-title">
+      <div class="panel-header">
+        <div>
+          <h2 id="graph-title">Graphe DAPHNE</h2>
+          <p id="graph-summary" class="muted">Aucun graphe converti.</p>
+        </div>
+        <div class="panel-actions">
+          <button type="button" id="fit-button" class="button button-small" disabled>Ajuster</button>
+          <button type="button" id="relayout-button" class="button button-small" disabled>Disposition</button>
+        </div>
+      </div>
+
+      <div class="graph-wrap">
+        <div id="graph" class="graph" aria-label="Graphe de la fiche"></div>
+        <div id="graph-empty" class="empty-state graph-empty">
+          Charge une fiche puis clique sur <strong>Convertir en graphe</strong>.
+        </div>
+      </div>
+
+      <div id="legend" class="legend" hidden></div>
+      <div id="warnings" class="warnings" hidden></div>
+
+      <div id="node-details" class="node-details" hidden>
+        <div class="node-details-header">
+          <h3 id="node-details-title">Détails du nœud</h3>
+          <button type="button" id="node-details-close" class="button button-small">Fermer</button>
+        </div>
+        <pre id="node-details-body"></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>
+      Source : MongoDB si configuré, sinon fixtures locales <code>neo4j/*.json</code>.
+      Le graphe est calculé à la volée : aucune écriture dans Neo4j.
+    </p>
+  </footer>
+
+  <script src="vendor/cytoscape.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

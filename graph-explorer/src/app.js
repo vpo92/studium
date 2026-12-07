@@ -1,0 +1,132 @@
+import express from 'express';
+import { config } from './config.js';
+import { loadFiche, listFixtures } from './ficheRepository.js';
+import { buildGraph, GraphError } from './mapper/graph.js';
+import { pickReferenceSection } from './mapper/reference.js';
+
+function ficheSections(fiche) {
+  return [
+    {
+      key: 'reference',
+      label: 'Référence',
+      description: 'Métadonnées de niveau fiche',
+      value: pickReferenceSection(fiche),
+    },
+    {
+      key: 'identity',
+      label: 'Identité',
+      description: 'Nom, description, genre, dates, statut',
+      value: fiche?.identity ?? null,
+    },
+    {
+      key: 'origin',
+      label: 'Origine',
+      description: 'Naissance, diocèse, mobilité',
+      value: fiche?.origin ?? null,
+    },
+    {
+      key: 'professionalCareer',
+      label: 'Carrière professionnelle',
+      description: 'Fonctions, métiers, missions',
+      value: fiche?.professionalCareer ?? null,
+    },
+  ];
+}
+
+function responsePayload(loaded) {
+  const fiche = loaded.fiche;
+  return {
+    reference: String(fiche.reference ?? ''),
+    title: fiche.title || '',
+    mongoId: fiche._id ? String(fiche._id) : null,
+    source: loaded.source,
+    sourceLabel: loaded.sourceLabel,
+    sections: ficheSections(fiche),
+    warnings: loaded.warnings || [],
+    scope: ['reference', 'identity', 'origin', 'professionalCareer'],
+  };
+}
+
+export function createApp() {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '2mb' }));
+
+  app.get('/api/health', (req, res) => {
+    res.json({
+      status: 'ok',
+      node: process.version,
+      source: config.source,
+      mongoConfigured: Boolean(config.mongoUrl),
+      scope: ['reference', 'identity', 'origin', 'professionalCareer'],
+    });
+  });
+
+  app.get('/api/fixtures', async (req, res, next) => {
+    try {
+      res.json({ fixtures: await listFixtures(), directory: config.fixturesDir });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.get('/api/references/:reference', async (req, res, next) => {
+    try {
+      const loaded = await loadFiche(req.params.reference);
+      res.json(responsePayload(loaded));
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post('/api/convert', async (req, res, next) => {
+    try {
+      const reference = req.body?.reference;
+      const loaded = await loadFiche(reference);
+      const graph = buildGraph(loaded.fiche);
+      res.json({
+        reference: graph.reference,
+        source: loaded.source,
+        sourceLabel: loaded.sourceLabel,
+        warnings: [...(loaded.warnings || []), ...(graph.warnings || [])],
+        graph,
+      });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.get('/vendor/cytoscape.min.js', (req, res, next) => {
+    res.sendFile(config.cytoscapeFile, error => {
+      if (error) {
+        next(error);
+      }
+    });
+  });
+
+  app.use(express.static(config.publicDir, { extensions: ['html'] }));
+
+  app.use((req, res) => {
+    if (req.path.startsWith('/api/')) {
+      res.status(404).json({ message: 'Route API inconnue.' });
+      return;
+    }
+    res.status(404).send('Page introuvable.');
+  });
+
+  // eslint-disable-next-line no-unused-vars
+  app.use((error, req, res, next) => {
+    const status = error?.status
+      || (error instanceof GraphError ? error.status : 500);
+    const message = error?.message || 'Erreur interne du serveur.';
+    if (status >= 500) {
+      console.error(`${req.method} ${req.originalUrl || req.path} -> ${status}:`, error);
+    }
+    res.status(status).json({
+      message,
+      code: error?.code || (error instanceof GraphError ? 'graph_error' : 'server_error'),
+    });
+  });
+
+  return app;
+}

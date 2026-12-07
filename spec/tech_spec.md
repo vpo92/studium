@@ -659,6 +659,12 @@ Tout nom non classé reste `Place` et est signalé si le contexte suggère une r
 - Pour l'appartenance (collège, ordre) : `belongedTo` (R37, R42).
 - Ne pas créer de `MoralEntity` pour les actes, les grades ou les rôles (T3) : un nom
   d'institution en tête de valeur ne suffit pas.
+- **Arbitrage lieu/institution (R10, exception)** : si une valeur de `meta.institutions`
+  correspond à un lieu connu — `Zone` de `geo-classification.json`, ville de la liste
+  `cities`, ou nom déjà présent dans `meta.places` de la même EI — créer `Place`/`Zone` et
+  `TookPlaceAt`/`TookPlaceIn` au lieu d'un `MoralEntity`. Exemple : `Lyon` dans
+  « Concile de Lyon » est une ville, pas une institution. Journaliser
+  `institution_reclassified_as_place`.
 
 #### `Person`
 
@@ -1047,7 +1053,7 @@ Ne pas parser `mapping_rules.md` à l'exécution. Créer des fichiers JSON versi
 | `genders.json` | T7 | §Q |
 | `certainties.json` | T8 | §Q |
 | `incipit-kinds.json`, `edition-types.json`, `languages.json` | T9 | §Q |
-| `geo-classification.json` | zones/pays/diocèses | `dioceses-studium-points.json` + liste manuelle |
+| `geo-classification.json` | `zones` (pays/régions) et `cities` (villes/diocèses) | `birthplace.json` (`City_Geonames`), `dioceses-studium-points.json` (`Chef_lieu`), liste manuelle |
 
 Chaque fichier est chargé une fois au démarrage et exposé par `taxonomies.js` :
 
