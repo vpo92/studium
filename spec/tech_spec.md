@@ -1055,6 +1055,13 @@ Ne pas parser `mapping_rules.md` à l'exécution. Créer des fichiers JSON versi
 | `incipit-kinds.json`, `edition-types.json`, `languages.json` | T9 | §Q |
 | `geo-classification.json` | `zones` (pays/régions) et `cities` (villes/diocèses) | `birthplace.json` (`City_Geonames`), `dioceses-studium-points.json` (`Chef_lieu`), liste manuelle |
 
+> Dans l'explorateur `graph-explorer`, les listes T3/T4 sont regroupées dans
+> `src/mapper/resources/taxonomies.json` (`roles`, `ranks`, `aliases`), à côté de
+> `geo-classification.json`. Ces deux fichiers sont éditables depuis la page
+> `/taxonomies.html` ; les écritures sont atomiques et le serveur recharge son
+> cache immédiatement. Les doublons de clé normalisée, collisions d'alias et
+> chevauchements zone/ville sont refusés.
+
 Chaque fichier est chargé une fois au démarrage et exposé par `taxonomies.js` :
 
 ```js

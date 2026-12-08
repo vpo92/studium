@@ -4,7 +4,9 @@ Petite application web Node.js qui :
 
 1. charge une fiche prosopographique par sa référence ;
 2. affiche ses champs sous forme d'arborescence ;
-3. convertit la fiche en graphe DAPHNE et l'affiche avec Cytoscape.
+3. convertit la fiche en graphe DAPHNE et l'affiche avec Cytoscape ;
+4. permet de visualiser et modifier les taxonomies de conversion (rôles, grades,
+   zones, villes et diocèses).
 
 **Itération 2** : les sections `reference`, `identity`, `origin` et
 `professionalCareer` sont chargées, affichées et converties. Les autres sections
@@ -55,6 +57,9 @@ MONGO_TIMEOUT_MS=2500
 
 # Répertoire des fixtures JSON (défaut : ../neo4j)
 # FIXTURES_DIR=../neo4j
+
+# Répertoire alternatif des taxonomies éditables (défaut : src/mapper/resources)
+# TAXONOMY_DATA_DIR=./src/mapper/resources
 ```
 
 Le serveur lit aussi, sans écraser les variables existantes, `graph-explorer/.env`,
@@ -65,10 +70,18 @@ Le serveur lit aussi, sans écraser les variables existantes, `graph-explorer/.e
 | Route | Rôle |
 |---|---|
 | `GET /` | page de l'explorateur |
+| `GET /taxonomies.html` | page de visualisation et d'édition des taxonomies |
 | `GET /api/health` | état du serveur, version Node, source |
 | `GET /api/fixtures` | liste des fixtures disponibles |
 | `GET /api/references/:reference` | charge la fiche et renvoie `reference`, `identity`, `origin`, `professionalCareer` |
 | `POST /api/convert` | convertit `{ "reference": "487" }` en graphe |
+| `GET /api/taxonomies` | renvoie les rôles (T3), grades (T4), zones et villes |
+| `PUT /api/taxonomies/:key` | enregistre `roles`, `ranks`, `zones` ou `cities` |
+| `POST /api/taxonomies/reload` | relit les fichiers JSON de taxonomies |
+
+La page Taxonomies est accessible depuis le bouton **Gérer les taxonomies** de
+la page principale, ou directement à l'adresse
+`https://dev.vincentpoupet.fr/proxy/3010/taxonomies.html`.
 
 Réponse de conversion :
 
@@ -136,6 +149,38 @@ Les nœuds partagés (`DocumentType`, `FactoidType`, `Rank`, `Role`, `Instant`,
 `Place`, `Zone`, `MoralEntity`, `Person`, `Document` source) sont fusionnés dans
 le payload par leur identifiant stable.
 
+## Page Taxonomies
+
+`/taxonomies.html` permet de visualiser et modifier les listes qui pilotent la
+conversion :
+
+- **Rôles (T3)** et **Grades (T4)** : ajout, renommage, suppression de termes et
+  gestion des alias. Un alias renvoie vers son terme canonique lors de
+  l'extraction d'un rôle ou d'un grade ;
+- **Zones géographiques** : pays et régions reconnus comme `Zone` ;
+- **Villes et diocèses** : noms reconnus comme `Place`, utilisés notamment pour
+  reclasser les valeurs de `meta.institutions` qui sont en réalité des lieux.
+
+Fonctionnement :
+
+- recherche instantanée sur les termes et les alias ;
+- ajout/suppression de lignes, édition en place ;
+- bouton **Annuler** pour revenir au dernier état enregistré ;
+- enregistrement par onglet (`Ctrl`/`Cmd` + `S`), avec validation des doublons,
+  des collisions d'alias et des chevauchements zone/ville ;
+- avertissement avant de quitter la page si des modifications ne sont pas
+  enregistrées ;
+- **Recharger** relit les fichiers après une édition manuelle sur le disque.
+
+Les données sont stockées dans :
+
+- `src/mapper/resources/taxonomies.json` pour les rôles, grades et alias ;
+- `src/mapper/resources/geo-classification.json` pour les zones, villes et
+  diocèses.
+
+Les écritures sont atomiques (fichier temporaire puis renommage) et prennent
+effet immédiatement dans le serveur, sans redémarrage.
+
 ## Structure
 
 ```text
@@ -150,7 +195,11 @@ graph-explorer/
 │       ├── graph-builder.js  # nœuds, relations, avertissements
 │       ├── ids.js            # identifiants stables
 │       ├── normalize.js      # nettoyage, dates, clés
-│       ├── taxonomies.js     # T3/T4 (sous-ensemble identity + carrières)
+│       ├── taxonomies.js     # résolution T3/T4 depuis les listes éditables
+│       ├── taxonomyStore.js  # lecture/écriture et validation des taxonomies
+│       ├── resources/
+│       │   ├── taxonomies.json        # rôles, grades, alias
+│       │   └── geo-classification.json # zones, villes, diocèses
 │       ├── factoid.js        # fabrique Factoid / Participate
 │       ├── geo.js            # Place, Zone, MoralEntity
 │       ├── persons.js        # Person citée
@@ -159,7 +208,7 @@ graph-explorer/
 │       ├── identity.js       # section identity
 │       ├── origin.js         # section origin
 │       └── professional.js   # section professionalCareer
-├── public/                   # page, CSS, JS, Cytoscape
+├── public/                   # pages, CSS, JS, Cytoscape
 └── test/                     # tests node:test
 ```
 
@@ -172,15 +221,17 @@ npm test
 
 Les tests couvrent les fixtures 487, 385, 1533 et 50875, les sections
 `origin` et `professionalCareer`, le cas d'un statut inconnu, le déterminisme de
-la conversion, l'intégrité des arcs et les routes API en mode fixtures.
+la conversion, l'intégrité des arcs et les routes API en mode fixtures. La page
+et l'API des taxonomies sont testées dans un répertoire temporaire
+(`TAXONOMY_DATA_DIR`), afin de ne pas modifier les fichiers réels.
 
 ## Limites de cette itération
 
 - Seules `reference`, `identity`, `origin` et `professionalCareer` sont
   affichées et converties.
-- Les taxonomies T3/T4 embarquées sont un sous-ensemble utile à ces sections.
-  Elles seront remplacées par les fichiers JSON complets lors de l'extension aux
-  autres sections.
+- Les taxonomies éditables couvrent pour l'instant T3 (rôles), T4 (grades) et la
+  classification géographique. Les autres fichiers de la spécification
+  (T1, T2, T5–T9) restent à externaliser.
 - La classification `Place`/`Zone` repose sur
   `src/mapper/resources/geo-classification.json`, généré depuis `birthplace.json`,
   `dioceses-studium-points.json` et des compléments manuels. Les cas ambigus sont
@@ -188,3 +239,5 @@ la conversion, l'intégrité des arcs et les routes API en mode fixtures.
 - Aucune écriture Neo4j : le graphe est calculé à la volée.
 - La source `auto` privilégie MongoDB puis les fixtures ; elle ne signale pas
   d'erreur si MongoDB n'est pas configuré.
+- La page Taxonomies n'a pas d'authentification propre : la placer derrière
+  l'authentification du reverse proxy et restreindre l'accès en écriture.

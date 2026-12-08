@@ -1,9 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { copyFile, mkdtemp, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 test('API : charger et convertir une fiche en mode fixtures', async t => {
   process.env.FICHE_SOURCE = 'fixtures';
+
+  // Les écritures de taxonomies sont isolées dans un répertoire temporaire.
+  const resources = fileURLToPath(new URL('../src/mapper/resources/', import.meta.url));
+  const taxonomyDir = await mkdtemp(path.join(os.tmpdir(), 'studium-taxonomies-'));
+  await copyFile(
+    path.join(resources, 'taxonomies.json'),
+    path.join(taxonomyDir, 'taxonomies.json')
+  );
+  await copyFile(
+    path.join(resources, 'geo-classification.json'),
+    path.join(taxonomyDir, 'geo-classification.json')
+  );
+  process.env.TAXONOMY_DATA_DIR = taxonomyDir;
 
   const { createApp } = await import('../src/app.js');
   const { closeMongo } = await import('../src/ficheRepository.js');
@@ -15,6 +32,7 @@ test('API : charger et convertir une fiche en mode fixtures', async t => {
   t.after(async () => {
     await new Promise(resolve => server.close(resolve));
     await closeMongo();
+    await rm(taxonomyDir, { recursive: true, force: true });
   });
 
   const pageResponse = await fetch(`${base}/`);
@@ -69,4 +87,78 @@ test('API : charger et convertir une fiche en mode fixtures', async t => {
 
   const missingResponse = await fetch(`${base}/api/references/000000`);
   assert.equal(missingResponse.status, 404);
+
+  const taxonomyPageResponse = await fetch(`${base}/taxonomies.html`);
+  assert.equal(taxonomyPageResponse.status, 200);
+  const taxonomyPage = await taxonomyPageResponse.text();
+  assert.match(taxonomyPage, /href="styles\.css"/);
+  assert.match(taxonomyPage, /href="taxonomies\.css"/);
+  assert.match(taxonomyPage, /src="taxonomies\.js"/);
+  assert.match(taxonomyPage, /href="\.\/"/);
+  assert.doesNotMatch(taxonomyPage, /(?:href|src)="\//);
+
+  const taxonomyJsResponse = await fetch(`${base}/taxonomies.js`);
+  assert.equal(taxonomyJsResponse.status, 200);
+  assert.match(await taxonomyJsResponse.text(), /api\/taxonomies/);
+
+  const taxonomiesResponse = await fetch(`${base}/api/taxonomies`);
+  assert.equal(taxonomiesResponse.status, 200);
+  const taxonomies = await taxonomiesResponse.json();
+  assert.deepEqual(
+    taxonomies.taxonomies.map(item => item.key),
+    ['roles', 'ranks', 'zones', 'cities']
+  );
+  assert.ok(taxonomies.taxonomies.find(item => item.key === 'roles').terms.includes('lecteur'));
+  assert.ok(taxonomies.taxonomies.find(item => item.key === 'zones').terms.includes('normandie'));
+  assert.ok(taxonomies.taxonomies.find(item => item.key === 'cities').terms.includes('lyon'));
+
+  const invalidTaxonomyResponse = await fetch(`${base}/api/taxonomies/roles`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ terms: ['lecteur', 'lecteur'], aliases: {} }),
+  });
+  assert.equal(invalidTaxonomyResponse.status, 400);
+  assert.match((await invalidTaxonomyResponse.json()).message, /doublon/i);
+
+  const roles = taxonomies.taxonomies.find(item => item.key === 'roles');
+  const saveTaxonomyResponse = await fetch(`${base}/api/taxonomies/roles`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      terms: [...roles.terms, 'testeur temporaire'],
+      aliases: roles.aliases,
+    }),
+  });
+  assert.equal(saveTaxonomyResponse.status, 200);
+  const savedTaxonomies = await saveTaxonomyResponse.json();
+  assert.ok(savedTaxonomies.taxonomies
+    .find(item => item.key === 'roles')
+    .terms.includes('testeur temporaire'));
+
+  const { resolveRoleFromText } = await import('../src/mapper/taxonomies.js');
+  assert.equal(resolveRoleFromText('Testeur temporaire')?.term, 'testeur temporaire');
+
+  const cities = taxonomies.taxonomies.find(item => item.key === 'cities');
+  const saveCitiesResponse = await fetch(`${base}/api/taxonomies/cities`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ terms: [...cities.terms, 'testville'] }),
+  });
+  assert.equal(saveCitiesResponse.status, 200);
+
+  const { isKnownPlaceName } = await import('../src/mapper/geo.js');
+  assert.equal(isKnownPlaceName('Testville'), true);
+
+  const zones = taxonomies.taxonomies.find(item => item.key === 'zones');
+  const overlapResponse = await fetch(`${base}/api/taxonomies/zones`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ terms: [...zones.terms, 'lyon'] }),
+  });
+  assert.equal(overlapResponse.status, 400);
+  assert.match((await overlapResponse.json()).message, /zone et comme ville/i);
+
+  const reloadResponse = await fetch(`${base}/api/taxonomies/reload`, { method: 'POST' });
+  assert.equal(reloadResponse.status, 200);
+  assert.ok((await reloadResponse.json()).revision >= 2);
 });

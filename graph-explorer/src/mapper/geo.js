@@ -1,28 +1,40 @@
-import fs from 'node:fs';
 import { asArray, cleanText, normKey } from './normalize.js';
+import { getGeoData, getTaxonomyRevision } from './taxonomyStore.js';
 
-const GEO_FILE = new URL('./resources/geo-classification.json', import.meta.url);
-const GEO = JSON.parse(fs.readFileSync(GEO_FILE, 'utf8'));
-const ZONE_NAMES = new Set(GEO.zones || []);
-const CITY_NAMES = new Set(GEO.cities || []);
+let cachedRevision = -1;
+let cached = null;
+
+/** Ensembles normalisés, reconstruits après modification des taxonomies. */
+function indexes() {
+  const revision = getTaxonomyRevision();
+  if (!cached || cachedRevision !== revision) {
+    const geo = getGeoData();
+    cached = {
+      zones: new Set((geo.zones || []).map(name => normKey(name))),
+      cities: new Set((geo.cities || []).map(name => normKey(name))),
+    };
+    cachedRevision = revision;
+  }
+  return cached;
+}
 
 export function isZoneName(name) {
   const key = normKey(name);
   if (!key) {
     return false;
   }
-  return ZONE_NAMES.has(key) || key.startsWith('royaume ');
+  return indexes().zones.has(key) || key.startsWith('royaume ');
 }
 
 export function isKnownPlaceName(name) {
   const key = normKey(name);
-  return Boolean(key) && CITY_NAMES.has(key);
+  return Boolean(key) && indexes().cities.has(key);
 }
 
 export function geoClassification() {
   return {
-    zones: new Set(ZONE_NAMES),
-    cities: new Set(CITY_NAMES),
+    zones: new Set(indexes().zones),
+    cities: new Set(indexes().cities),
   };
 }
 

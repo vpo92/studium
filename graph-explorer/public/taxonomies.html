@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Studium — Taxonomies</title>
+  <!-- Chemins relatifs : fonctionne aussi derrière un préfixe nginx. -->
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="taxonomies.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">S</div>
+      <div>
+        <h1>Studium · taxonomies</h1>
+        <p>Rôles (T3), grades (T4) et classification géographique</p>
+      </div>
+    </div>
+    <nav class="page-nav" aria-label="Navigation">
+      <a href="./">← Retour à l'explorateur</a>
+    </nav>
+  </header>
+
+  <div id="status" class="status" role="status" hidden></div>
+
+  <main class="taxonomy-layout">
+    <aside class="panel taxonomy-nav" aria-label="Liste des taxonomies">
+      <div class="panel-header">
+        <div>
+          <h2>Taxonomies</h2>
+          <p class="muted">Les modifications sont écrites dans les fichiers JSON de l'application.</p>
+        </div>
+      </div>
+      <div id="taxonomy-tabs" class="taxonomy-tabs" role="tablist"></div>
+      <div id="taxonomy-meta" class="taxonomy-meta"></div>
+    </aside>
+
+    <section class="panel taxonomy-editor" aria-labelledby="editor-title">
+      <div class="panel-header">
+        <div>
+          <h2 id="editor-title">Chargement…</h2>
+          <p id="editor-description" class="muted"></p>
+        </div>
+        <div class="panel-actions">
+          <button type="button" id="reload-button" class="button button-small">Recharger</button>
+          <button type="button" id="discard-button" class="button button-small" disabled>Annuler</button>
+          <button type="button" id="save-button" class="button button-accent" disabled>Enregistrer</button>
+        </div>
+      </div>
+
+      <div id="dirty-banner" class="dirty-banner" hidden>
+        Modifications non enregistrées.
+      </div>
+
+      <div class="taxonomy-toolbar">
+        <label class="search-field" for="taxonomy-search">
+          <span>Rechercher</span>
+          <input id="taxonomy-search" type="search" placeholder="terme ou alias…" autocomplete="off">
+        </label>
+        <span id="taxonomy-count" class="muted"></span>
+      </div>
+
+      <div id="entries" class="taxonomy-entries" role="tabpanel" aria-live="polite">
+        <div class="empty-state">Chargement des taxonomies…</div>
+      </div>
+
+      <form id="add-form" class="add-form" autocomplete="off">
+        <label for="add-term" id="add-term-label">Ajouter une entrée</label>
+        <div class="add-form-row">
+          <input id="add-term" type="text" placeholder="Nouveau terme" required>
+          <button type="submit" id="add-button" class="button button-primary">Ajouter</button>
+        </div>
+      </form>
+
+      <div class="taxonomy-help">
+        <p>
+          La clé de comparaison ignore les accents, la casse et la ponctuation. Deux entrées
+          identiques après normalisation sont refusées. Pour les rôles et grades, un alias
+          renvoie vers son terme canonique lors de la conversion.
+        </p>
+        <p class="muted">
+          Les fichiers sont relus au démarrage et après chaque enregistrement. Utilise
+          « Recharger » après une modification manuelle sur le disque.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>
+      Édition directe de <code>src/mapper/resources/taxonomies.json</code> et
+      <code>geo-classification.json</code>. Aucune authentification : réserver l'accès
+      au réseau interne ou au reverse proxy.
+    </p>
+  </footer>
+
+  <script type="module" src="taxonomies.js"></script>
+</body>
+</html>

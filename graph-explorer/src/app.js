@@ -3,6 +3,11 @@ import { config } from './config.js';
 import { loadFiche, listFixtures } from './ficheRepository.js';
 import { buildGraph, GraphError } from './mapper/graph.js';
 import { pickReferenceSection } from './mapper/reference.js';
+import {
+  listTaxonomies,
+  refreshTaxonomies,
+  saveTaxonomy,
+} from './mapper/taxonomyStore.js';
 
 function ficheSections(fiche) {
   return [
@@ -91,6 +96,36 @@ export function createApp() {
         warnings: [...(loaded.warnings || []), ...(graph.warnings || [])],
         graph,
       });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.get('/api/taxonomies', (req, res, next) => {
+    try {
+      res.json(listTaxonomies());
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.put('/api/taxonomies/:key', (req, res, next) => {
+    try {
+      const saved = saveTaxonomy(req.params.key, req.body);
+      res.json({
+        updated: req.params.key,
+        saved,
+        ...listTaxonomies(),
+      });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post('/api/taxonomies/reload', (req, res, next) => {
+    try {
+      refreshTaxonomies();
+      res.json(listTaxonomies());
     } catch (error) {
       next(error);
     }

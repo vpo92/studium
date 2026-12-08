@@ -1,106 +1,41 @@
 import { cleanText, normKey } from './normalize.js';
+import { getTaxonomyData, getTaxonomyRevision } from './taxonomyStore.js';
 
 /**
- * Sous-ensemble des taxonomies T3/T4 utile à la section `identity`.
- * Les listes complètes sont dans spec/mapping_rules.md ; elles seront
- * chargées depuis des fichiers JSON lors de l'extension aux autres sections.
+ * Vues dérivées des taxonomies éditables (T3/T4). Les données de référence
+ * sont dans `resources/taxonomies.json` et peuvent être modifiées depuis la
+ * page Taxonomies ; le cache est reconstruit quand la révision change.
  */
-const RANK_TERMS = [
-  'étudiant',
-  'suppôt',
-  'gradué',
-  'bachelier',
-  'bachelier ès arts',
-  'bachelier biblique',
-  'bachelier formé',
-  'bachelier sententiaire',
-  'bachelier curseur',
-  'bachelier en théologie',
-  'bachelier en décret',
-  'bachelier ès lois',
-  'bachelier in utroque iure',
-  'licencié',
-  'licencié ès arts',
-  'licencié en théologie',
-  'licencié décret',
-  'licencié ès lois',
-  'licencié in utroque iure',
-  'maître',
-  'maître ès arts',
-  'maître en théologie',
-  'docteur',
-  'docteur ès arts',
-  'docteur en théologie',
-  'docteur en décret',
-  'docteur régent',
-  'docteur en médecine',
-  'docteur ès lois',
-  'docteur in utroque iure',
-];
-
-const ROLE_TERMS = [
-  'lecteur', 'candidat', 'maître régent', 'recteur', 'procureur', 'écolâtre',
-  'professeur', 'témoin', 'auditeur', 'référendaire', 'régent', 'examinateur',
-  'coursier', "maître d'école", 'précepteur', 'enseignant', 'fellow', 'socius',
-  'député', 'conservateur', 'notaire', 'scribe', 'chef de nation', 'boursier',
-  'pupille', 'clerc', 'prêtre', 'curé', 'chapelain', 'vicaire',
-  'vicaire général', 'sous-diacre', 'diacre', 'acolyte', 'tonsuré', 'confesseur',
-  'pénitencier', 'aumônier', 'prédicateur', 'bénéficier', 'laïc', 'chanoine',
-  'chanoine prébendé', 'chanoine régulier', 'chanoine augustin', 'archidiacre',
-  'archiprêtre', 'doyen', 'doyen rural', 'chantre', 'sous-chantre', 'préchantre',
-  'trésorier', 'chevecier', 'camérier', 'sacriste', 'bedeau', 'évêque',
-  'archevêque', 'cardinal', 'cardinal-prêtre', 'cardinal-évêque',
-  'cardinal-diacre', 'légat', 'nonce', 'patriarche', 'pape', 'protonotaire',
-  'abréviateur', 'collecteur', 'sous-collecteur', 'familier', 'official',
-  'frère', 'frère dominicain', 'frère franciscain', 'frère augustin',
-  'frère carme', 'moine', 'moine bénédictin', 'moine clunisien',
-  'moine cistercien', 'religieux', 'convers', 'abbé', 'abbesse', 'prieur',
-  'prieur provincial', 'prieur général', 'grand-prieur', 'sous-prieur',
-  'gardien', 'custode', 'questeur', 'définiteur', 'provincial', 'ministre',
-  'maître général', 'visiteur', 'inquisiteur', 'avocat', 'juriste', 'juge',
-  'promoteur', 'lieutenant', 'assesseur', 'arbitre', 'conseiller-clerc',
-  'conseiller-lai', 'tabellion', 'roi', 'reine', 'duc', 'comte', 'conseiller',
-  'secrétaire', 'chancelier', 'vice-chancelier', 'chambellan', 'argentier',
-  'bailli', 'sénéchal', 'prévôt', 'receveur', 'sergent', 'garde', 'scelleur',
-  'consul', 'échevin', 'jurat', 'administrateur', 'gouverneur', 'proviseur',
-  'mandataire', 'ambassadeur', 'envoyé', 'représentant', 'délégué',
-  'commissaire', 'membre', 'missionnaire', 'protecteur', 'protégé',
-  'fondateur', 'médecin', 'chirurgien', 'barbier', 'apothicaire', 'libraire',
-  'parcheminier', 'enlumineur', 'imprimeur', 'écrivain', 'marchand',
-  'changeur', 'drapier', 'orfèvre', 'boucher', 'tisserand', 'verrier',
-  'horloger', 'croisé', 'pèlerin',
-];
-
-const RANK_ALIASES = {
-  'maitre arts': 'maître ès arts',
-  'maitre en arts': 'maître ès arts',
-  'maitrise es arts': 'maître ès arts',
-  'maitrise arts': 'maître ès arts',
-  'baccalaureat es arts': 'bachelier ès arts',
-  'licence es arts': 'licencié ès arts',
-  'bachelier=biblique': 'bachelier biblique',
-  'bachelier biblique en theologie': 'bachelier biblique',
-  'bachelier=forme': 'bachelier formé',
-  'bachelier forme en theologie': 'bachelier formé',
-  'docteur en sainte theologie': 'docteur en théologie',
-  'docteur es arts': 'docteur ès arts',
-  'docteur es lois': 'docteur ès lois',
-  'docteur en medecine': 'docteur en médecine',
-};
-
-function makeMap(terms, aliases = {}) {
+function buildMap({ terms, aliases }) {
   const map = new Map();
   terms.forEach(term => {
     map.set(normKey(term), term);
   });
-  Object.entries(aliases).forEach(([alias, term]) => {
+  Object.entries(aliases || {}).forEach(([alias, term]) => {
     map.set(normKey(alias), term);
   });
   return map;
 }
 
-const RANKS = makeMap(RANK_TERMS, RANK_ALIASES);
-const ROLES = makeMap(ROLE_TERMS);
+let cachedRevision = -1;
+let cached = null;
+
+function maps() {
+  const revision = getTaxonomyRevision();
+  if (!cached || cachedRevision !== revision) {
+    const data = getTaxonomyData();
+    const ranks = buildMap(data.ranks);
+    const roles = buildMap(data.roles);
+    cached = {
+      ranks,
+      roles,
+      roleEntriesByLength: Array.from(roles.entries())
+        .sort(([a], [b]) => b.length - a.length),
+    };
+    cachedRevision = revision;
+  }
+  return cached;
+}
 
 function candidates(value) {
   const cleaned = cleanText(value, { stripLeadingQuestion: true });
@@ -116,10 +51,11 @@ function candidates(value) {
  * Retourne null si la valeur n'appartient à aucune taxonomie.
  */
 export function resolveStatus(value) {
+  const { ranks, roles } = maps();
   for (const candidate of candidates(value)) {
     const key = normKey(candidate);
-    if (RANKS.has(key)) {
-      const term = RANKS.get(key);
+    if (ranks.has(key)) {
+      const term = ranks.get(key);
       return {
         kind: 'rank',
         term,
@@ -127,8 +63,8 @@ export function resolveStatus(value) {
         label: term,
       };
     }
-    if (ROLES.has(key)) {
-      const term = ROLES.get(key);
+    if (roles.has(key)) {
+      const term = roles.get(key);
       return {
         kind: 'role',
         term,
@@ -139,9 +75,6 @@ export function resolveStatus(value) {
   }
   return null;
 }
-
-const ROLE_ENTRIES_BY_LENGTH = Array.from(ROLES.entries())
-  .sort(([a], [b]) => b.length - a.length);
 
 /**
  * Tente d'extraire un rôle T3 en tête (ou dans) une valeur libre.
@@ -168,7 +101,7 @@ export function resolveRoleFromText(value) {
     .map(segment => normKey(segment))
     .filter(Boolean);
 
-  for (const [key, term] of ROLE_ENTRIES_BY_LENGTH) {
+  for (const [key, term] of maps().roleEntriesByLength) {
     if (key.length < 3) {
       continue;
     }
@@ -176,7 +109,7 @@ export function resolveRoleFromText(value) {
       return {
         kind: 'role',
         term,
-        id: `role:${key}`,
+        id: `role:${normKey(term)}`,
         label: term,
       };
     }
@@ -185,5 +118,7 @@ export function resolveRoleFromText(value) {
   return null;
 }
 
-export const ranks = RANKS;
-export const roles = ROLES;
+/** Maps courantes, utiles pour l'inspection ou les tests. */
+export function taxonomyMaps() {
+  return maps();
+}
