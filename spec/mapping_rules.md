@@ -91,7 +91,7 @@ Sources :
   - [T7 — `genre`](#t7--genre-décision-d9)
   - [T8 — `certainty`](#t8--certainty-r13-d14)
   - [T9 — sous-types techniques](#t9--sous-types-techniques)
-  - [T10 — réservée](#t10--réservée-décision-d4)
+  - [T10 — temporalité](#t10--temporalité-décision-d4)
 
 ---
 
@@ -199,10 +199,14 @@ Le champ `meta.dates[]` d'une EI génère :
 - un nœud `Time` — `Instant` si `type=SIMPLE` (`instant_id`), `TimeInterval`
   si `type=INTERVAL` (`interval_id`, `begin` ← `startDate.date`, `finish` ←
   `endDate.date`) ;
-- une relation `OccuredAt` {certainty} du `Factoid` vers ce `Time`.
-`datingType`, `precision` et `granularity` ne sont **pas renseignés pour
-l'instant** (D4) : la propriété est simplement absente. La taxonomie T10
-est réservée pour un futur enrichissement de la saisie.
+- une relation `OccuredAt` {certainty, `datingType`, `precision`} du `Factoid`
+  vers ce `Time`.
+`datingType` (D4) est dérivé du `type` source (`SIMPLE` → `exact`, `NEAR` →
+`approximatif`, `BEFORE` → `ante`, `AFTER` → `post`) et, à défaut, des mots de la
+valeur (`vers`, `avant`, `après`). Il est porté par `OccuredAt`, jamais par le
+nœud `Time`, afin que l'`Instant` reste partagé par année. Pour un `TimeInterval`,
+les qualificatifs des bornes sont `beginDatingType` / `finishDatingType` sur
+`OccuredAt`. `precision` et `granularity` valent `year` ; T10 est éditable.
 
 #R7
 Si une EI porte plusieurs `meta.dates[]`, créer autant de nœuds `Time` et de
@@ -768,7 +772,7 @@ plus aux questions `Qx`.
 | Q1 | Taxonomie des relations  | R24, R11 |
 | Q2 | Taxonomie des relations | R22–R33, R62–R73 |
 | Q3 | Taxonomie des professions | R4, R14, R34–R47, R71 |
-| Q4 | Question à poser | R6 |
+| Q4 | **`datingType` / `precision` / `granularity`** : qualificatifs portés par `OccuredAt` (`exact`, `approximatif`, `ante`, `post`), `granularity` sur `Time`, `precision: year` ; T10 éditable | R6 |
 | Q5 | **`datesOfLife`** : deux Factoid naissance et décès | R18, R50 |
 | Q6 | **`activityPeriod` vs `Time`/`AsOf`** : `PhysicalPerson.activityPeriod` et  `activityMediane` sont transformés en attribut du noeud Principal de la fiche "PhysicalPerson" | R17 |
 | Q7 | **`identity.status`** : le champs doit devenir un Factoid Role + relation Participate | R19 |
@@ -798,7 +802,7 @@ décision prime sur tout texte de règle antérieur en cas de contradiction.
 | D1 | `ConnectedBy.kinship` : vocabulaire **figé** → taxonomie T1 (parentés). | R11, R24 |
 | D2 | `LinkedTo.link_type` : vocabulaire **figé** → taxonomie T2 (types de lien). T1 et T2 sont deux taxonomies distinctes. | R12, R22–R33, R47, R49–R57, R62–R73, R79 |
 | D3 | Vocabulaires contrôlés → taxonomies T3 (`Role`/professions), T4 (`Rank`/grades), T5 (`FactoidType`), T6 (`DocumentType`) ; T3/T4 verrouillées sur extraction du corpus complet (rapport `taxonomie_role_extraction.md`). Les listes `Object_type`/`PropertyName` deviennent sans objet (D10). | R4, R14, R19, R34–R47, R71 |
-| D4 | `OccuredAt.datingType`, `OccuredAt.precision`, `Time.granularity` : **non renseignés pour l'instant** (propriétés absentes). Taxonomie T10 réservée. | R6, R35 |
+| D4 | `OccuredAt.datingType` et `OccuredAt.precision`, `Time.granularity` : **renseignés** depuis `meta.dates.type` et les mots de la valeur. Types `exact`, `approximatif`, `ante`, `post` ; granularité et précision `year`. T10 éditable et validée. | R6, R35 |
 | D5 | `identity.datesOfLife` → **deux `Factoid`** : « Naissance » et « Décès », chacun relié à son `Instant`. | R18, R50 |
 | D6 | `activityPeriod` et `activityMediane` → **simples attributs** du `PhysicalPerson` ; pas de `Time`/`AsOf` pour l'identité. | R17 |
 | D7 | `identity.status` → `Factoid` + `Role` + `Participate` (choix R19 confirmé). | R19 |
@@ -842,7 +846,7 @@ valeur hors liste est refusée à l'import (journalisée, D12/R80), jamais
 créée comme nouveau terme. **T3 et T4 sont verrouillées** sur extraction
 du corpus complet (28 990 fiches) — rapport `spec/taxonomie_role_extraction.md`,
 script relançable `spec/extract_roles.py`. T1, T2, T5–T9 sont des listes
-closes définies par la spec ; T10 est réservée (D4).
+closes définies par la spec ; T10 (temporalité) est éditable et validée (D4).
 
 ### T1 — `kinship` (propriété de `ConnectedBy`, décision D1)
 
@@ -1038,8 +1042,17 @@ composition/datation, contexte, attribut). Aucun libellé hors liste.
 - `Language` (opus/versions/translation) : liste des 20 clés
   `latine…catalane` (section M) mappée vers des noms de langue figés.
 
-### T10 — réservée (décision D4)
+### T10 — temporalité (décision D4)
 
-`datingType` (`exact|approximatif|ante|post`…), `precision`, `granularity`
-(`second|day|month|year|decade|century`…) : listes **non verrouillées**,
-propriétés absentes jusqu'à l'enrichissement de la saisie.
+`datingType` : `exact`, `approximatif`, `ante`, `post`.
+`precision` et `granularity` : `year` (les valeurs `second|day|month|decade|century`
+restent réservées à un enrichissement de la saisie).
+
+Correspondances par défaut, éditables et complétables par alias :
+`SIMPLE` → `exact`, `NEAR` → `approximatif`, `BEFORE` → `ante`,
+`AFTER` → `post`, `vers`/`environ` → `approximatif`, `avant` → `ante`,
+`après` → `post`.
+
+Les quatre types source doivent toujours rester résolubles, directement ou par
+alias ; `year` doit rester présent dans les précisions et granularités. Une
+résolution impossible produit `taxonomy_reject` et l'absence de la propriété.

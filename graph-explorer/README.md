@@ -6,7 +6,7 @@ Petite application web Node.js qui :
 2. affiche ses champs sous forme d'arborescence ;
 3. convertit la fiche en graphe DAPHNE et l'affiche avec Cytoscape ;
 4. permet de visualiser et modifier les taxonomies de conversion (rôles, grades,
-   zones, villes et diocèses).
+   temporalité, zones, villes et diocèses).
 
 **Itération 2** : les sections `reference`, `identity`, `origin` et
 `professionalCareer` sont chargées, affichées et converties. Les autres sections
@@ -75,8 +75,8 @@ Le serveur lit aussi, sans écraser les variables existantes, `graph-explorer/.e
 | `GET /api/fixtures` | liste des fixtures disponibles |
 | `GET /api/references/:reference` | charge la fiche et renvoie `reference`, `identity`, `origin`, `professionalCareer` |
 | `POST /api/convert` | convertit `{ "reference": "487" }` en graphe |
-| `GET /api/taxonomies` | renvoie les rôles (T3), grades (T4), zones et villes |
-| `PUT /api/taxonomies/:key` | enregistre `roles`, `ranks`, `zones` ou `cities` |
+| `GET /api/taxonomies` | renvoie les rôles (T3), grades (T4), temporalité (T10), zones et villes |
+| `PUT /api/taxonomies/:key` | enregistre `roles`, `ranks`, `datingTypes`, `precisions`, `granularities`, `zones` ou `cities` |
 | `POST /api/taxonomies/reload` | relit les fichiers JSON de taxonomies |
 
 La page Taxonomies est accessible depuis le bouton **Gérer les taxonomies** de
@@ -114,7 +114,8 @@ Réponse de conversion :
 - `shortdesc`, `genre` (`M`/`F`), `activityPeriod`, `activityMediane` sur
   `PhysicalPerson` ;
 - `datesOfLife` → deux `Factoid` (`Naissance`, `Décès`), deux `Instant` et
-  relations `OccuredAt` / `HasType` ;
+  relations `OccuredAt` / `HasType` ; chaque `OccuredAt` porte son `datingType`
+  T10 (`exact`, `approximatif`, `ante`, `post`) ;
 - `status` → `Factoid` `Statut`, `Participate`, puis `Rank` (T4) ou `Role` (T3)
   si la valeur est reconnue ;
 - réification `Participate` :
@@ -145,9 +146,25 @@ Réponse de conversion :
 - sources bibliographiques (`ReferTo`) et `meta.titles` (`LinkedTo`
   `œuvre citée`).
 
+### Temps
+
+- une date `SIMPLE` produit un `Instant` ; une date `INTERVAL` produit un
+  `TimeInterval` (`begin`, `finish`) et **un seul** `OccuredAt` ;
+- `NEAR`, `BEFORE`, `AFTER` sont résolus par T10 vers `approximatif`, `ante`,
+  `post` et portés par `OccuredAt.datingType` ;
+- les bornes d’un intervalle conservent leur qualificatif dans
+  `beginDatingType` / `finishDatingType` ;
+- `granularity` et `precision` valent `year` ;
+- un intervalle ouvert donne `open_start` / `open_end` et une clé
+  `interval:1252:open` ou `interval:open:1300` ;
+- une date non interprétable produit un avertissement `ambiguous_date` sans
+  nœud `Time` ;
+- `datesOfLife` reste composé de deux `Instant` (D5) ; `datesOfActivity` et
+  `activityMediane` restent des attributs du `PhysicalPerson` (D6).
+
 Les nœuds partagés (`DocumentType`, `FactoidType`, `Rank`, `Role`, `Instant`,
-`Place`, `Zone`, `MoralEntity`, `Person`, `Document` source) sont fusionnés dans
-le payload par leur identifiant stable.
+`TimeInterval`, `Place`, `Zone`, `MoralEntity`, `Person`, `Document` source)
+sont fusionnés dans le payload par leur identifiant stable.
 
 ## Page Taxonomies
 
@@ -157,6 +174,10 @@ conversion :
 - **Rôles (T3)** et **Grades (T4)** : ajout, renommage, suppression de termes et
   gestion des alias. Un alias renvoie vers son terme canonique lors de
   l'extraction d'un rôle ou d'un grade ;
+- **Temporalité (T10)** : types de datation, précisions et granularités. Les
+  types source `SIMPLE`, `NEAR`, `BEFORE` et `AFTER` doivent toujours rester
+  résolubles, directement ou par alias ; `year` doit rester présent dans les
+  précisions et granularités ;
 - **Zones géographiques** : pays et régions reconnus comme `Zone` ;
 - **Villes et diocèses** : noms reconnus comme `Place`, utilisés notamment pour
   reclasser les valeurs de `meta.institutions` qui sont en réalité des lieux.
@@ -174,7 +195,8 @@ Fonctionnement :
 
 Les données sont stockées dans :
 
-- `src/mapper/resources/taxonomies.json` pour les rôles, grades et alias ;
+- `src/mapper/resources/taxonomies.json` pour les rôles, grades, temporalité
+  (T10) et alias ;
 - `src/mapper/resources/geo-classification.json` pour les zones, villes et
   diocèses.
 
@@ -195,12 +217,13 @@ graph-explorer/
 │       ├── graph-builder.js  # nœuds, relations, avertissements
 │       ├── ids.js            # identifiants stables
 │       ├── normalize.js      # nettoyage, dates, clés
-│       ├── taxonomies.js     # résolution T3/T4 depuis les listes éditables
+│       ├── dates.js          # dates structurées et qualificatifs T10
+│       ├── taxonomies.js     # résolution T3/T4/T10 depuis les listes éditables
 │       ├── taxonomyStore.js  # lecture/écriture et validation des taxonomies
 │       ├── resources/
-│       │   ├── taxonomies.json        # rôles, grades, alias
+│       │   ├── taxonomies.json        # rôles, grades, T10, alias
 │       │   └── geo-classification.json # zones, villes, diocèses
-│       ├── factoid.js        # fabrique Factoid / Participate
+│       ├── factoid.js        # fabrique Factoid / Participate / Time
 │       ├── geo.js            # Place, Zone, MoralEntity
 │       ├── persons.js        # Person citée
 │       ├── sources.js        # Document source, ReferTo, titres cités
@@ -220,18 +243,21 @@ npm test
 ```
 
 Les tests couvrent les fixtures 487, 385, 1533 et 50875, les sections
-`origin` et `professionalCareer`, le cas d'un statut inconnu, le déterminisme de
-la conversion, l'intégrité des arcs et les routes API en mode fixtures. La page
-et l'API des taxonomies sont testées dans un répertoire temporaire
+`origin` et `professionalCareer`, les qualificatifs T10, les intervalles ouverts,
+les dates non interprétables, le cas d'un statut inconnu, le déterminisme de la
+conversion, l'intégrité des arcs et les routes API en mode fixtures. La page et
+l'API des taxonomies sont testées dans un répertoire temporaire
 (`TAXONOMY_DATA_DIR`), afin de ne pas modifier les fichiers réels.
 
 ## Limites de cette itération
 
 - Seules `reference`, `identity`, `origin` et `professionalCareer` sont
   affichées et converties.
-- Les taxonomies éditables couvrent pour l'instant T3 (rôles), T4 (grades) et la
-  classification géographique. Les autres fichiers de la spécification
-  (T1, T2, T5–T9) restent à externaliser.
+- Les taxonomies éditables couvrent pour l'instant T3 (rôles), T4 (grades),
+  T10 (temporalité) et la classification géographique. Les autres fichiers de la
+  spécification (T1, T2, T5–T9) restent à externaliser.
+- Les précisions et granularités restent limitées à `year` : les dates jour/mois
+  ne sont pas décomposées dans cette itération.
 - La classification `Place`/`Zone` repose sur
   `src/mapper/resources/geo-classification.json`, généré depuis `birthplace.json`,
   `dioceses-studium-points.json` et des compléments manuels. Les cas ambigus sont

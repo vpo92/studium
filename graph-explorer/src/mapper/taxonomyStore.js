@@ -11,12 +11,23 @@ const resourcesDir = process.env.TAXONOMY_DATA_DIR
 export const taxonomyFile = path.join(resourcesDir, 'taxonomies.json');
 export const geoFile = path.join(resourcesDir, 'geo-classification.json');
 
-export const TAXONOMY_KEYS = ['roles', 'ranks'];
+export const TAXONOMY_KEYS = [
+  'roles',
+  'ranks',
+  'datingTypes',
+  'precisions',
+  'granularities',
+];
 export const GEO_KEYS = ['zones', 'cities'];
 const ALL_KEYS = new Set([...TAXONOMY_KEYS, ...GEO_KEYS]);
 const MAX_TERMS = 5000;
 const MAX_TERM_LENGTH = 160;
 const MAX_ALIASES = 10000;
+
+/** Types source de `meta.dates` que T10 doit toujours savoir résoudre. */
+export const TIME_SOURCE_TYPES = ['SIMPLE', 'NEAR', 'BEFORE', 'AFTER'];
+const TIME_PRECISIONS = ['year'];
+const TIME_GRANULARITIES = ['year'];
 
 export class TaxonomyError extends Error {
   constructor(message, code = 'invalid_taxonomy', status = 400) {
@@ -155,8 +166,12 @@ export function sanitizeAliases(raw, terms, context = 'Taxonomie') {
 function normalizeTaxonomyEntry(entry, key, fallback) {
   const source = entry && typeof entry === 'object' ? entry : {};
   const context = source.label || fallback.label;
-  const terms = sanitizeTerms(source.terms ?? [], context);
-  const aliases = sanitizeAliases(source.aliases ?? {}, terms, context);
+  const defaultTerms = Array.isArray(fallback.terms) ? fallback.terms : [];
+  const defaultAliases = fallback.aliases && typeof fallback.aliases === 'object'
+    ? fallback.aliases
+    : {};
+  const terms = sanitizeTerms(source.terms ?? defaultTerms, context);
+  const aliases = sanitizeAliases(source.aliases ?? defaultAliases, terms, context);
   return {
     label: typeof source.label === 'string' && source.label.trim()
       ? source.label.trim()
@@ -167,8 +182,56 @@ function normalizeTaxonomyEntry(entry, key, fallback) {
   };
 }
 
+function resolveTermInEntry(entry, raw) {
+  const key = normKey(raw);
+  if (!key) {
+    return null;
+  }
+  const termByKey = new Map(entry.terms.map(term => [normKey(term), term]));
+  if (termByKey.has(key)) {
+    return termByKey.get(key);
+  }
+  const aliasByKey = new Map(
+    Object.entries(entry.aliases).map(([alias, target]) => [normKey(alias), target])
+  );
+  return aliasByKey.get(key) || null;
+}
+
+/**
+ * T10 doit couvrir les quatre types source de `meta.dates`. Les termes peuvent
+ * être renommés, mais chaque type doit rester résoluble par un terme ou un alias.
+ */
+function assertTimeTaxonomy(data) {
+  TIME_SOURCE_TYPES.forEach(type => {
+    if (!resolveTermInEntry(data.datingTypes, type)) {
+      throw new TaxonomyError(
+        `T10 : le type source « ${type} » n'est résolu par aucun terme ni alias de « ${data.datingTypes.label} ».`,
+        'invalid_dating_type'
+      );
+    }
+  });
+
+  TIME_PRECISIONS.forEach(precision => {
+    if (!resolveTermInEntry(data.precisions, precision)) {
+      throw new TaxonomyError(
+        `T10 : la précision « ${precision} » doit figurer dans « ${data.precisions.label} ».`,
+        'invalid_precision'
+      );
+    }
+  });
+
+  TIME_GRANULARITIES.forEach(granularity => {
+    if (!resolveTermInEntry(data.granularities, granularity)) {
+      throw new TaxonomyError(
+        `T10 : la granularité « ${granularity} » doit figurer dans « ${data.granularities.label} ».`,
+        'invalid_granularity'
+      );
+    }
+  });
+}
+
 function normalizeTaxonomyData(raw) {
-  return {
+  const data = {
     description: typeof raw?.description === 'string' ? raw.description : '',
     updated_at: raw?.updated_at || null,
     roles: normalizeTaxonomyEntry(raw?.roles, 'roles', {
@@ -179,7 +242,35 @@ function normalizeTaxonomyData(raw) {
       label: 'Grades (T4)',
       description: 'Grades universitaires reconnus dans identity.status.',
     }),
+    datingTypes: normalizeTaxonomyEntry(raw?.datingTypes, 'datingTypes', {
+      label: 'Types de datation (T10)',
+      description: 'Qualificatifs temporels portés par la relation OccuredAt.',
+      terms: ['exact', 'approximatif', 'ante', 'post'],
+      aliases: {
+        SIMPLE: 'exact',
+        NEAR: 'approximatif',
+        BEFORE: 'ante',
+        AFTER: 'post',
+        vers: 'approximatif',
+        environ: 'approximatif',
+        avant: 'ante',
+        après: 'post',
+      },
+    }),
+    precisions: normalizeTaxonomyEntry(raw?.precisions, 'precisions', {
+      label: 'Précisions (T10)',
+      description: 'Précision de la datation portée par OccuredAt.',
+      terms: ['year'],
+    }),
+    granularities: normalizeTaxonomyEntry(raw?.granularities, 'granularities', {
+      label: 'Granularités (T10)',
+      description: 'Granularité du nœud Time.',
+      terms: ['year'],
+    }),
   };
+
+  assertTimeTaxonomy(data);
+  return data;
 }
 
 function normalizeGeoData(raw) {
@@ -259,6 +350,8 @@ export function listTaxonomies() {
       terms: taxonomies.roles.terms,
       aliases: taxonomies.roles.aliases,
       supportsAliases: true,
+      addLabel: 'Ajouter un rôle',
+      addPlaceholder: 'Nouveau rôle',
     },
     {
       key: 'ranks',
@@ -268,6 +361,41 @@ export function listTaxonomies() {
       terms: taxonomies.ranks.terms,
       aliases: taxonomies.ranks.aliases,
       supportsAliases: true,
+      addLabel: 'Ajouter un grade',
+      addPlaceholder: 'Nouveau grade',
+    },
+    {
+      key: 'datingTypes',
+      group: 'T10',
+      label: taxonomies.datingTypes.label,
+      description: taxonomies.datingTypes.description,
+      terms: taxonomies.datingTypes.terms,
+      aliases: taxonomies.datingTypes.aliases,
+      supportsAliases: true,
+      addLabel: 'Ajouter un type de datation',
+      addPlaceholder: 'Nouveau type de datation',
+    },
+    {
+      key: 'precisions',
+      group: 'T10',
+      label: taxonomies.precisions.label,
+      description: taxonomies.precisions.description,
+      terms: taxonomies.precisions.terms,
+      aliases: taxonomies.precisions.aliases,
+      supportsAliases: false,
+      addLabel: 'Ajouter une précision',
+      addPlaceholder: 'Nouvelle précision',
+    },
+    {
+      key: 'granularities',
+      group: 'T10',
+      label: taxonomies.granularities.label,
+      description: taxonomies.granularities.description,
+      terms: taxonomies.granularities.terms,
+      aliases: taxonomies.granularities.aliases,
+      supportsAliases: false,
+      addLabel: 'Ajouter une granularité',
+      addPlaceholder: 'Nouvelle granularité',
     },
     {
       key: 'zones',
@@ -324,8 +452,9 @@ export function saveTaxonomy(key, payload) {
         aliases,
       },
     };
+    const normalized = normalizeTaxonomyData(next);
     writeJsonAtomic(taxonomyFile, next);
-    cache.taxonomies = normalizeTaxonomyData(next);
+    cache.taxonomies = normalized;
     revision += 1;
     return cache.taxonomies[key];
   }

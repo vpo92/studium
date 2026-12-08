@@ -1,6 +1,6 @@
 {
-  "description": "Taxonomies de rôles (T3), de grades (T4) et de leurs alias, utilisées par la conversion. Modifiables depuis la page Taxonomies de graph-explorer.",
-  "updated_at": "2026-12-07T21:12:18.764Z",
+  "description": "Taxonomies de rôles (T3), de grades (T4), de temporalité (T10) et de leurs alias, utilisées par la conversion. Modifiables depuis la page Taxonomies de graph-explorer.",
+  "updated_at": "2026-12-08T20:36:30.000Z",
   "ranks": {
     "label": "Grades (T4)",
     "description": "Grades universitaires reconnus dans identity.status.",
@@ -52,6 +52,42 @@
       "docteur es lois": "docteur ès lois",
       "docteur en medecine": "docteur en médecine"
     }
+  },
+  "datingTypes": {
+    "label": "Types de datation (T10)",
+    "description": "Qualificatifs temporels portés par la relation OccuredAt.",
+    "terms": [
+      "exact",
+      "approximatif",
+      "ante",
+      "post"
+    ],
+    "aliases": {
+      "SIMPLE": "exact",
+      "NEAR": "approximatif",
+      "BEFORE": "ante",
+      "AFTER": "post",
+      "vers": "approximatif",
+      "environ": "approximatif",
+      "avant": "ante",
+      "après": "post"
+    }
+  },
+  "precisions": {
+    "label": "Précisions (T10)",
+    "description": "Précision de la datation portée par OccuredAt.",
+    "terms": [
+      "year"
+    ],
+    "aliases": {}
+  },
+  "granularities": {
+    "label": "Granularités (T10)",
+    "description": "Granularité du nœud Time.",
+    "terms": [
+      "year"
+    ],
+    "aliases": {}
   },
   "roles": {
     "label": "Rôles (T3)",

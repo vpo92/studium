@@ -227,8 +227,8 @@ rappeler que `MoralEntity` implémente l'entité `Moral entity` du schéma DAPHN
 | `Name` | `completeName`, `certainty`, `owner_reference` | `norm_key` |
 | `Factoid` | `description`, `original_text`, `notes`, `certainty`, `problem`, `quantity_text`, `owner_reference` | `norm_key` |
 | `FactoidType` | `description` | `norm_key` |
-| `Time:Instant` | `date` (entier), `instant_id` | `norm_key` |
-| `Time:TimeInterval` | `begin`, `finish`, `interval_id` | `norm_key` |
+| `Time:Instant` | `date` (entier), `instant_id`, `granularity` | `norm_key` |
+| `Time:TimeInterval` | `begin`, `finish`, `interval_id`, `granularity`, `open_start`, `open_end` | `norm_key` |
 | `Place` | `place_description` | `norm_key` |
 | `Zone` | `zone_description` | `norm_key` |
 | `MoralEntity` | `name` | `norm_key` |
@@ -263,7 +263,7 @@ propres à l'implémentation sont signalées `(technique)`.
 | `Main_name` | `PhysicalPerson` → `Name` | `certainty` | R2 |
 | `Named` | `PhysicalPerson` → `Name` | `certainty` | R3 |
 | `HasType` | `Factoid` → `FactoidType` | `certainty` | R4, R14 |
-| `OccuredAt` | `Factoid` → `Time` | `certainty` | R6, R7 |
+| `OccuredAt` | `Factoid` → `Time` | `certainty`, `datingType`, `precision` ; pour un intervalle : `beginDatingType`, `finishDatingType` | R6, R7 |
 | `TookPlaceAt` | `Factoid` → `Place` | `certainty` ; `precision` réservée (absente en v1) | R8 |
 | `TookPlaceIn` | `Factoid` → `Zone` | `certainty` ; `precision` réservée (absente en v1) | R9 |
 | `isLocated` | `Place` → `Zone` | `certainty` | R9 |
@@ -396,7 +396,7 @@ CREATE INDEX participate_owner IF NOT EXISTS FOR (n:Participate) ON (n.owner_ref
 | `Factoid` | `factoid:<reference>:<section>:<champ>:<sha1(valeur brute)>` |
 | `FactoidType` | `factoid_type:<slug>` |
 | `Instant` | `instant:<année>` (ou `instant:<norm_key(valeur)>` si non numérique) |
-| `TimeInterval` | `interval:<début>:<fin>` |
+| `TimeInterval` | `interval:<début>:<fin>` (`open` pour une borne absente) |
 | `Place` | `place:<norm_key(nom)>` |
 | `Zone` | `zone:<norm_key(nom)>` |
 | `MoralEntity` | `moral_entity:<norm_key(nom)>` |
@@ -536,6 +536,8 @@ Deux `Factoid` distincts (D5) :
     décès par défaut et journaliser l'ambiguïté.
 - Chaque fait porte son propre `certainty` (calculé sur la valeur de la date) et son
   `Participate`.
+- Chaque `OccuredAt` porte son `datingType` T10 ; les qualificatifs de `startDate` et
+  `endDate` sont conservés séparément.
 - Le `TimeInterval` global de `datesOfLife` **n'est pas créé** (R18).
 
 #### `identity.status`
@@ -618,7 +620,26 @@ Points d'attention :
     `(:Time:TimeInterval {begin: 1180, finish: 1225})`.
 - Chaque date crée un `OccuredAt` ; plusieurs dates = plusieurs arcs (R7).
 - Deux dates identiques fusionnent par `norm_key`.
-- `datingType`, `precision`, `granularity` : **jamais renseignés** (D4/T10).
+- `datingType` est porté par `OccuredAt`, jamais par le nœud `Time` : `Instant`
+  reste partagé par année et les qualificatifs de deux faits ne se contaminent pas.
+- `granularity` est porté par `Time` ; `precision` par `OccuredAt`. Les deux valent
+  `year` tant que la saisie ne fournit pas le jour ou le mois.
+- T10 résout les types source :
+  - `SIMPLE` → `exact` ;
+  - `NEAR` → `approximatif` ;
+  - `BEFORE` → `ante` ;
+  - `AFTER` → `post`.
+  Les termes peuvent être renommés ; les alias de T10 doivent toujours couvrir les
+  quatre types source.
+- Pour un `TimeInterval`, les qualificatifs des bornes sont portés par l’arc
+  `OccuredAt` (`beginDatingType`, `finishDatingType`), pas par le nœud partagé.
+- Un intervalle sans borne de fin produit `open_end: true` et la clé
+  `interval:<début>:open` ; sans borne de début, `open_start: true` et
+  `interval:open:<fin>`.
+- Un intervalle sans aucune borne, ou une date non numérique, produit
+  `ambiguous_date` et aucun nœud `Time`.
+- `datesOfLife` reste composé de deux `Instant` (D5) ; les qualificatifs de
+  `startDate`/`endDate` sont reportés sur les deux `OccuredAt`.
 - `date_display` n'est pas nécessaire sur `Time` ; conserver la valeur lisible dans
   `Factoid.original_text`/`description`.
 
@@ -1055,12 +1076,15 @@ Ne pas parser `mapping_rules.md` à l'exécution. Créer des fichiers JSON versi
 | `incipit-kinds.json`, `edition-types.json`, `languages.json` | T9 | §Q |
 | `geo-classification.json` | `zones` (pays/régions) et `cities` (villes/diocèses) | `birthplace.json` (`City_Geonames`), `dioceses-studium-points.json` (`Chef_lieu`), liste manuelle |
 
-> Dans l'explorateur `graph-explorer`, les listes T3/T4 sont regroupées dans
-> `src/mapper/resources/taxonomies.json` (`roles`, `ranks`, `aliases`), à côté de
-> `geo-classification.json`. Ces deux fichiers sont éditables depuis la page
+> Dans l'explorateur `graph-explorer`, les listes T3/T4/T10 sont regroupées dans
+> `src/mapper/resources/taxonomies.json` (`roles`, `ranks`, `datingTypes`,
+> `precisions`, `granularities`, `aliases`), à côté de
+> `geo-classification.json`. Ces fichiers sont éditables depuis la page
 > `/taxonomies.html` ; les écritures sont atomiques et le serveur recharge son
 > cache immédiatement. Les doublons de clé normalisée, collisions d'alias et
-> chevauchements zone/ville sont refusés.
+> chevauchements zone/ville sont refusés. La sauvegarde de T10 est refusée si
+> `SIMPLE`, `NEAR`, `BEFORE` ou `AFTER` n'est résolu par aucun terme ni alias,
+> ou si `year` disparaît des précisions/granularités.
 
 Chaque fichier est chargé une fois au démarrage et exposé par `taxonomies.js` :
 
@@ -1070,6 +1094,9 @@ Chaque fichier est chargé une fois au démarrage et exposé par `taxonomies.js`
   linkTypes: new Set([...]),
   roles: new Map([[alias, canonical], ...]),
   ranks: new Map([...]),
+  datingTypes: new Map([[alias, canonical], ...]),
+  precisions: new Map([...]),
+  granularities: new Map([...]),
   factoidTypes: new Map([[fieldKey, label], ...]),
   documentTypes: new Map([...]),
   genders: { male: 'M', female: 'F' },
@@ -1440,7 +1467,7 @@ runtime.
 | Module | Cas à couvrir |
 |---|---|
 | `normalize` | balises FJPG, commentaires `/`, placeholders, accents, ponctuation, `sourceNormKey` |
-| `dates` | SIMPLE, INTERVAL, dates multiples, date vide, année seule |
+| `dates` | SIMPLE, NEAR, BEFORE, AFTER, INTERVAL, dates multiples, intervalle ouvert, date vide, année seule |
 | `certainty` | `?`, `douteux`, `probable`, `certain` |
 | `problem` | commentaire avec/sans marqueur, plusieurs phrases |
 | `quantity` | « un florin », « 20 livres parisis », absence de montant |

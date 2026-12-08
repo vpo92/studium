@@ -179,27 +179,44 @@ export function parseDateMeta(entry) {
     }
 
     if (date.type === 'INTERVAL' || date.startDate || date.endDate) {
+      const start = date.startDate && typeof date.startDate === 'object'
+        ? date.startDate
+        : null;
+      const end = date.endDate && typeof date.endDate === 'object'
+        ? date.endDate
+        : null;
       const begin = toInt(
-        date.startDate?.date
-        ?? date.startDate?.value
+        start?.date
+        ?? start?.value
         ?? date.begin
         ?? date.start
       );
       const finish = toInt(
-        date.endDate?.date
-        ?? date.endDate?.value
+        end?.date
+        ?? end?.value
         ?? date.finish
         ?? date.end
       );
-      if (begin !== null || finish !== null) {
-        result.push({ kind: 'interval', begin, finish });
-      }
+      result.push({
+        kind: 'interval',
+        begin,
+        finish,
+        beginRawType: start?.type || null,
+        finishRawType: end?.type || null,
+        openStart: begin === null,
+        openEnd: finish === null,
+        rawType: 'INTERVAL',
+      });
       return;
     }
 
     const dateValue = toInt(date.date ?? date.value ?? date);
     if (dateValue !== null) {
-      result.push({ kind: 'instant', date: dateValue });
+      result.push({
+        kind: 'instant',
+        date: dateValue,
+        rawType: date.type || 'SIMPLE',
+      });
     }
   });
 
@@ -213,9 +230,25 @@ function looksLikeDeath(raw, comments) {
     );
 }
 
+/** Type source approximatif déduit d'un texte libre. */
+export function inferRawDateType(value) {
+  const text = String(value ?? '');
+  if (/\bvers\b|\benviron\b|\bcirca\b|\bc\.\s*\d/i.test(text)) {
+    return 'NEAR';
+  }
+  if (/\bavant\b|\bante\b/i.test(text)) {
+    return 'BEFORE';
+  }
+  if (/\baprès\b|\bapres\b|\bpost\b/i.test(text)) {
+    return 'AFTER';
+  }
+  return 'SIMPLE';
+}
+
 /**
  * Détermine les deux extrémités de `identity.datesOfLife`.
- * Retourne { raw, certainty, birth, death, ambiguous, comments }.
+ * Retourne { raw, certainty, birth, death, ambiguous, comments,
+ *           birthRawType, deathRawType, source }.
  */
 export function parseDatesOfLife(entry) {
   const raw = String(entryValue(entry) ?? '');
@@ -226,48 +259,79 @@ export function parseDatesOfLife(entry) {
 
   let birth = null;
   let death = null;
+  let birthRawType = null;
+  let deathRawType = null;
   let ambiguous = false;
+  let source = 'none';
 
   const interval = metaDates.find(date => date.kind === 'interval');
   if (interval) {
     birth = interval.begin;
     death = interval.finish;
+    birthRawType = interval.beginRawType;
+    deathRawType = interval.finishRawType;
+    source = 'meta';
   } else {
-    const instants = metaDates
-      .filter(date => date.kind === 'instant')
-      .map(date => date.date);
+    const instants = metaDates.filter(date => date.kind === 'instant');
 
     if (instants.length >= 2) {
-      birth = instants[0];
-      death = instants[instants.length - 1];
+      birth = instants[0].date;
+      death = instants[instants.length - 1].date;
+      birthRawType = instants[0].rawType;
+      deathRawType = instants[instants.length - 1].rawType;
+      source = 'meta';
     } else if (instants.length === 1) {
       if (years.length >= 2) {
         birth = years[0];
         death = years[years.length - 1];
+        birthRawType = inferRawDateType(raw);
+        deathRawType = inferRawDateType(raw);
+        source = 'value';
       } else if (looksLikeDeath(raw, comments)) {
-        death = instants[0];
+        death = instants[0].date;
+        deathRawType = instants[0].rawType;
+        source = 'meta';
       } else {
-        birth = instants[0];
+        birth = instants[0].date;
+        birthRawType = instants[0].rawType;
         ambiguous = true;
+        source = 'meta';
       }
     } else if (years.length >= 2) {
       birth = years[0];
       death = years[years.length - 1];
+      birthRawType = inferRawDateType(raw);
+      deathRawType = inferRawDateType(raw);
+      source = 'value';
     } else if (years.length === 1) {
       if (looksLikeDeath(raw, comments)) {
         death = years[0];
+        deathRawType = inferRawDateType(raw);
       } else {
         birth = years[0];
+        birthRawType = inferRawDateType(raw);
         ambiguous = true;
       }
+      source = 'value';
     }
   }
 
   if (birth !== null && death !== null && birth > death) {
     [birth, death] = [death, birth];
+    [birthRawType, deathRawType] = [deathRawType, birthRawType];
   }
 
-  return { raw, certainty, birth, death, ambiguous, comments };
+  return {
+    raw,
+    certainty,
+    birth,
+    death,
+    ambiguous,
+    comments,
+    birthRawType,
+    deathRawType,
+    source,
+  };
 }
 
 /** Période d'activité affichable, ex. « 1190-1240 ». */

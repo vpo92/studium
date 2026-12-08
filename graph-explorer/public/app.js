@@ -42,6 +42,7 @@ const TYPE_COLORS = {
   Document: '#2f8f83',
   DocumentType: '#7fb6ae',
   Instant: '#5b9d63',
+  TimeInterval: '#3f8f52',
   Place: '#4f9d69',
   Zone: '#8abf6a',
   MoralEntity: '#9a6fb0',
@@ -59,6 +60,7 @@ const TYPE_LABELS = {
   Document: 'Document',
   DocumentType: 'Type de document',
   Instant: 'Date',
+  TimeInterval: 'Intervalle',
   Place: 'Lieu',
   Zone: 'Zone',
   MoralEntity: 'Institution',
@@ -449,6 +451,14 @@ function graphStyle() {
         'shape': 'diamond',
         'width': 34,
         'height': 34,
+      },
+    },
+    {
+      selector: 'node[type = "TimeInterval"]',
+      style: {
+        'shape': 'round-rectangle',
+        'width': 52,
+        'height': 28,
       },
     },
     {

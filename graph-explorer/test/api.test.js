@@ -83,6 +83,7 @@ test('API : charger et convertir une fiche en mode fixtures', async t => {
   assert.ok(converted.graph.nodes.length > 0);
   assert.ok(converted.graph.edges.length > 0);
   assert.ok(converted.graph.nodes.some(node => node.data.id === 'physical_person:487'));
+  assert.ok(converted.graph.nodes.some(node => node.data.id === 'interval:1200:1225'));
   assert.ok(converted.graph.edges.some(edge => edge.data.type === 'Main_name'));
 
   const missingResponse = await fetch(`${base}/api/references/000000`);
@@ -106,11 +107,15 @@ test('API : charger et convertir une fiche en mode fixtures', async t => {
   const taxonomies = await taxonomiesResponse.json();
   assert.deepEqual(
     taxonomies.taxonomies.map(item => item.key),
-    ['roles', 'ranks', 'zones', 'cities']
+    ['roles', 'ranks', 'datingTypes', 'precisions', 'granularities', 'zones', 'cities']
   );
   assert.ok(taxonomies.taxonomies.find(item => item.key === 'roles').terms.includes('lecteur'));
   assert.ok(taxonomies.taxonomies.find(item => item.key === 'zones').terms.includes('normandie'));
   assert.ok(taxonomies.taxonomies.find(item => item.key === 'cities').terms.includes('lyon'));
+  const datingTypes = taxonomies.taxonomies.find(item => item.key === 'datingTypes');
+  assert.ok(datingTypes.terms.includes('exact'));
+  assert.equal(datingTypes.aliases.SIMPLE, 'exact');
+  assert.equal(datingTypes.aliases.NEAR, 'approximatif');
 
   const invalidTaxonomyResponse = await fetch(`${base}/api/taxonomies/roles`, {
     method: 'PUT',
@@ -119,6 +124,23 @@ test('API : charger et convertir une fiche en mode fixtures', async t => {
   });
   assert.equal(invalidTaxonomyResponse.status, 400);
   assert.match((await invalidTaxonomyResponse.json()).message, /doublon/i);
+
+  const invalidT10Response = await fetch(`${base}/api/taxonomies/datingTypes`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      terms: ['exact', 'approximatif', 'post'],
+      aliases: { SIMPLE: 'exact', NEAR: 'approximatif', AFTER: 'post' },
+    }),
+  });
+  assert.equal(invalidT10Response.status, 400);
+  assert.match((await invalidT10Response.json()).message, /BEFORE/);
+
+  const afterInvalidT10 = await (await fetch(`${base}/api/taxonomies`)).json();
+  assert.deepEqual(
+    afterInvalidT10.taxonomies.find(item => item.key === 'datingTypes').terms,
+    datingTypes.terms
+  );
 
   const roles = taxonomies.taxonomies.find(item => item.key === 'roles');
   const saveTaxonomyResponse = await fetch(`${base}/api/taxonomies/roles`, {
@@ -135,8 +157,35 @@ test('API : charger et convertir une fiche en mode fixtures', async t => {
     .find(item => item.key === 'roles')
     .terms.includes('testeur temporaire'));
 
-  const { resolveRoleFromText } = await import('../src/mapper/taxonomies.js');
+  const { resolveRoleFromText, resolveDatingType } = await import('../src/mapper/taxonomies.js');
   assert.equal(resolveRoleFromText('Testeur temporaire')?.term, 'testeur temporaire');
+
+  const saveT10Response = await fetch(`${base}/api/taxonomies/datingTypes`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      terms: ['exact', 'approximatif', 'avant', 'post'],
+      aliases: {
+        SIMPLE: 'exact',
+        NEAR: 'approximatif',
+        BEFORE: 'avant',
+        AFTER: 'post',
+      },
+    }),
+  });
+  assert.equal(saveT10Response.status, 200);
+  assert.equal(resolveDatingType('BEFORE'), 'avant');
+
+  const convertedT10 = await fetch(`${base}/api/convert`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reference: '4925' }),
+  });
+  assert.equal(convertedT10.status, 200);
+  const convertedT10Body = await convertedT10.json();
+  assert.ok(convertedT10Body.graph.edges.some(edge =>
+    edge.data.type === 'OccuredAt' && edge.data.properties.datingType === 'avant'
+  ));
 
   const cities = taxonomies.taxonomies.find(item => item.key === 'cities');
   const saveCitiesResponse = await fetch(`${base}/api/taxonomies/cities`, {
@@ -160,5 +209,5 @@ test('API : charger et convertir une fiche en mode fixtures', async t => {
 
   const reloadResponse = await fetch(`${base}/api/taxonomies/reload`, { method: 'POST' });
   assert.equal(reloadResponse.status, 200);
-  assert.ok((await reloadResponse.json()).revision >= 2);
+  assert.ok((await reloadResponse.json()).revision >= 3);
 });

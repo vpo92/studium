@@ -1,16 +1,15 @@
 import {
   asArray,
   certaintyFrom,
-  cleanText,
   displayText,
   entryValue,
   extractProblem,
   isPlaceholder,
   joinNotes,
-  parseDateMeta,
 } from './normalize.js';
 import { factoidId } from './ids.js';
 import { addFactoid } from './factoid.js';
+import { buildEntryDateSpecs } from './dates.js';
 import { addEntryInstitutions, addEntryPlaces } from './geo.js';
 import { addFactoidPeople } from './persons.js';
 import { addFactoidSources, addFactoidTitles } from './sources.js';
@@ -118,15 +117,6 @@ const FIELD_ALIASES = {
   kingdowChurchFunction: 'kingdomChurchFunction',
 };
 
-function yearsFromEntry(entry) {
-  return parseDateMeta(entry).flatMap(date => {
-    if (date.kind === 'instant') {
-      return [date.date];
-    }
-    return [date.begin, date.finish].filter(value => value !== null && value !== undefined);
-  });
-}
-
 function buildProfessionalFactoid(builder, {
   reference,
   ppId,
@@ -158,7 +148,12 @@ function buildProfessionalFactoid(builder, {
     ppId,
     role: field,
     roleNode,
-    timeYears: yearsFromEntry(entry),
+    timeSpecs: buildEntryDateSpecs(entry, {
+      builder,
+      reference,
+      section: 'professionalCareer',
+      field,
+    }),
   });
 
   const meta = entry?.meta || {};

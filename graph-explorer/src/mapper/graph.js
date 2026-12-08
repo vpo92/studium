@@ -17,7 +17,7 @@ export class GraphError extends Error {
 
 /**
  * Convertit une fiche Studium en graphe DAPHNE.
- * Itération 1 : sections `reference` et `identity` uniquement.
+ * Itération 2 : `reference`, `identity`, `origin` et `professionalCareer`.
  */
 export function buildGraph(fiche) {
   if (!fiche || typeof fiche !== 'object' || Array.isArray(fiche)) {

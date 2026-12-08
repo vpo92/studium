@@ -102,6 +102,8 @@ function draftFromTaxonomy(taxonomy) {
     label: taxonomy.label,
     description: taxonomy.description,
     supportsAliases: Boolean(taxonomy.supportsAliases),
+    addLabel: taxonomy.addLabel || null,
+    addPlaceholder: taxonomy.addPlaceholder || null,
     terms: (taxonomy.terms || []).map(term => ({
       id: nextId(),
       value: term,
@@ -293,10 +295,9 @@ function renderEditor() {
 
   els.title.textContent = draft.label;
   els.description.textContent = draft.description || '';
-  els.addLabel.textContent = draft.supportsAliases
-    ? 'Ajouter un rôle ou un grade'
-    : `Ajouter dans « ${draft.label} »`;
-  els.addInput.placeholder = draft.supportsAliases ? 'Nouveau terme canonique' : 'Nouveau nom';
+  els.addLabel.textContent = draft.addLabel || `Ajouter dans « ${draft.label} »`;
+  els.addInput.placeholder = draft.addPlaceholder
+    || (draft.supportsAliases ? 'Nouveau terme canonique' : 'Nouveau nom');
   els.addInput.value = '';
 
   els.entries.replaceChildren();
@@ -622,6 +623,30 @@ function validateDraft(draft) {
         aliasSeen.set(aliasKey, alias);
       });
     });
+  }
+
+  if (draft.key === 'datingTypes') {
+    const terms = new Set(payload.terms.map(normalize));
+    const aliases = new Map(
+      Object.entries(payload.aliases).map(([alias, target]) => [normalize(alias), normalize(target)])
+    );
+    const resolve = raw => {
+      const key = normalize(raw);
+      return terms.has(key) ? key : aliases.get(key);
+    };
+    ['SIMPLE', 'NEAR', 'BEFORE', 'AFTER'].forEach(type => {
+      if (!resolve(type)) {
+        throw new Error(
+          `T10 : le type source « ${type} » n'est résolu par aucun terme ni alias.`
+        );
+      }
+    });
+  }
+
+  if (draft.key === 'precisions' || draft.key === 'granularities') {
+    if (!payload.terms.some(term => normalize(term) === 'year')) {
+      throw new Error('T10 : la valeur « year » doit rester présente.');
+    }
   }
 
   if (draft.key === 'zones' || draft.key === 'cities') {

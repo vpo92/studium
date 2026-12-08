@@ -27,3 +27,9 @@ export function participateId(factoid) {
 export function instantId(year) {
   return `instant:${year}`;
 }
+
+export function intervalId(begin, finish) {
+  const from = begin === null || begin === undefined ? 'open' : String(begin);
+  const to = finish === null || finish === undefined ? 'open' : String(finish);
+  return `interval:${from}:${to}`;
+}

@@ -1,5 +1,5 @@
 import { asArray } from './normalize.js';
-import { instantId, participateId } from './ids.js';
+import { instantId, intervalId, participateId } from './ids.js';
 
 export function addFactoidType(builder, slug, label) {
   const id = `factoid_type:${slug}`;
@@ -15,7 +15,7 @@ export function addFactoidType(builder, slug, label) {
   return id;
 }
 
-export function addInstant(builder, year) {
+export function addInstant(builder, year, granularity = 'year') {
   if (year === null || year === undefined) {
     return null;
   }
@@ -28,9 +28,104 @@ export function addInstant(builder, year) {
     properties: {
       date: year,
       instant_id: id,
+      granularity,
     },
   });
   return id;
+}
+
+function timeIntervalLabel(begin, finish) {
+  if (begin === null && finish === null) {
+    return 'Intervalle';
+  }
+  if (begin === null) {
+    return `… → ${finish}`;
+  }
+  if (finish === null) {
+    return `${begin} → …`;
+  }
+  return `${begin} → ${finish}`;
+}
+
+export function addTimeInterval(builder, { begin, finish, granularity = 'year' }) {
+  if (begin === null && finish === null) {
+    return null;
+  }
+  const id = intervalId(begin, finish);
+  builder.addNode({
+    id,
+    type: 'TimeInterval',
+    labels: ['Time', 'TimeInterval'],
+    label: timeIntervalLabel(begin, finish),
+    properties: {
+      begin,
+      finish,
+      interval_id: id,
+      granularity,
+      open_start: begin === null ? true : undefined,
+      open_end: finish === null ? true : undefined,
+    },
+  });
+  return id;
+}
+
+function occuredAtLabel(spec) {
+  if (spec.kind === 'interval') {
+    return `date · ${timeIntervalLabel(spec.begin, spec.finish)}`;
+  }
+  return spec.exact ? 'date' : `date · ${spec.datingType}`;
+}
+
+function intervalDiscriminator(spec) {
+  if (spec.exact) {
+    return undefined;
+  }
+  const begin = spec.beginDatingType || 'open';
+  const finish = spec.finishDatingType || 'open';
+  return `${begin}:${finish}`;
+}
+
+export function addTime(builder, factoidId, spec, certainty) {
+  if (!spec) {
+    return null;
+  }
+
+  if (spec.kind === 'interval') {
+    const target = addTimeInterval(builder, spec);
+    if (!target) {
+      return null;
+    }
+    return builder.addEdge({
+      type: 'OccuredAt',
+      source: factoidId,
+      target,
+      label: occuredAtLabel(spec),
+      properties: {
+        certainty,
+        beginDatingType: spec.beginDatingType,
+        finishDatingType: spec.finishDatingType,
+        precision: spec.precision,
+      },
+      discriminator: intervalDiscriminator(spec),
+    });
+  }
+
+  const target = addInstant(builder, spec.date, spec.granularity);
+  if (!target) {
+    return null;
+  }
+  return builder.addEdge({
+    type: 'OccuredAt',
+    source: factoidId,
+    target,
+    label: occuredAtLabel(spec),
+    properties: {
+      certainty,
+      datingType: spec.datingType,
+      precision: spec.precision,
+    },
+    discriminator: spec.exact ? undefined : spec.datingType,
+  });
 }
 
 export function addParticipation(builder, {
@@ -125,7 +220,7 @@ export function addFactoid(builder, {
   ppId,
   role,
   roleNode,
-  timeYears,
+  timeSpecs,
 }) {
   const typeId = addFactoidType(builder, factoidTypeSlug, factoidTypeLabel);
 
@@ -160,17 +255,8 @@ export function addFactoid(builder, {
     roleNode,
   });
 
-  asArray(timeYears).forEach(year => {
-    const timeId = addInstant(builder, year);
-    if (timeId) {
-      builder.addEdge({
-        type: 'OccuredAt',
-        source: id,
-        target: timeId,
-        label: 'date',
-        properties: { certainty },
-      });
-    }
+  asArray(timeSpecs).forEach(spec => {
+    addTime(builder, id, spec, certainty);
   });
 
   return id;

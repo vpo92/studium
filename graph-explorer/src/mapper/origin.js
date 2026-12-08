@@ -1,29 +1,19 @@
 import {
   asArray,
   certaintyFrom,
-  cleanText,
   displayText,
   entryValue,
   extractProblem,
   firstEntry,
   isPlaceholder,
   joinNotes,
-  parseDateMeta,
 } from './normalize.js';
 import { factoidId } from './ids.js';
 import { addFactoid } from './factoid.js';
+import { buildEntryDateSpecs } from './dates.js';
 import { addEntryPlaces, addZone } from './geo.js';
 import { addFactoidPeople } from './persons.js';
 import { addFactoidSources, addFactoidTitles } from './sources.js';
-
-function yearsFromEntry(entry) {
-  return parseDateMeta(entry).flatMap(date => {
-    if (date.kind === 'instant') {
-      return [date.date];
-    }
-    return [date.begin, date.finish].filter(value => value !== null && value !== undefined);
-  });
-}
 
 function extractDioceseName(entry) {
   const meta = entry?.meta || {};
@@ -80,7 +70,12 @@ function addOriginEntry(builder, {
     ppId,
     role: field,
     roleNode: null,
-    timeYears: yearsFromEntry(entry),
+    timeSpecs: buildEntryDateSpecs(entry, {
+      builder,
+      reference,
+      section: 'origin',
+      field,
+    }),
   });
 
   const meta = entry?.meta || {};
@@ -152,7 +147,12 @@ export function buildOriginSection(fiche, builder, context) {
         ppId,
         role: 'diocese',
         roleNode: null,
-        timeYears: yearsFromEntry(dioceseEntry),
+        timeSpecs: buildEntryDateSpecs(dioceseEntry, {
+          builder,
+          reference,
+          section: 'origin',
+          field: 'diocese',
+        }),
       });
 
       if (zone) {

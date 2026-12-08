@@ -155,8 +155,9 @@ test('fiche 487 : origin et professionalCareer', () => {
   assert.ok(nodeByLabel(graph, 'Role', 'enseignant'));
   assert.ok(nodeByLabel(graph, 'Person', 'IVO'));
   assert.ok(nodeByLabel(graph, 'Person', 'RODOLPHE'));
-  assert.ok(nodeById(graph, 'instant:1200'));
-  assert.ok(nodeById(graph, 'instant:1225'));
+  assert.ok(nodeById(graph, 'interval:1200:1225'));
+  assert.equal(nodeById(graph, 'interval:1200:1225').data.properties.begin, 1200);
+  assert.equal(nodeById(graph, 'interval:1200:1225').data.properties.finish, 1225);
 
   const sourceDocuments = nodesOfType(graph, 'Document')
     .filter(node => node.data.properties.doc_type === 'SOURCE');
@@ -207,10 +208,12 @@ test('fiche 50875 : origin, précepteur et fonctions universitaires', () => {
 
   assert.ok(nodeByLabel(graph, 'Role', 'lecteur'));
   assert.ok(nodeByLabel(graph, 'Role', 'maître régent'));
-  assert.ok(nodeById(graph, 'instant:1271'));
-  assert.ok(nodeById(graph, 'instant:1277'));
-  assert.ok(nodeById(graph, 'instant:1285'));
-  assert.ok(nodeById(graph, 'instant:1291'));
+  assert.ok(nodeById(graph, 'interval:1271:1277'));
+  assert.ok(nodeById(graph, 'interval:1285:1291'));
+  assert.ok(nodeById(graph, 'instant:1286'));
+  assert.ok(nodeById(graph, 'instant:1308'));
+  assert.ok(nodeById(graph, 'instant:1310'));
+  assert.ok(nodeById(graph, 'interval:1311:1312'));
   assert.ok(graph.edges.some(edge => edge.data.type === 'ReferTo'));
 });
 
@@ -286,4 +289,140 @@ test('toutes les relations pointent vers des nœuds existants', () => {
     assert.ok(ids.has(edge.data.target), `cible absente: ${edge.data.target}`);
   });
   assert.equal(graph.warnings.some(warning => warning.code.startsWith('missing_')), false);
+});
+
+test('T10 : NEAR, BEFORE, AFTER et qualificatifs d’intervalle', () => {
+  const graph = buildGraph({
+    _id: 'test-id',
+    reference: '999996',
+    title: 'Test temporalité',
+    identity: { name: [{ value: 'Test TEMPOREL' }] },
+    professionalCareer: {
+      universityFunction: [
+        { value: 'Lecteur à Paris', meta: { dates: [{ type: 'NEAR', date: 1265 }] } },
+        { value: 'Lecteur à Rome', meta: { dates: [{ type: 'BEFORE', date: 1278 }] } },
+        { value: 'Lecteur à Lyon', meta: { dates: [{ type: 'AFTER', date: 1280 }] } },
+        { value: 'Lecteur à Reims (vers 1270)', meta: { dates: [{ type: 'SIMPLE', date: 1270 }] } },
+        {
+          value: 'Lecteur à Bologne',
+          meta: {
+            dates: [{
+              type: 'INTERVAL',
+              startDate: { type: 'BEFORE', date: 1268 },
+              endDate: { type: 'AFTER', date: 1270 },
+            }],
+          },
+        },
+      ],
+    },
+  });
+
+  assert.ok(nodeById(graph, 'instant:1265'));
+  assert.ok(nodeById(graph, 'instant:1278'));
+  assert.ok(nodeById(graph, 'instant:1280'));
+  assert.ok(nodeById(graph, 'instant:1270'));
+  assert.ok(nodeById(graph, 'interval:1268:1270'));
+
+  const byTarget = target => graph.edges.find(edge =>
+    edge.data.type === 'OccuredAt' && edge.data.target === target
+  );
+  assert.equal(byTarget('instant:1265').data.properties.datingType, 'approximatif');
+  assert.equal(byTarget('instant:1278').data.properties.datingType, 'ante');
+  assert.equal(byTarget('instant:1280').data.properties.datingType, 'post');
+  assert.equal(byTarget('instant:1270').data.properties.datingType, 'approximatif');
+  assert.equal(byTarget('interval:1268:1270').data.properties.beginDatingType, 'ante');
+  assert.equal(byTarget('interval:1268:1270').data.properties.finishDatingType, 'post');
+});
+
+test('T10 : intervalles ouverts et date non interprétable', () => {
+  const graph = buildGraph({
+    _id: 'test-id',
+    reference: '999995',
+    title: 'Test intervalles ouverts',
+    identity: { name: [{ value: 'Test OUVERT' }] },
+    professionalCareer: {
+      universityFunction: [
+        {
+          value: 'Fonction à partir de 1252',
+          meta: {
+            dates: [{
+              type: 'INTERVAL',
+              startDate: { type: 'SIMPLE', date: 1252 },
+              endDate: null,
+            }],
+          },
+        },
+        {
+          value: 'Fonction jusqu’en 1300',
+          meta: {
+            dates: [{
+              type: 'INTERVAL',
+              startDate: null,
+              endDate: { type: 'SIMPLE', date: 1300 },
+            }],
+          },
+        },
+        {
+          value: 'Fonction sans date exploitable',
+          meta: { dates: [{ type: 'SIMPLE', date: 'inconnue' }] },
+        },
+      ],
+    },
+  });
+
+  const openEnd = nodeById(graph, 'interval:1252:open');
+  assert.ok(openEnd);
+  assert.equal(openEnd.data.properties.finish, undefined);
+  assert.equal(openEnd.data.properties.open_end, true);
+
+  const openStart = nodeById(graph, 'interval:open:1300');
+  assert.ok(openStart);
+  assert.equal(openStart.data.properties.begin, undefined);
+  assert.equal(openStart.data.properties.open_start, true);
+
+  assert.ok(graph.warnings.some(warning => warning.code === 'ambiguous_date'));
+});
+
+test('datesOfLife : qualificatifs des deux extrémités', () => {
+  const graph = buildGraph({
+    _id: 'test-id',
+    reference: '999994',
+    title: 'Test dates de vie',
+    identity: {
+      name: [{ value: 'Test VIE' }],
+      datesOfLife: [{
+        value: 'vers 1200-1250',
+        meta: {
+          dates: [{
+            type: 'INTERVAL',
+            startDate: { type: 'NEAR', date: 1200 },
+            endDate: { type: 'AFTER', date: 1250 },
+          }],
+        },
+      }],
+    },
+  });
+
+  const birth = factoidNodes(graph)
+    .find(node => node.data.properties.description.startsWith('Naissance'));
+  const death = factoidNodes(graph)
+    .find(node => node.data.properties.description.startsWith('Décès'));
+  assert.ok(birth);
+  assert.ok(death);
+
+  const edgeFor = factoid => graph.edges.find(edge =>
+    edge.data.type === 'OccuredAt' && edge.data.source === factoid.data.id
+  );
+  assert.equal(edgeFor(birth).data.properties.datingType, 'approximatif');
+  assert.equal(edgeFor(death).data.properties.datingType, 'post');
+  assert.equal(nodesOfType(graph, 'TimeInterval').length, 0);
+});
+
+test('vecteur 385 : les dates professionnelles en intervalle deviennent TimeInterval', () => {
+  const graph = buildGraph(loadFixture('385'));
+  assert.ok(nodeById(graph, 'interval:1268:1269'));
+  assert.ok(nodeById(graph, 'interval:1242:1248'));
+  assert.ok(nodeById(graph, 'instant:1248'));
+  assert.ok(nodeById(graph, 'instant:1256'));
+  assert.equal(nodesOfType(graph, 'TimeInterval').length >= 5, true);
 });

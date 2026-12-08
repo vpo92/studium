@@ -52,7 +52,7 @@ export class GraphBuilder {
     return node;
   }
 
-  addEdge({ type, source, target, label, properties }) {
+  addEdge({ type, source, target, label, properties, discriminator }) {
     if (!this.nodes.has(source)) {
       this.addWarning('missing_source', `Relation ${type} : nœud source absent (${source}).`);
       return null;
@@ -62,7 +62,8 @@ export class GraphBuilder {
       return null;
     }
 
-    const id = `${type}:${source}->${target}`;
+    const suffix = discriminator ? `#${discriminator}` : '';
+    const id = `${type}:${source}->${target}${suffix}`;
     const existing = this.edges.get(id);
     if (existing) {
       existing.data.properties = {

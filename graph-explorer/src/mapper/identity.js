@@ -19,6 +19,7 @@ import {
   physicalPersonId,
 } from './ids.js';
 import { addFactoid } from './factoid.js';
+import { buildLifeDateSpecs } from './dates.js';
 
 function firstClean(value) {
   const text = cleanText(entryValue(value));
@@ -111,6 +112,7 @@ export function buildIdentitySection(fiche, builder, referenceContext) {
   const lifeEntry = firstEntry(identity.datesOfLife);
   if (lifeEntry) {
     const life = parseDatesOfLife(lifeEntry);
+    const lifeSpecs = buildLifeDateSpecs(life, { builder, reference });
     const notes = joinNotes(entryComments(lifeEntry));
 
     if (life.birth !== null) {
@@ -125,7 +127,7 @@ export function buildIdentitySection(fiche, builder, referenceContext) {
         ppId,
         role: 'datesOfLife',
         roleNode: null,
-        timeYears: [life.birth],
+        timeSpecs: lifeSpecs.birth ? [lifeSpecs.birth] : [],
       });
     }
 
@@ -141,7 +143,7 @@ export function buildIdentitySection(fiche, builder, referenceContext) {
         ppId,
         role: 'datesOfLife',
         roleNode: null,
-        timeYears: [life.death],
+        timeSpecs: lifeSpecs.death ? [lifeSpecs.death] : [],
       });
     }
 
@@ -175,7 +177,7 @@ export function buildIdentitySection(fiche, builder, referenceContext) {
       ppId,
       role: 'status',
       roleNode: resolved,
-      timeYears: [],
+      timeSpecs: [],
     });
 
     if (!resolved) {

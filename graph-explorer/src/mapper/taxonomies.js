@@ -29,6 +29,9 @@ function maps() {
     cached = {
       ranks,
       roles,
+      datingTypes: buildMap(data.datingTypes),
+      precisions: buildMap(data.precisions),
+      granularities: buildMap(data.granularities),
       roleEntriesByLength: Array.from(roles.entries())
         .sort(([a], [b]) => b.length - a.length),
     };
@@ -116,6 +119,25 @@ export function resolveRoleFromText(value) {
   }
 
   return null;
+}
+
+/**
+ * Résout un type source (`SIMPLE`, `NEAR`, `BEFORE`, `AFTER`) ou un mot
+ * (« vers », « avant »…) vers le terme canonique de T10.
+ */
+export function resolveDatingType(value) {
+  const key = normKey(value);
+  return key ? maps().datingTypes.get(key) || null : null;
+}
+
+export function resolvePrecision(value) {
+  const key = normKey(value);
+  return key ? maps().precisions.get(key) || null : null;
+}
+
+export function resolveGranularity(value) {
+  const key = normKey(value);
+  return key ? maps().granularities.get(key) || null : null;
 }
 
 /** Maps courantes, utiles pour l'inspection ou les tests. */
