@@ -110,6 +110,20 @@ export function addMoralEntity(builder, name) {
   return { id, label };
 }
 
+/** R81 : localisation d'une MoralEntity dans un Place. */
+export function addLocatedIn(builder, moralEntityId, placeId, certainty) {
+  if (!moralEntityId || !placeId) {
+    return null;
+  }
+  return builder.addEdge({
+    type: 'locatedIn',
+    source: moralEntityId,
+    target: placeId,
+    label: 'situé à',
+    properties: { certainty },
+  });
+}
+
 /**
  * Crée les lieux/zones d'une EI, puis les relations du Factoid vers eux.
  * Un lieu et une zone présents dans la même EI sont reliés par isLocated.
@@ -252,7 +266,11 @@ export function addEntryInstitutions(builder, {
         type: relationType,
         source: factoidId,
         target: node.id,
-        label: relationType === 'hasFunctionIn' ? 'fonction dans' : 'rôle dans',
+        label: relationType === 'hasFunctionIn'
+          ? 'fonction dans'
+          : relationType === 'belongedTo'
+            ? 'appartient à'
+            : 'rôle dans',
         properties: { certainty },
       });
     });

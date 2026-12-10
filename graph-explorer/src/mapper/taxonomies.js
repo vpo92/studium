@@ -34,6 +34,8 @@ function maps() {
       granularities: buildMap(data.granularities),
       roleEntriesByLength: Array.from(roles.entries())
         .sort(([a], [b]) => b.length - a.length),
+      rankEntriesByLength: Array.from(ranks.entries())
+        .sort(([a], [b]) => b.length - a.length),
     };
     cachedRevision = revision;
   }
@@ -113,6 +115,37 @@ export function resolveRoleFromText(value) {
         kind: 'role',
         term,
         id: `role:${normKey(term)}`,
+        label: term,
+      };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Tente d'extraire un grade T4 d'une valeur libre.
+ * Ex. « Bachelier (biblique) en théologie (Paris) » → bachelier biblique ;
+ *      « Maître ès arts (Paris) » → maître ès arts.
+ * Les termes les plus longs sont testés d'abord pour éviter que « maître »
+ * ne capture « maître ès arts ».
+ */
+export function resolveRankFromText(value) {
+  const cleaned = normKey(value);
+  if (!cleaned) {
+    return null;
+  }
+  const padded = ` ${cleaned} `;
+
+  for (const [key, term] of maps().rankEntriesByLength) {
+    if (key.length < 3) {
+      continue;
+    }
+    if (padded.includes(` ${key} `)) {
+      return {
+        kind: 'rank',
+        term,
+        id: `rank:${normKey(term)}`,
         label: term,
       };
     }

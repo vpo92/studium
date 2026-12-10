@@ -561,7 +561,7 @@ function graphStyle() {
       },
     },
     {
-      selector: 'edge[type = "TookPlaceAt"], edge[type = "TookPlaceIn"], edge[type = "isLocated"]',
+      selector: 'edge[type = "TookPlaceAt"], edge[type = "TookPlaceIn"], edge[type = "isLocated"], edge[type = "locatedIn"]',
       style: {
         'line-color': '#4f9d69',
         'target-arrow-color': '#4f9d69',

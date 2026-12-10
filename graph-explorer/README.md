@@ -8,9 +8,9 @@ Petite application web Node.js qui :
 4. permet de visualiser et modifier les taxonomies de conversion (rôles, grades,
    temporalité, zones, villes et diocèses).
 
-**Itération 2** : les sections `reference`, `identity`, `origin` et
-`professionalCareer` sont chargées, affichées et converties. Les autres sections
-seront ajoutées itérativement.
+**Itération 3** : les sections `reference`, `identity`, `curriculum`, `origin`
+et `professionalCareer` sont chargées, affichées et converties. Les autres
+sections seront ajoutées itérativement.
 
 Le projet utilise **Node.js 26 LTS** et n'est pas intégré à l'API historique
 (`api/`, Node 8) afin de ne pas perturber l'existant. Il peut être déplacé ou
@@ -73,7 +73,7 @@ Le serveur lit aussi, sans écraser les variables existantes, `graph-explorer/.e
 | `GET /taxonomies.html` | page de visualisation et d'édition des taxonomies |
 | `GET /api/health` | état du serveur, version Node, source |
 | `GET /api/fixtures` | liste des fixtures disponibles |
-| `GET /api/references/:reference` | charge la fiche et renvoie `reference`, `identity`, `origin`, `professionalCareer` |
+| `GET /api/references/:reference` | charge la fiche et renvoie `reference`, `identity`, `curriculum`, `origin`, `professionalCareer` |
 | `POST /api/convert` | convertit `{ "reference": "487" }` en graphe |
 | `GET /api/taxonomies` | renvoie les rôles (T3), grades (T4), temporalité (T10), zones et villes |
 | `PUT /api/taxonomies/:key` | enregistre `roles`, `ranks`, `datingTypes`, `precisions`, `granularities`, `zones` ou `cities` |
@@ -120,6 +120,33 @@ Réponse de conversion :
   si la valeur est reconnue ;
 - réification `Participate` :
   `HAS_PARTICIPATION`, `PARTICIPATES_IN`, `WITH_RANK` / `WITH_ROLE`.
+
+### Section `curriculum` (Cursus)
+
+- `preUniversity` → `Factoid` `Formation préscolaire/universitaire` ; le lieu
+  et/ou l'institution sont rattachés par `TookPlaceAt` / `hasRoleIn` ;
+- `university` → `Factoid` `Études universitaires`, `Rank` T4 `étudiant` ;
+  une ville seule (`Paris`, `Oxford`, `Padoue`…) est interprétée comme
+  l'université de cette ville (T11) : `hasRoleIn` vers la `MoralEntity`
+  « Université de <ville> » et `locatedIn` vers le `Place` correspondant.
+  Une institution explicite (`couvent`, `collège`, `studium`, etc.) prime et
+  une `faculté`/`nation` est créée en plus de l'université. Une ville hors
+  T11 reste un `Place` de repli avec l'avertissement `unknown_university` ;
+- `grades` → `Factoid` `Grade`, `Rank` T4 extrait du texte, `Participate` et
+  lieu d'obtention (`meta.places` ou parenthèses telles que « (Paris) ») ;
+  contrairement à `university`, `grades` conserve `TookPlaceAt` vers le lieu
+  de collation du grade ;
+- `universityCollege` → `Factoid` `Collège` + `belongedTo` vers la
+  `MoralEntity` du collège ;
+- `collegeFundations` → `Factoid` `Fondation de collège`, `Role` `fondateur`
+  et `hasRoleIn` vers l'institution fondée ;
+- les institutions de cursus (université, collège, couvent, abbaye) sont
+  localisées par `locatedIn` vers le `Place` de la même EI ; le `Factoid` garde
+  son éventuel `TookPlaceAt` pour les champs autres que `university` ;
+- comme pour les autres sections, les dates deviennent `OccuredAt` /
+  `Time` (T10), les références des `Document` `SOURCE` + `ReferTo`, les
+  personnes citées des `Person` + `LinkedTo`, et l'incertitude est portée par
+  `certainty` / `problem`.
 
 ### Section `origin`
 
@@ -222,13 +249,16 @@ graph-explorer/
 │       ├── taxonomyStore.js  # lecture/écriture et validation des taxonomies
 │       ├── resources/
 │       │   ├── taxonomies.json        # rôles, grades, T10, alias
+│       │   ├── universities.json      # T11 : ville → université
 │       │   └── geo-classification.json # zones, villes, diocèses
 │       ├── factoid.js        # fabrique Factoid / Participate / Time
-│       ├── geo.js            # Place, Zone, MoralEntity
+│       ├── geo.js            # Place, Zone, MoralEntity, locatedIn
+│       ├── universities.js   # résolution T11
 │       ├── persons.js        # Person citée
 │       ├── sources.js        # Document source, ReferTo, titres cités
 │       ├── reference.js      # section reference
 │       ├── identity.js       # section identity
+│       ├── curriculum.js     # section curriculum (cursus)
 │       ├── origin.js         # section origin
 │       └── professional.js   # section professionalCareer
 ├── public/                   # pages, CSS, JS, Cytoscape
@@ -242,20 +272,28 @@ cd graph-explorer
 npm test
 ```
 
-Les tests couvrent les fixtures 487, 385, 1533 et 50875, les sections
-`origin` et `professionalCareer`, les qualificatifs T10, les intervalles ouverts,
-les dates non interprétables, le cas d'un statut inconnu, le déterminisme de la
-conversion, l'intégrité des arcs et les routes API en mode fixtures. La page et
-l'API des taxonomies sont testées dans un répertoire temporaire
-(`TAXONOMY_DATA_DIR`), afin de ne pas modifier les fichiers réels.
+Les tests couvrent les fixtures 487, 385, 1533, 50875, 58754, 12000 et 4925,
+les sections `curriculum`, `origin` et `professionalCareer`, les grades et
+lieux d'obtention, la métonymie universitaire D21 (`Paris` → `Université de
+Paris`), les liens `locatedIn`, les qualificatifs T10, les intervalles
+ouverts, les dates non interprétables, le cas d'un statut inconnu, le
+déterminisme de la conversion, l'intégrité des arcs et les routes API en mode
+fixtures. La page et l'API des taxonomies sont testées dans un répertoire
+temporaire (`TAXONOMY_DATA_DIR`), afin de ne pas modifier les fichiers réels.
 
 ## Limites de cette itération
 
-- Seules `reference`, `identity`, `origin` et `professionalCareer` sont
-  affichées et converties.
+- Seules `reference`, `identity`, `curriculum`, `origin` et
+  `professionalCareer` sont affichées et converties.
+- Le rôle `écolier` prévu par R34 pour `curriculum.preUniversity` n'existe pas
+  encore dans T3 : aucun nœud `Role` n'est créé pour ce champ et un
+  avertissement `taxonomy_reject` est produit. Il faut l'ajouter explicitement
+  à la taxonomie pour fermer cet écart.
 - Les taxonomies éditables couvrent pour l'instant T3 (rôles), T4 (grades),
-  T10 (temporalité) et la classification géographique. Les autres fichiers de la
-  spécification (T1, T2, T5–T9) restent à externaliser.
+  T10 (temporalité) et la classification géographique. T11
+  (`universities.json`) est une liste contrôlée statique, non éditable depuis
+  la page Taxonomies ; les autres fichiers de la spécification (T1, T2,
+  T5–T9) restent à externaliser.
 - Les précisions et granularités restent limitées à `year` : les dates jour/mois
   ne sont pas décomposées dans cette itération.
 - La classification `Place`/`Zone` repose sur

@@ -24,6 +24,12 @@ function ficheSections(fiche) {
       value: fiche?.identity ?? null,
     },
     {
+      key: 'curriculum',
+      label: 'Cursus',
+      description: 'Formation, études, grades, collèges',
+      value: fiche?.curriculum ?? null,
+    },
+    {
       key: 'origin',
       label: 'Origine',
       description: 'Naissance, diocèse, mobilité',
@@ -48,7 +54,7 @@ function responsePayload(loaded) {
     sourceLabel: loaded.sourceLabel,
     sections: ficheSections(fiche),
     warnings: loaded.warnings || [],
-    scope: ['reference', 'identity', 'origin', 'professionalCareer'],
+    scope: ['reference', 'identity', 'curriculum', 'origin', 'professionalCareer'],
   };
 }
 
@@ -63,7 +69,7 @@ export function createApp() {
       node: process.version,
       source: config.source,
       mongoConfigured: Boolean(config.mongoUrl),
-      scope: ['reference', 'identity', 'origin', 'professionalCareer'],
+      scope: ['reference', 'identity', 'curriculum', 'origin', 'professionalCareer'],
     });
   });
 

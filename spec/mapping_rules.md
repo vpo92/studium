@@ -220,6 +220,14 @@ Le champ `meta.places[]` d'une EI génère un nœud `Place` {`place_description`
 œuvre ou un objet, détecté via `meta.titles` — ex. « sentence sur le
 Talmud ».)
 
+**Exception `curriculum.university` (D21)** : une ville présente dans
+`meta.places` désigne par métonymie l'université de cette ville. Elle produit
+une `Moral entity` « Université de <ville> » et une relation `hasRoleIn`,
+**et non** un `Place` / `TookPlaceAt` depuis le `Factoid`. La ville reste
+néanmoins présente comme `Place` pour localiser l'université via `locatedIn`
+(R81). Une ville hors liste T11 reste un `Place` de repli et est signalée
+(`unknown_university`).
+
 #R9
 Le champ `meta.zone`/`meta.zones` (ou un lieu identifié comme région, ou un
 diocèse — D8) génère un nœud `Zone` {`zone_description`} et une relation
@@ -241,6 +249,17 @@ diocèse, région — ressource `geo-classification.json`, alimentée notamment 
 `api/resources/json/birthplace.json` et `dioceses-studium-points.json`), elle
 génère un nœud `Place` ou `Zone` et la relation `TookPlaceAt`/`TookPlaceIn`
 correspondante, **et non** un `Moral entity`. Le cas est journalisé (R80).
+
+**Précédence dans `curriculum.university` (D21)** : la résolution suit
+l'ordre suivant :
+1. une institution explicite (`couvent`, `abbaye`, `collège`, `école`,
+   `studium`, `séminaire`, `prieuré`, `cloître`) est créée comme `Moral entity`
+   et prime sur la métonymie universitaire ;
+2. une sous-institution universitaire (`faculté`, `nation`) est créée comme
+   `Moral entity` en plus de l'université éventuelle ;
+3. à défaut, une ville de T11 produit une `Moral entity` « Université de
+   <ville> » ;
+4. une ville hors T11 reste un `Place` et est signalée (`unknown_university`).
 
 #R11
 Les personnes citées — mentions `$Nom, qualité$` dans `value`/`comment` et
@@ -402,15 +421,29 @@ si le texte inverse « X est son élève », inverser le sens).
 « écolier » + `TookPlaceAt`/`hasRoleIn` selon R8/R10.
 
 #R35
-`university` → `Factoid` « Études universitaires » + `Role` « étudiant » via
-le nœud `Participate` + `hasRoleIn` (l'université, `Moral entity`) + `TookPlaceAt`
-(ville, R8) + `OccuredAt` (R6). Ex. « Paris vers 1180-1225 » : Place=Paris,
-TimeInterval=1180→1225 ; `datingType` non renseigné (D4).
+`university` → `Factoid` « Études universitaires » + `Rank` « étudiant » via
+le nœud `Participate` + `OccuredAt` (R6), et résolution contextuelle de
+l'entité d'accueil selon D21 :
+- `hasRoleIn` vers la `Moral entity` de l'université ou de l'institution
+  explicite ;
+- `TookPlaceAt` est réservé aux cas de repli où la ville n'est pas une
+  université connue (R8) ; pour une université ou une institution explicite,
+  la localisation est portée par `locatedIn` `Moral entity → Place` (R81).
+
+Ex. « Paris vers 1180-1225 » : `Moral entity`=Université de Paris,
+`locatedIn` vers `Place` Paris, `TimeInterval`=1180→1225 ; `datingType` non
+renseigné (D4). Ex. « Paris au couvent (dominicain) de Paris
+(Saint-Jacques) » : le couvent est l'institution explicite, Paris reste le
+`Place` de localisation ; aucune « Université de Paris » n'est créée.
 
 #R36
 `grades` → nœud `Rank` {`rankname` ← grade (« Maître ès arts », « bachelier »
 …)} + nœud `Participate` liant `Factoid` et `Rank` (D20) ; le lieu d'obtention via
 `TookPlaceAt` (parenthèses « (Paris) » extraites de `value` → `Place`).
+La distinction avec R35/D21 est volontaire : `grades` exprime le lieu de
+collation du grade ; `curriculum.university` exprime l'institution
+universitaire. Une même ville peut donc être `Place` dans `grades` et
+localiser une `Moral entity` université via `locatedIn`.
 
 #R37
 `universityCollege` → `Factoid` « Collège » + `belongedTo` vers la `Moral
@@ -731,12 +764,22 @@ Clés JSON non reconnues (ex. `undefined` observé dans des opus, `medecine`
 vs `medicine`) → journalisées en rapport de migration, jamais ignorées en
 silence.
 
+#R81
+Lorsqu'une `Moral entity` (université, collège, couvent, institution) est
+localisée dans un `Place` connu de la même EI ou de la même fiche, créer
+`(Moral entity)-[:locatedIn {certainty}]->(Place)`. Cette relation porte la
+localisation de l'institution, distincte du lieu du fait
+(`Factoid -[:TookPlaceAt]-> Place`). Le `Place` peut lui-même être relié à une
+`Zone` par `isLocated` (R9). `locatedIn` ne remplace pas `TookPlaceAt` pour
+les autres sections ; il est utilisé lorsque le lieu qualifie l'institution et
+non le fait.
+
 ---
 
 ## Points ouverts — informations manquantes
 
 Ces questions ont toutes été **tranchées** : les décisions consolidées
-(D1–D20) figurent en section P et les taxonomies qui en découlent en
+(D1–D21) figurent en section P et les taxonomies qui en découlent en
 section Q. Le tableau ci-dessous est conservé comme historique ; chaque
 règle du corps du document renvoie désormais aux décisions `Dx` et non
 plus aux questions `Qx`.
@@ -819,6 +862,7 @@ décision prime sur tout texte de règle antérieur en cas de contradiction.
 | D18 | Métadonnées de fiche : nœud **`Document` de type « Fiche »** par référence, porteur de `title`/`link`, point d'attache de la bibliographie ; `raw`/`extras` hors graphe. | R75, R78–R79 |
 | D19 | `PhysicalPerson` **unique par `reference`** ; les `_id` multiples sont agrégés dans `mongo_ids`. | R1, clés de fusion |
 | D20 | Réification : **seule `Participate`** reçoit un nœud intermédiaire (arity personne × factoid × rôle/rank) ; les autres relations n-aires restent des arcs binaires typés. | R4–R9, R35–R47 |
+| D21 | **Métonymie universitaire** : dans `curriculum.university`, une ville seule désigne l'université de cette ville (`Moral entity` « Université de <ville> »), pas un `Place` ni un `TookPlaceAt`. Une institution explicite (`couvent`, `collège`, `studium`, etc.) prime ; une `faculté`/`nation` est une sous-institution créée en plus de l'université. La ville reste un `Place` localisant l'institution via `locatedIn` (R81). Une ville hors T11 reste un `Place` de repli avec `unknown_university`. | R8, R10, R35, R81 |
 
 ### P.1 — Nommage canonique (exécution de D12)
 
@@ -1056,3 +1100,26 @@ Correspondances par défaut, éditables et complétables par alias :
 Les quatre types source doivent toujours rester résolubles, directement ou par
 alias ; `year` doit rester présent dans les précisions et granularités. Une
 résolution impossible produit `taxonomy_reject` et l'absence de la propriété.
+
+### T11 — universités (décision D21)
+
+Liste contrôlée des villes universitaires et de leur libellé d'institution :
+
+```text
+Paris → Université de Paris
+Oxford → Université d'Oxford
+Cambridge → Université de Cambridge
+Bologne → Université de Bologne
+Padoue → Université de Padoue
+Cologne → Université de Cologne
+Montpellier → Université de Montpellier
+Naples → Université de Naples
+Vienne → Université de Vienne
+...
+```
+
+Chaque entrée porte un libellé canonique et des alias (formes latines,
+vernaculaires, variantes orthographiques). La liste est matérialisée dans
+`universities.json` (T11). La ville sert de `Place` pour `locatedIn` (R81).
+Une ville absente de T11 n'est pas transformée en université : elle reste un
+`Place` et produit `unknown_university`.

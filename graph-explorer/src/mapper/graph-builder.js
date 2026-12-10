@@ -107,7 +107,7 @@ export class GraphBuilder {
     return node;
   }
 
-  toJSON(scope = ['reference', 'identity', 'origin', 'professionalCareer']) {
+  toJSON(scope = ['reference', 'identity', 'curriculum', 'origin', 'professionalCareer']) {
     const nodes = Array.from(this.nodes.values())
       .sort((a, b) => a.data.id.localeCompare(b.data.id));
     const edges = Array.from(this.edges.values())

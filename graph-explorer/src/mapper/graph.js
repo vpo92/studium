@@ -1,11 +1,12 @@
 import { GraphBuilder } from './graph-builder.js';
 import { buildReferenceSection } from './reference.js';
 import { buildIdentitySection } from './identity.js';
+import { buildCurriculumSection } from './curriculum.js';
 import { buildOriginSection } from './origin.js';
 import { buildProfessionalCareerSection } from './professional.js';
 import { collectSelfKeys } from './persons.js';
 
-const SCOPE = ['reference', 'identity', 'origin', 'professionalCareer'];
+const SCOPE = ['reference', 'identity', 'curriculum', 'origin', 'professionalCareer'];
 
 export class GraphError extends Error {
   constructor(message, status = 422) {
@@ -17,7 +18,8 @@ export class GraphError extends Error {
 
 /**
  * Convertit une fiche Studium en graphe DAPHNE.
- * Itération 2 : `reference`, `identity`, `origin` et `professionalCareer`.
+ * Itération 3 : `reference`, `identity`, `curriculum`, `origin` et
+ * `professionalCareer`.
  */
 export function buildGraph(fiche) {
   if (!fiche || typeof fiche !== 'object' || Array.isArray(fiche)) {
@@ -38,6 +40,7 @@ export function buildGraph(fiche) {
   };
 
   buildIdentitySection(fiche, builder, context);
+  buildCurriculumSection(fiche, builder, context);
   buildOriginSection(fiche, builder, context);
   buildProfessionalCareerSection(fiche, builder, context);
 

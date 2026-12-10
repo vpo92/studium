@@ -236,11 +236,11 @@ function normalizeTaxonomyData(raw) {
     updated_at: raw?.updated_at || null,
     roles: normalizeTaxonomyEntry(raw?.roles, 'roles', {
       label: 'Rôles (T3)',
-      description: 'Rôles et fonctions reconnus dans identity.status et professionalCareer.',
+      description: 'Rôles et fonctions reconnus dans identity.status, curriculum et professionalCareer.',
     }),
     ranks: normalizeTaxonomyEntry(raw?.ranks, 'ranks', {
       label: 'Grades (T4)',
-      description: 'Grades universitaires reconnus dans identity.status.',
+      description: 'Grades universitaires reconnus dans identity.status et curriculum.grades.',
     }),
     datingTypes: normalizeTaxonomyEntry(raw?.datingTypes, 'datingTypes', {
       label: 'Types de datation (T10)',

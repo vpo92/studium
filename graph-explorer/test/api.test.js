@@ -20,6 +20,10 @@ test('API : charger et convertir une fiche en mode fixtures', async t => {
     path.join(resources, 'geo-classification.json'),
     path.join(taxonomyDir, 'geo-classification.json')
   );
+  await copyFile(
+    path.join(resources, 'universities.json'),
+    path.join(taxonomyDir, 'universities.json')
+  );
   process.env.TAXONOMY_DATA_DIR = taxonomyDir;
 
   const { createApp } = await import('../src/app.js');
@@ -57,20 +61,21 @@ test('API : charger et convertir une fiche en mode fixtures', async t => {
   assert.equal(healthResponse.status, 200);
   const health = await healthResponse.json();
   assert.equal(health.status, 'ok');
-  assert.deepEqual(health.scope, ['reference', 'identity', 'origin', 'professionalCareer']);
+  assert.deepEqual(health.scope, ['reference', 'identity', 'curriculum', 'origin', 'professionalCareer']);
 
   const ficheResponse = await fetch(`${base}/api/references/487`);
   assert.equal(ficheResponse.status, 200);
   const loaded = await ficheResponse.json();
   assert.equal(loaded.reference, '487');
-  assert.equal(loaded.sections.length, 4);
+  assert.equal(loaded.sections.length, 5);
   assert.deepEqual(
     loaded.sections.map(section => section.key),
-    ['reference', 'identity', 'origin', 'professionalCareer']
+    ['reference', 'identity', 'curriculum', 'origin', 'professionalCareer']
   );
   assert.equal(loaded.sections[1].value.name[0].value, 'ALEXANDER de Villa Dei');
-  assert.equal(loaded.sections[2].value.birthPlace[0].value, 'Normandie (Ville-Dieu).');
-  assert.ok(loaded.sections[3].value.universityFunction.length >= 1);
+  assert.ok(loaded.sections[2].value.university.length >= 1);
+  assert.equal(loaded.sections[3].value.birthPlace[0].value, 'Normandie (Ville-Dieu).');
+  assert.ok(loaded.sections[4].value.universityFunction.length >= 1);
 
   const convertResponse = await fetch(`${base}/api/convert`, {
     method: 'POST',
@@ -84,6 +89,8 @@ test('API : charger et convertir une fiche en mode fixtures', async t => {
   assert.ok(converted.graph.edges.length > 0);
   assert.ok(converted.graph.nodes.some(node => node.data.id === 'physical_person:487'));
   assert.ok(converted.graph.nodes.some(node => node.data.id === 'interval:1200:1225'));
+  assert.ok(converted.graph.nodes.some(node => node.data.id === 'factoid_type:etudes_universitaires'));
+  assert.ok(converted.graph.nodes.some(node => node.data.id === 'factoid_type:grade'));
   assert.ok(converted.graph.edges.some(edge => edge.data.type === 'Main_name'));
 
   const missingResponse = await fetch(`${base}/api/references/000000`);

@@ -1,7 +1,7 @@
 # Spécification technique — projection du corpus Studium vers le graphe DAPHNE v2
 
-**Statut** : proposition d'implémentation, à valider avant codage.
-**Référence normative** : `spec/mapping_rules.md` (règles R1–R80, décisions D1–D20, taxonomies T1–T10).
+**Statut** : spécification de référence, mise à jour avec D21 (métonymie universitaire), T11 (`universities.json`) et la relation `locatedIn`.
+**Référence normative** : `spec/mapping_rules.md` (règles R1–R81, décisions D1–D21, taxonomies T1–T11).
 **Périmètre** : ingestion des fiches prosopographiques JSON de MongoDB vers Neo4j.
 **Source de vérité** : MongoDB. Neo4j est une couche dérivée, reconstructible, sans écriture
 retour vers MongoDB.
@@ -45,14 +45,14 @@ Principes à respecter dans l'implémentation :
    silencieusement dans le graphe.
 4. **Le modèle cible est celui de `mapping_rules.md`**, pas celui de l'implémentation actuelle.
    En cas d'écart, la spec de mapping gagne.
-5. **Les taxonomies sont fermées.** Une valeur hors T1–T9 ne crée pas de nœud ; elle reste
+5. **Les taxonomies sont fermées.** Une valeur hors T1–T11 ne crée pas de nœud ; elle reste
    dans `Factoid.description` et est signalée au rapport (R80).
 6. **Le traitement est réexécutable et déterministe.** Deux imports de la même fiche doivent
    produire exactement le même payload logique.
 
 ### 1.1 Démarche en bref
 
-1. **Figer les vocabulaires** : transformer T1–T9 en fichiers JSON versionnés et figer le
+1. **Figer les vocabulaires** : transformer T1–T11 en fichiers JSON versionnés et figer le
    catalogue `(section, champ) → FactoidType`.
 2. **Construire un payload en mémoire** : refondre `builder.js` pour produire un graphe
    complet d'une fiche sans accès Neo4j, testable en `--dry-run`.
@@ -267,6 +267,7 @@ propres à l'implémentation sont signalées `(technique)`.
 | `TookPlaceAt` | `Factoid` → `Place` | `certainty` ; `precision` réservée (absente en v1) | R8 |
 | `TookPlaceIn` | `Factoid` → `Zone` | `certainty` ; `precision` réservée (absente en v1) | R9 |
 | `isLocated` | `Place` → `Zone` | `certainty` | R9 |
+| `locatedIn` | `MoralEntity` → `Place` | `certainty` | R81, D21 |
 | `ReferTo` | `Factoid` → `Document` source ; `Document` œuvre → `Document` source ; `Document` fiche → `Document` source ; `Edition` → `Document` œuvre (travail éditorial) | `certainty`, `volume`, `pages` | R5, R66, R74–R77 |
 | `LinkedTo` | `Factoid` → `Person` / `Document` ; `Document` fiche → `PhysicalPerson` | `link_type`, `certainty` | R11, R12, R22–R33, R62–R73, R79 |
 | `ConnectedBy` | `PhysicalPerson` → `Person` | `kinship`, `certainty` | R24 |
@@ -649,7 +650,10 @@ Algorithme :
 
 1. `meta.zones` / `meta.zone` → `Zone`.
 2. `origin.diocese` → `Zone` (D8).
-3. `meta.places` → `Place` par défaut.
+3. `meta.places` → `Place` par défaut, **sauf dans `curriculum.university`** :
+   une ville universitaire de T11 produit une `MoralEntity` « Université de
+   <ville> » et un `locatedIn` vers le `Place` (D21/R35/R81) ; une ville hors
+   T11 reste un `Place` de repli avec `unknown_university`.
 4. Si un nom de `meta.places` est un diocèse connu (`api/resources/json/dioceses-studium-points.json`),
    une région ou un pays connu (liste `regions.json` à maintenir), le classer en `Zone`.
 5. Si une entrée contient à la fois un `Place` et une `Zone`, créer `isLocated`
@@ -678,6 +682,9 @@ Tout nom non classé reste `Place` et est signalé si le contexte suggère une r
 - Relation par défaut : `hasRoleIn` (R10).
 - Pour les fonctions : `hasFunctionIn` (R43, R44, R47).
 - Pour l'appartenance (collège, ordre) : `belongedTo` (R37, R42).
+- Localisation de l'institution : `locatedIn` {certainty} vers un `Place`
+  (R81). La ville du fait, quand elle existe, reste un `Place` ; le lien
+  `locatedIn` porte la localisation de l'institution, pas celle du `Factoid`.
 - Ne pas créer de `MoralEntity` pour les actes, les grades ou les rôles (T3) : un nom
   d'institution en tête de valeur ne suffit pas.
 - **Arbitrage lieu/institution (R10, exception)** : si une valeur de `meta.institutions`
@@ -686,6 +693,11 @@ Tout nom non classé reste `Place` et est signalé si le contexte suggère une r
   `TookPlaceAt`/`TookPlaceIn` au lieu d'un `MoralEntity`. Exemple : `Lyon` dans
   « Concile de Lyon » est une ville, pas une institution. Journaliser
   `institution_reclassified_as_place`.
+- **Métonymie universitaire (D21)** : dans `curriculum.university`, une ville
+  seule désigne l'université. La résolution suit la précédence :
+  institution explicite (`couvent`, `collège`, `studium`, etc.) > sous-institution
+  (`faculté`, `nation`) + université > université déduite de T11 > `Place` de repli.
+  Une ville hors T11 produit `unknown_university`.
 
 #### `Person`
 
@@ -777,7 +789,7 @@ déclarée dans `sections.js` avec : `factoidType`, `role`/`rank`, `personLink`,
 | Champ | `FactoidType` | Rôle / grade | Remarques |
 |---|---|---|---|
 | `preUniversity` | `Formation préscolaire/universitaire` | `Role: écolier` (voir note T3) | `Place`/`MoralEntity` |
-| `university` | `Études universitaires` | `Rank: étudiant` proposé (voir note T3) | `hasRoleIn` université, `TookPlaceAt` ville, `OccuredAt` |
+| `university` | `Études universitaires` | `Rank: étudiant` proposé (voir note T3) | `hasRoleIn` université, `locatedIn` ville (R81), `OccuredAt` ; `TookPlaceAt` seulement en repli si la ville n'est pas une université T11 |
 | `grades` | `Grade` | `Rank` T4 | lieu extrait des parenthèses `(Paris)` ou `meta.places` |
 | `universityCollege` | `Collège` | — | `belongedTo` vers `MoralEntity` |
 | `collegeFundations` | `Fondation de collège` | `Role: fondateur` | `hasRoleIn` vers le collège fondé |
@@ -1075,6 +1087,7 @@ Ne pas parser `mapping_rules.md` à l'exécution. Créer des fichiers JSON versi
 | `certainties.json` | T8 | §Q |
 | `incipit-kinds.json`, `edition-types.json`, `languages.json` | T9 | §Q |
 | `geo-classification.json` | `zones` (pays/régions) et `cities` (villes/diocèses) | `birthplace.json` (`City_Geonames`), `dioceses-studium-points.json` (`Chef_lieu`), liste manuelle |
+| `universities.json` | T11 : ville → libellé « Université de <ville> », alias | §Q T11 + liste manuelle |
 
 > Dans l'explorateur `graph-explorer`, les listes T3/T4/T10 sont regroupées dans
 > `src/mapper/resources/taxonomies.json` (`roles`, `ranks`, `datingTypes`,
@@ -1085,6 +1098,10 @@ Ne pas parser `mapping_rules.md` à l'exécution. Créer des fichiers JSON versi
 > chevauchements zone/ville sont refusés. La sauvegarde de T10 est refusée si
 > `SIMPLE`, `NEAR`, `BEFORE` ou `AFTER` n'est résolu par aucun terme ni alias,
 > ou si `year` disparaît des précisions/granularités.
+>
+> T11 (`universities.json`) est une liste contrôlée versionnée, non éditable
+> depuis la page Taxonomies dans cette itération. Elle peut être maintenue par
+> édition du fichier puis rechargement du serveur.
 
 Chaque fichier est chargé une fois au démarrage et exposé par `taxonomies.js` :
 
@@ -1097,6 +1114,7 @@ Chaque fichier est chargé une fois au démarrage et exposé par `taxonomies.js`
   datingTypes: new Map([[alias, canonical], ...]),
   precisions: new Map([...]),
   granularities: new Map([...]),
+  universities: new Map([[cityOrAlias, { label, city }], ...]),
   factoidTypes: new Map([[fieldKey, label], ...]),
   documentTypes: new Map([...]),
   genders: { male: 'M', female: 'F' },
@@ -1373,7 +1391,7 @@ lots de 500 à 1 000 éléments pour éviter les transactions trop grosses.
 | `Edition`/`Exemplaire`/`Incipit` | comptes attendus |
 | `Document` fiche | 1 par référence |
 | `ReferTo` bibliographique | comptes attendus |
-| taxonomies | aucune valeur hors T1–T9 créée comme nœud |
+| taxonomies | aucune valeur hors T1–T11 créée comme nœud |
 
 Les contrôles de type « aucun nœud `TimeInterval`/`Participate`/`Named` » de
 `verify.js` actuel doivent être **supprimés** : ces nœuds sont désormais attendus.
@@ -1400,7 +1418,7 @@ Types d'entrées `report.jsonl` :
 |---|---|
 | `unknown_field` | section/champ inconnu (R80) |
 | `unknown_section` | section inconnue |
-| `taxonomy_reject` | valeur hors T1–T9 |
+| `taxonomy_reject` | valeur hors T1–T11 |
 | `placeholder` | valeur vide/`?` ignorée |
 | `parse_error` | erreur de parsing d'une EI |
 | `duplicate_reference` | plusieurs `_id` pour une `reference` |
@@ -1536,7 +1554,7 @@ RETURN f.description, l.link_type, other.shortdesc;
 
 | Étape | Contenu | Dépendances |
 |---|---|---|
-| 0 | Geler les taxonomies JSON (T1–T9) et le catalogue `sections.js` | validation de `mapping_rules.md` |
+| 0 | Geler les taxonomies JSON (T1–T11) et le catalogue `sections.js` | validation de `mapping_rules.md` |
 | 1 | IR + `payload.js` + normalisation étendue | — |
 | 2 | Identité, `PhysicalPerson`, `Name`, dates de vie | étape 1 |
 | 3 | Fabrique `Factoid` + `Participate` + entités périphériques | étapes 1–2 |
@@ -1556,9 +1574,9 @@ réel, et non le modèle aplati actuel.
 
 ## 12. Critères d'acceptation
 
-1. **Conformité** : toutes les règles R1–R80 et décisions D1–D20 sont couvertes par le
+1. **Conformité** : toutes les règles R1–R81 et décisions D1–D21 sont couvertes par le
    catalogue et les tests.
-2. **Taxonomies** : aucune valeur hors T1–T9 n'est créée comme nœud ; les rejets sont
+2. **Taxonomies** : aucune valeur hors T1–T11 n'est créée comme nœud ; les rejets sont
    rapportés.
 3. **Pas de modèle interdit** : aucun `Object`, `PropertyName`, `Impact`, `HasProperty`,
    `Correspond`.
@@ -1576,6 +1594,13 @@ réel, et non le modèle aplati actuel.
    par élément.
 10. **Documentation** : `neo4j/graph_model.md` décrit le modèle réel et `spec/tech_spec.md`
     reste la référence d'implémentation.
+11. **D21** : dans `curriculum.university`, aucune ville universitaire T11 n'est créée
+    comme `Place` du `Factoid` ; elle produit une `MoralEntity` université et un
+    `locatedIn` vers le `Place`. Les institutions explicites priment.
+12. **Localisation** : dans `curriculum`, toute `MoralEntity` localisée par une ville de
+    la même EI porte un `locatedIn` vers le `Place`, sans remplacer les `TookPlaceAt`
+    propres aux autres sections. Les autres sections pourront étendre `locatedIn` dans
+    une itération ultérieure.
 
 ---
 
@@ -1674,7 +1699,7 @@ node scripts/import-neo4j.js --mongo --references 487,50875
 ## Annexe D — Définition de « terminé »
 
 - [ ] Le catalogue C–N est complet et testé.
-- [ ] Les taxonomies T1–T9 sont chargées et validées.
+- [ ] Les taxonomies T1–T11 sont chargées et validées.
 - [ ] `Factoid` + `Participate` + `Role`/`Rank` sont écrits conformément à D20.
 - [ ] Les `Time`, `Place`, `Zone`, `MoralEntity`, `Person`, `Document` sont fusionnés
       correctement et sans doublon.

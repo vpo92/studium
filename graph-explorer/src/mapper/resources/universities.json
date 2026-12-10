@@ -1,0 +1,171 @@
+{
+  "description": "T11 — Universités médiévales : ville → libellé canonique de la MoralEntity et alias. Liste contrôlée, maintenue par édition du fichier puis rechargement du serveur.",
+  "updated_at": "2026-12-10T00:00:00.000Z",
+  "universities": {
+    "paris": {
+      "label": "Université de Paris",
+      "city": "Paris",
+      "aliases": ["Paris", "Studium de Paris"]
+    },
+    "oxford": {
+      "label": "Université d'Oxford",
+      "city": "Oxford",
+      "aliases": ["Oxford"]
+    },
+    "cambridge": {
+      "label": "Université de Cambridge",
+      "city": "Cambridge",
+      "aliases": ["Cambridge"]
+    },
+    "bologne": {
+      "label": "Université de Bologne",
+      "city": "Bologne",
+      "aliases": ["Bologne", "Bologna"]
+    },
+    "padoue": {
+      "label": "Université de Padoue",
+      "city": "Padoue",
+      "aliases": ["Padoue", "Padova"]
+    },
+    "cologne": {
+      "label": "Université de Cologne",
+      "city": "Cologne",
+      "aliases": ["Cologne", "Köln", "Koln"]
+    },
+    "montpellier": {
+      "label": "Université de Montpellier",
+      "city": "Montpellier",
+      "aliases": ["Montpellier"]
+    },
+    "naples": {
+      "label": "Université de Naples",
+      "city": "Naples",
+      "aliases": ["Naples", "Napoli"]
+    },
+    "vienne": {
+      "label": "Université de Vienne",
+      "city": "Vienne",
+      "aliases": ["Vienne", "Vienne (Autriche)", "Vienne en Autriche"]
+    },
+    "toulouse": {
+      "label": "Université de Toulouse",
+      "city": "Toulouse",
+      "aliases": ["Toulouse"]
+    },
+    "orleans": {
+      "label": "Université d'Orléans",
+      "city": "Orléans",
+      "aliases": ["Orléans", "Orleans"]
+    },
+    "angers": {
+      "label": "Université d'Angers",
+      "city": "Angers",
+      "aliases": ["Angers"]
+    },
+    "reims": {
+      "label": "Université de Reims",
+      "city": "Reims",
+      "aliases": ["Reims"]
+    },
+    "salamanque": {
+      "label": "Université de Salamanque",
+      "city": "Salamanque",
+      "aliases": ["Salamanque", "Salamanca"]
+    },
+    "valladolid": {
+      "label": "Université de Valladolid",
+      "city": "Valladolid",
+      "aliases": ["Valladolid"]
+    },
+    "lisbonne": {
+      "label": "Université de Lisbonne",
+      "city": "Lisbonne",
+      "aliases": ["Lisbonne", "Lisboa"]
+    },
+    "coimbra": {
+      "label": "Université de Coimbra",
+      "city": "Coimbra",
+      "aliases": ["Coimbra"]
+    },
+    "prague": {
+      "label": "Université de Prague",
+      "city": "Prague",
+      "aliases": ["Prague", "Praha"]
+    },
+    "heidelberg": {
+      "label": "Université de Heidelberg",
+      "city": "Heidelberg",
+      "aliases": ["Heidelberg"]
+    },
+    "tubingen": {
+      "label": "Université de Tübingen",
+      "city": "Tübingen",
+      "aliases": ["Tübingen", "Tubingen"]
+    },
+    "ingolstadt": {
+      "label": "Université d'Ingolstadt",
+      "city": "Ingolstadt",
+      "aliases": ["Ingolstadt"]
+    },
+    "leipzig": {
+      "label": "Université de Leipzig",
+      "city": "Leipzig",
+      "aliases": ["Leipzig"]
+    },
+    "erfurt": {
+      "label": "Université d'Erfurt",
+      "city": "Erfurt",
+      "aliases": ["Erfurt"]
+    },
+    "cracovie": {
+      "label": "Université de Cracovie",
+      "city": "Cracovie",
+      "aliases": ["Cracovie", "Kraków", "Krakow"]
+    },
+    "pise": {
+      "label": "Université de Pise",
+      "city": "Pise",
+      "aliases": ["Pise", "Pisa"]
+    },
+    "florence": {
+      "label": "Université de Florence",
+      "city": "Florence",
+      "aliases": ["Florence", "Firenze"]
+    },
+    "milan": {
+      "label": "Université de Milan",
+      "city": "Milan",
+      "aliases": ["Milan", "Milano"]
+    },
+    "ferrare": {
+      "label": "Université de Ferrare",
+      "city": "Ferrare",
+      "aliases": ["Ferrare", "Ferrara"]
+    },
+    "avignon": {
+      "label": "Université d'Avignon",
+      "city": "Avignon",
+      "aliases": ["Avignon"]
+    },
+    "grenoble": {
+      "label": "Université de Grenoble",
+      "city": "Grenoble",
+      "aliases": ["Grenoble"]
+    },
+    "poitiers": {
+      "label": "Université de Poitiers",
+      "city": "Poitiers",
+      "aliases": ["Poitiers"]
+    },
+    "bourges": {
+      "label": "Université de Bourges",
+      "city": "Bourges",
+      "aliases": ["Bourges"]
+    },
+    "cahors": {
+      "label": "Université de Cahors",
+      "city": "Cahors",
+      "aliases": ["Cahors"]
+    }
+  }
+}
