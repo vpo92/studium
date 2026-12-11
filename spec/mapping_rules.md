@@ -950,11 +950,11 @@ la `Moral entity` de l'ordre, le rôle étant `frère X` / `moine X` /
 tête de valeur (`parlement`, `concile`, `abbaye`, `couvent`…) ne sont pas
 des rôles.
 
-Liste close (~135 termes ; occurrences = corpus du 2026-12-06, rapport §2) :
+Liste close (~136 termes ; occurrences = corpus du 2026-12-06, rapport §2) :
 
 - **Université / école** : `lecteur` 4217 · `candidat` 3998 · `maître
   régent` 2187 · `recteur` 1650 · `procureur` (de nation) 1234 ·
-  `écolâtre` 256 · `professeur` 220 · `témoin` 153 · `auditeur` 124 ·
+  `écolâtre` 256 · `écolier` (R34) · `professeur` 220 · `témoin` 153 · `auditeur` 124 ·
   `référendaire` 25 · `régent` 76 · `examinateur` 101 · `coursier` 20 ·
   `maître d'école` 126 · `précepteur` 69 · `enseignant` 24 · `fellow` 55 ·
   `socius` 42 · `député` 41 · `conservateur` 24 · `notaire` (Université)

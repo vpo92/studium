@@ -788,8 +788,8 @@ déclarée dans `sections.js` avec : `factoidType`, `role`/`rank`, `personLink`,
 
 | Champ | `FactoidType` | Rôle / grade | Remarques |
 |---|---|---|---|
-| `preUniversity` | `Formation préscolaire/universitaire` | `Role: écolier` (voir note T3) | `Place`/`MoralEntity` |
-| `university` | `Études universitaires` | `Rank: étudiant` proposé (voir note T3) | `hasRoleIn` université, `locatedIn` ville (R81), `OccuredAt` ; `TookPlaceAt` seulement en repli si la ville n'est pas une université T11 |
+| `preUniversity` | `Formation préscolaire/universitaire` | `Role: écolier` (T3) | `Place`/`MoralEntity` |
+| `university` | `Études universitaires` | `Rank: étudiant` (T4) | `hasRoleIn` université, `locatedIn` ville (R81), `OccuredAt` ; `TookPlaceAt` seulement en repli si la ville n'est pas une université T11 |
 | `grades` | `Grade` | `Rank` T4 | lieu extrait des parenthèses `(Paris)` ou `meta.places` |
 | `universityCollege` | `Collège` | — | `belongedTo` vers `MoralEntity` |
 | `collegeFundations` | `Fondation de collège` | `Role: fondateur` | `hasRoleIn` vers le collège fondé |
@@ -1162,21 +1162,15 @@ doit reproduire les étapes suivantes :
 Les formes canoniques doivent être en **minuscules, singulier, sans complément de lieu ni
 d'institution** (T3). Les grades restent dans T4.
 
-**Point de cohérence T3.** Deux rôles prévus par les règles ne figurent pas dans la liste
-verrouillée T3 : `écolier` (R34) et `étudiant` (R35). Comme T3 est verrouillée, la règle
-« aucune valeur hors liste ne crée de nœud » s'applique. Décision technique proposée, à
-valider :
+**Point de cohérence T3/T4.** `écolier` a été ajouté explicitement à T3 pour satisfaire
+R34 ; `curriculum.preUniversity` crée donc un `Role: écolier` via `Participate`.
+`étudiant` reste dans T4 (R35) : `curriculum.university` crée un `Rank: étudiant` et non
+un rôle hors T4.
 
-- `curriculum.university` : `étudiant` figure dans T4 → créer un `Rank: étudiant` plutôt
-  qu'un `Role` hors T3 ;
-- `curriculum.preUniversity` : aucun terme T3 ne correspond à `écolier` → pas de nœud
-  `Role`, valeur conservée dans `Factoid.description` et signalée en `taxonomy_reject` ;
+- `curriculum.preUniversity` : `Role: écolier` (T3) ;
+- `curriculum.university` : `Rank: étudiant` (T4) ;
 - `commissions.*` : utiliser `membre` (terme T3), le complément « de commission » restant
   dans la description.
-
-Si l'on préfère suivre R34/R35 littéralement, il faut ajouter `écolier` et `étudiant` à T3
-par une modification explicite de `mapping_rules.md` ; ce n'est pas une décision
-d'implémentation.
 
 ### 6.3 Normalisation des grades (T4)
 

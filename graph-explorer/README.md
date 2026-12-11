@@ -123,8 +123,8 @@ Réponse de conversion :
 
 ### Section `curriculum` (Cursus)
 
-- `preUniversity` → `Factoid` `Formation préscolaire/universitaire` ; le lieu
-  et/ou l'institution sont rattachés par `TookPlaceAt` / `hasRoleIn` ;
+- `preUniversity` → `Factoid` `Formation préscolaire/universitaire`, `Role`
+  T3 `écolier`, lieu et/ou institution (`TookPlaceAt` / `hasRoleIn` / `locatedIn`) ;
 - `university` → `Factoid` `Études universitaires`, `Rank` T4 `étudiant` ;
   une ville seule (`Paris`, `Oxford`, `Padoue`…) est interprétée comme
   l'université de cette ville (T11) : `hasRoleIn` vers la `MoralEntity`
@@ -285,10 +285,6 @@ temporaire (`TAXONOMY_DATA_DIR`), afin de ne pas modifier les fichiers réels.
 
 - Seules `reference`, `identity`, `curriculum`, `origin` et
   `professionalCareer` sont affichées et converties.
-- Le rôle `écolier` prévu par R34 pour `curriculum.preUniversity` n'existe pas
-  encore dans T3 : aucun nœud `Role` n'est créé pour ce champ et un
-  avertissement `taxonomy_reject` est produit. Il faut l'ajouter explicitement
-  à la taxonomie pour fermer cet écart.
 - Les taxonomies éditables couvrent pour l'instant T3 (rôles), T4 (grades),
   T10 (temporalité) et la classification géographique. T11
   (`universities.json`) est une liste contrôlée statique, non éditable depuis

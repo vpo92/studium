@@ -320,6 +320,19 @@ test('fiche 1533 : préuniversitaire, collège et grades', () => {
     && edge.data.source.includes('moral_entity:couvent franciscain de bagnoreggio')
     && edge.data.target === 'place:bagnoreggio'
   ));
+  assert.ok(nodeById(graph, 'role:ecolier'));
+  const preUniversityParticipation = graph.edges
+    .find(edge => edge.data.type === 'PARTICIPATES_IN' && edge.data.target === preUniversity.data.id);
+  assert.ok(preUniversityParticipation);
+  assert.ok(graph.edges.some(edge =>
+    edge.data.type === 'WITH_ROLE'
+    && edge.data.source === preUniversityParticipation.data.source
+    && edge.data.target === 'role:ecolier'
+  ));
+  assert.equal(
+    graph.warnings.some(warning => warning.field === 'preUniversity' && warning.code === 'taxonomy_reject'),
+    false
+  );
 
   const college = factoidNodes(graph)
     .find(node => node.data.properties.description === 'Couvent (franciscain) de Paris (Cordeliers)');

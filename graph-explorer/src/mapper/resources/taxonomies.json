@@ -1,6 +1,6 @@
 {
   "description": "Taxonomies de rôles (T3), de grades (T4), de temporalité (T10) et de leurs alias, utilisées par la conversion. Modifiables depuis la page Taxonomies de graph-explorer.",
-  "updated_at": "2026-12-08T20:36:30.000Z",
+  "updated_at": "2026-12-10T00:00:00.000Z",
   "ranks": {
     "label": "Grades (T4)",
     "description": "Grades universitaires reconnus dans identity.status et curriculum.grades.",
@@ -99,6 +99,7 @@
       "recteur",
       "procureur",
       "écolâtre",
+      "écolier",
       "professeur",
       "témoin",
       "auditeur",
