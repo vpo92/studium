@@ -87,6 +87,8 @@ la page principale, ou directement à l'adresse
 
 Le graphe peut être affiché en plein écran depuis le bouton **Plein écran** du
 panneau « Graphe DAPHNE » ; `Échap` (ou un second clic) revient à la page.
+Les cases à cocher de la légende, sous le graphe, affichent ou masquent chaque
+type de nœud (les relations dont une extrémité est masquée le sont aussi).
 
 Réponse de conversion :
 

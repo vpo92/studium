@@ -32,6 +32,7 @@ const state = {
   cy: null,
   busy: false,
   fullscreen: false,
+  hiddenTypes: new Set(),
 };
 
 const TYPE_COLORS = {
@@ -126,7 +127,17 @@ function refreshGraphSize() {
     return;
   }
   state.cy.resize();
-  state.cy.fit(state.cy.elements(), 40);
+  fitGraph();
+}
+
+function fitGraph() {
+  if (!state.cy) {
+    return;
+  }
+  const visible = state.cy.elements(':visible');
+  if (visible.length) {
+    state.cy.fit(visible, 40);
+  }
 }
 
 function applyFullscreenUi(active) {
@@ -362,6 +373,7 @@ function resetGraph() {
     state.cy.destroy();
     state.cy = null;
   }
+  state.hiddenTypes.clear();
   if (state.fullscreen) {
     applyFullscreenUi(false);
     if (document.fullscreenElement && document.exitFullscreen) {
@@ -388,6 +400,33 @@ function labelForType(type) {
   return TYPE_LABELS[type] || type;
 }
 
+function applyTypeFilter() {
+  if (!state.cy) {
+    return;
+  }
+  const hidden = state.hiddenTypes;
+  state.cy.batch(() => {
+    state.cy.nodes().forEach(node => {
+      if (hidden.has(node.data('type'))) {
+        node.hide();
+      } else {
+        node.show();
+      }
+    });
+    // Cytoscape ne masque pas les arêtes dont une extrémité est cachée :
+    // on les cache explicitement pour éviter des liens qui pendent dans le vide.
+    state.cy.edges().forEach(edge => {
+      const hideEdge =
+        hidden.has(edge.source().data('type')) || hidden.has(edge.target().data('type'));
+      if (hideEdge) {
+        edge.hide();
+      } else {
+        edge.show();
+      }
+    });
+  });
+}
+
 function renderLegend(graph) {
   const byType = graph?.summary?.by_type || {};
   const entries = Object.entries(byType).sort(([a], [b]) => a.localeCompare(b));
@@ -398,8 +437,25 @@ function renderLegend(graph) {
 
   els.legend.replaceChildren();
   entries.forEach(([type, count]) => {
-    const item = document.createElement('span');
+    const item = document.createElement('label');
     item.className = 'legend-item';
+    item.title = `Afficher ou masquer les nœuds « ${labelForType(type)} »`;
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = !state.hiddenTypes.has(type);
+    checkbox.setAttribute('aria-label', `Afficher les nœuds ${labelForType(type)}`);
+    item.classList.toggle('is-off', !checkbox.checked);
+
+    checkbox.addEventListener('change', () => {
+      if (checkbox.checked) {
+        state.hiddenTypes.delete(type);
+      } else {
+        state.hiddenTypes.add(type);
+      }
+      item.classList.toggle('is-off', !checkbox.checked);
+      applyTypeFilter();
+    });
 
     const swatch = document.createElement('span');
     swatch.className = 'legend-swatch';
@@ -408,7 +464,7 @@ function renderLegend(graph) {
     const label = document.createElement('span');
     label.textContent = `${labelForType(type)} (${count})`;
 
-    item.append(swatch, label);
+    item.append(checkbox, swatch, label);
     els.legend.appendChild(item);
   });
   els.legend.hidden = false;
@@ -727,6 +783,9 @@ function renderGraph(graph) {
     }
   });
 
+  // Un nouveau rendu peut conserver les filtres d'un graphe précédent.
+  applyTypeFilter();
+
   els.graphEmpty.hidden = true;
   els.graphSummary.textContent = `${graph.summary?.nodes ?? graph.nodes.length} nœuds · ${graph.summary?.edges ?? graph.edges.length} relations · fiche ${graph.reference}`;
   renderLegend(graph);
@@ -851,9 +910,7 @@ els.collapseAll.addEventListener('click', () => {
 });
 
 els.fitButton.addEventListener('click', () => {
-  if (state.cy) {
-    state.cy.fit(state.cy.elements(), 40);
-  }
+  fitGraph();
 });
 
 els.relayoutButton.addEventListener('click', () => {

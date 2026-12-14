@@ -483,6 +483,28 @@ body.graph-fullscreen {
   align-items: center;
   gap: 6px;
   color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.legend-item:hover {
+  color: var(--ink);
+}
+
+.legend-item input[type="checkbox"] {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.legend-item.is-off {
+  opacity: 0.5;
+}
+
+.legend-item.is-off .legend-swatch {
+  filter: grayscale(1);
 }
 
 .legend-swatch {
