@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { normKey } from './normalize.js';
+import { normKey, slug } from './normalize.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const resourcesDir = process.env.TAXONOMY_DATA_DIR
@@ -23,6 +23,8 @@ const ALL_KEYS = new Set([...TAXONOMY_KEYS, ...GEO_KEYS]);
 const MAX_TERMS = 5000;
 const MAX_TERM_LENGTH = 160;
 const MAX_ALIASES = 10000;
+const MAX_NODES = 5000;
+export const HIERARCHY_KEYS = ['roles', 'ranks'];
 
 /** Types source de `meta.dates` que T10 doit toujours savoir résoudre. */
 export const TIME_SOURCE_TYPES = ['SIMPLE', 'NEAR', 'BEFORE', 'AFTER'];
@@ -163,6 +165,163 @@ export function sanitizeAliases(raw, terms, context = 'Taxonomie') {
   return aliases;
 }
 
+/**
+ * Valide la liste de nœuds d'une hiérarchie (deux niveaux : groupe → terme).
+ * Les identifiants sont stables et préfixés : `group:…` ou `term:…`.
+ */
+export function sanitizeNodes(raw, context = 'Taxonomie') {
+  if (!Array.isArray(raw)) {
+    throw new TaxonomyError(`${context} : la liste des nœuds doit être un tableau.`);
+  }
+  if (raw.length > MAX_NODES) {
+    throw new TaxonomyError(`${context} : ${MAX_NODES} nœuds maximum.`);
+  }
+
+  const nodes = [];
+  const ids = new Set();
+  const labels = new Map();
+
+  raw.forEach((item, index) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      throw new TaxonomyError(`${context} : chaque nœud doit être un objet.`);
+    }
+
+    const id = cleanTerm(item.id, `${context} (identifiant de nœud)`);
+    const label = cleanTerm(item.label, `${context} (libellé de nœud)`);
+    const level = item.level;
+    if (level !== 'group' && level !== 'term') {
+      throw new TaxonomyError(
+        `${context} : le nœud « ${label} » doit avoir un niveau group ou term.`
+      );
+    }
+    if (!id.startsWith(`${level}:`)) {
+      throw new TaxonomyError(
+        `${context} : l'identifiant « ${id} » doit commencer par « ${level}: ».`
+      );
+    }
+    if (ids.has(id)) {
+      throw new TaxonomyError(`${context} : identifiant de nœud dupliqué « ${id} ».`);
+    }
+
+    const labelKey = `${level}:${normKey(label)}`;
+    if (labels.has(labelKey)) {
+      throw new TaxonomyError(
+        `${context} : libellé de ${level === 'group' ? 'groupe' : 'terme'} dupliqué entre « ${labels.get(labelKey)} » et « ${label} ».`
+      );
+    }
+
+    let parent = null;
+    if (level === 'group') {
+      if (item.parent !== null && item.parent !== undefined && item.parent !== '') {
+        throw new TaxonomyError(
+          `${context} : le groupe « ${label} » ne peut pas avoir de parent.`
+        );
+      }
+    } else {
+      parent = cleanTerm(item.parent, `${context} (parent de nœud)`);
+      if (!parent.startsWith('group:')) {
+        throw new TaxonomyError(
+          `${context} : le terme « ${label} » doit être rattaché à un groupe.`
+        );
+      }
+    }
+
+    const order = Number.isFinite(Number(item.order)) ? Number(item.order) : index + 1;
+    const description = typeof item.description === 'string' ? item.description.trim() : '';
+    nodes.push({ id, label, level, description, parent, order });
+    ids.add(id);
+    labels.set(labelKey, label);
+  });
+
+  const groupIds = new Set(nodes.filter(node => node.level === 'group').map(node => node.id));
+  nodes.forEach(node => {
+    if (node.level === 'term' && !groupIds.has(node.parent)) {
+      throw new TaxonomyError(
+        `${context} : le parent « ${node.parent} » du terme « ${node.label} » est inconnu.`
+      );
+    }
+  });
+
+  return nodes;
+}
+
+/** Lecture tolérante : une hiérarchie invalide ne bloque pas le mapping. */
+function readNodes(raw) {
+  if (!Array.isArray(raw)) {
+    return null;
+  }
+  try {
+    return sanitizeNodes(raw, 'Hiérarchie');
+  } catch {
+    return null;
+  }
+}
+
+function uniqueTermNodeId(label, usedIds) {
+  const base = `term:${slug(label)}`;
+  let id = base;
+  let suffix = 2;
+  while (usedIds.has(id)) {
+    id = `${base}-${suffix}`;
+    suffix += 1;
+  }
+  return id;
+}
+
+/**
+ * Reconstruit une hiérarchie minimale quand un client historique enregistre
+ * seulement `terms` : les nœuds existants sont conservés, les nouveaux termes
+ * sont rattachés à un groupe « Non classé ».
+ */
+function reconcileNodes(existingNodes, terms, context) {
+  const groups = (existingNodes || [])
+    .filter(node => node.level === 'group')
+    .map(node => ({ ...node }));
+  if (!groups.length) {
+    groups.push({
+      id: 'group:non-classe',
+      label: 'Non classé',
+      level: 'group',
+      description: 'Termes sans groupe défini.',
+      parent: null,
+      order: 1,
+    });
+  }
+
+  const usedIds = new Set(groups.map(group => group.id));
+  const existingTerms = new Map(
+    (existingNodes || [])
+      .filter(node => node.level === 'term')
+      .map(node => [normKey(node.label), node])
+  );
+  const defaultParent = groups[0].id;
+
+  const termNodes = terms.map((term, index) => {
+    const existing = existingTerms.get(normKey(term));
+    if (existing) {
+      usedIds.add(existing.id);
+      return {
+        ...existing,
+        label: term,
+        parent: existing.parent || defaultParent,
+        order: index + 1,
+      };
+    }
+    const id = uniqueTermNodeId(term, usedIds);
+    usedIds.add(id);
+    return {
+      id,
+      label: term,
+      level: 'term',
+      description: '',
+      parent: defaultParent,
+      order: index + 1,
+    };
+  });
+
+  return sanitizeNodes([...groups, ...termNodes], context);
+}
+
 function normalizeTaxonomyEntry(entry, key, fallback) {
   const source = entry && typeof entry === 'object' ? entry : {};
   const context = source.label || fallback.label;
@@ -179,6 +338,7 @@ function normalizeTaxonomyEntry(entry, key, fallback) {
     description: typeof source.description === 'string' ? source.description : fallback.description,
     terms,
     aliases,
+    nodes: readNodes(source.nodes),
   };
 }
 
@@ -349,7 +509,9 @@ export function listTaxonomies() {
       description: taxonomies.roles.description,
       terms: taxonomies.roles.terms,
       aliases: taxonomies.roles.aliases,
+      nodes: taxonomies.roles.nodes,
       supportsAliases: true,
+      supportsHierarchy: true,
       addLabel: 'Ajouter un rôle',
       addPlaceholder: 'Nouveau rôle',
     },
@@ -360,7 +522,9 @@ export function listTaxonomies() {
       description: taxonomies.ranks.description,
       terms: taxonomies.ranks.terms,
       aliases: taxonomies.ranks.aliases,
+      nodes: taxonomies.ranks.nodes,
       supportsAliases: true,
+      supportsHierarchy: true,
       addLabel: 'Ajouter un grade',
       addPlaceholder: 'Nouveau grade',
     },
@@ -438,7 +602,41 @@ export function saveTaxonomy(key, payload) {
     throw new TaxonomyError('Le corps de la requête doit être un objet JSON.');
   }
 
-  const terms = sanitizeTerms(payload.terms, key);
+  if (payload.nodes !== undefined && payload.nodes !== null && !HIERARCHY_KEYS.includes(key)) {
+    throw new TaxonomyError(
+      `La taxonomie « ${key} » ne supporte pas de hiérarchie.`,
+      'hierarchy_not_supported'
+    );
+  }
+
+  let terms;
+  let nodes = null;
+  if (payload.nodes !== undefined && payload.nodes !== null) {
+    nodes = sanitizeNodes(payload.nodes, key);
+    terms = nodes.filter(node => node.level === 'term').map(node => node.label);
+    if (payload.terms !== undefined) {
+      const provided = sanitizeTerms(payload.terms, key);
+      const nodeKeys = new Set(terms.map(term => normKey(term)));
+      const providedKeys = new Set(provided.map(term => normKey(term)));
+      const missing = provided.filter(term => !nodeKeys.has(normKey(term)));
+      const extra = terms.filter(term => !providedKeys.has(normKey(term)));
+      if (missing.length || extra.length) {
+        throw new TaxonomyError(
+          `Les termes et les nœuds de la hiérarchie ne correspondent pas`
+          + `${missing.length ? ` ; absents des nœuds : ${missing.join(', ')}` : ''}`
+          + `${extra.length ? ` ; absents des termes : ${extra.join(', ')}` : ''}.`,
+          'hierarchy_partition'
+        );
+      }
+    }
+  } else {
+    terms = sanitizeTerms(payload.terms, key);
+    if (HIERARCHY_KEYS.includes(key)) {
+      const raw = readJson(taxonomyFile);
+      const existing = readNodes(raw?.[key]?.nodes) || [];
+      nodes = reconcileNodes(existing, terms, key);
+    }
+  }
 
   if (TAXONOMY_KEYS.includes(key)) {
     const aliases = sanitizeAliases(payload.aliases ?? {}, terms, key);
@@ -450,6 +648,7 @@ export function saveTaxonomy(key, payload) {
         ...(raw?.[key] && typeof raw[key] === 'object' ? raw[key] : {}),
         terms,
         aliases,
+        ...(nodes ? { nodes } : {}),
       },
     };
     const normalized = normalizeTaxonomyData(next);

@@ -1079,8 +1079,8 @@ Ne pas parser `mapping_rules.md` à l'exécution. Créer des fichiers JSON versi
 |---|---|---|
 | `kinship.json` | T1 | `mapping_rules.md` §Q |
 | `link-types.json` | T2 | §Q |
-| `roles.json` | T3 + alias latinismes | §Q + `spec/taxonomie_role_extraction.md` |
-| `ranks.json` | T4 + sigles | §Q + rapport |
+| `roles.json` | T3 + alias latinismes + nœuds de hiérarchie | §Q + `spec/taxonomie_role_extraction.md` |
+| `ranks.json` | T4 + sigles + nœuds de hiérarchie | §Q + rapport |
 | `factoid-types.json` | T5 | catalogue §5.6 |
 | `document-types.json` | T6 | §Q |
 | `genders.json` | T7 | §Q |
@@ -1102,6 +1102,14 @@ Ne pas parser `mapping_rules.md` à l'exécution. Créer des fichiers JSON versi
 > T11 (`universities.json`) est une liste contrôlée versionnée, non éditable
 > depuis la page Taxonomies dans cette itération. Elle peut être maintenue par
 > édition du fichier puis rechargement du serveur.
+
+T3 et T4 peuvent en outre porter une liste `nodes` : chaque nœud est un groupe
+(`level: group`) ou un terme (`level: term`), et un terme référence son groupe
+par `parent`. `terms` reste le miroir plat des termes et sert au mapping ;
+`graph-explorer` expose la hiérarchie sous forme de nœuds `RoleGroup`/`RankGroup`
+reliés aux feuilles par `SUBCLASS_OF`, et permet de l'éditer dans la vue
+**Hiérarchie** textuelle de `/taxonomies.html`. Les groupes ne sont pas des valeurs
+importables : seules les feuilles sont résolues par le mapping.
 
 Chaque fichier est chargé une fois au démarrage et exposé par `taxonomies.js` :
 

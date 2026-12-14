@@ -51,7 +51,259 @@
       "docteur es arts": "docteur ès arts",
       "docteur es lois": "docteur ès lois",
       "docteur en medecine": "docteur en médecine"
-    }
+    },
+    "nodes": [
+      {
+        "id": "group:statuts-universitaires",
+        "label": "Statuts universitaires généraux",
+        "level": "group",
+        "description": "Statuts qui ne désignent pas un grade précis.",
+        "parent": null,
+        "order": 1
+      },
+      {
+        "id": "term:etudiant",
+        "label": "étudiant",
+        "level": "term",
+        "parent": "group:statuts-universitaires",
+        "order": 1
+      },
+      {
+        "id": "term:suppot",
+        "label": "suppôt",
+        "level": "term",
+        "parent": "group:statuts-universitaires",
+        "order": 2
+      },
+      {
+        "id": "term:gradue",
+        "label": "gradué",
+        "level": "term",
+        "parent": "group:statuts-universitaires",
+        "order": 3
+      },
+      {
+        "id": "group:bachelier",
+        "label": "Bachelier",
+        "level": "group",
+        "description": "Premier grade et formes de cursus ou mentions de faculté associées.",
+        "parent": null,
+        "order": 2
+      },
+      {
+        "id": "term:bachelier",
+        "label": "bachelier",
+        "level": "term",
+        "parent": "group:bachelier",
+        "order": 1
+      },
+      {
+        "id": "term:bachelier-es-arts",
+        "label": "bachelier ès arts",
+        "level": "term",
+        "parent": "group:bachelier",
+        "order": 2
+      },
+      {
+        "id": "term:bachelier-biblique",
+        "label": "bachelier biblique",
+        "level": "term",
+        "parent": "group:bachelier",
+        "order": 3
+      },
+      {
+        "id": "term:bachelier-forme",
+        "label": "bachelier formé",
+        "level": "term",
+        "parent": "group:bachelier",
+        "order": 4
+      },
+      {
+        "id": "term:bachelier-sententiaire",
+        "label": "bachelier sententiaire",
+        "level": "term",
+        "parent": "group:bachelier",
+        "order": 5
+      },
+      {
+        "id": "term:bachelier-curseur",
+        "label": "bachelier curseur",
+        "level": "term",
+        "parent": "group:bachelier",
+        "order": 6
+      },
+      {
+        "id": "term:bachelier-en-theologie",
+        "label": "bachelier en théologie",
+        "level": "term",
+        "parent": "group:bachelier",
+        "order": 7
+      },
+      {
+        "id": "term:bachelier-en-decret",
+        "label": "bachelier en décret",
+        "level": "term",
+        "parent": "group:bachelier",
+        "order": 8
+      },
+      {
+        "id": "term:bachelier-es-lois",
+        "label": "bachelier ès lois",
+        "level": "term",
+        "parent": "group:bachelier",
+        "order": 9
+      },
+      {
+        "id": "term:bachelier-in-utroque-iure",
+        "label": "bachelier in utroque iure",
+        "level": "term",
+        "parent": "group:bachelier",
+        "order": 10
+      },
+      {
+        "id": "group:licencie",
+        "label": "Licencié",
+        "level": "group",
+        "description": "Grade de licence, toutes facultés.",
+        "parent": null,
+        "order": 3
+      },
+      {
+        "id": "term:licencie",
+        "label": "licencié",
+        "level": "term",
+        "parent": "group:licencie",
+        "order": 1
+      },
+      {
+        "id": "term:licencie-es-arts",
+        "label": "licencié ès arts",
+        "level": "term",
+        "parent": "group:licencie",
+        "order": 2
+      },
+      {
+        "id": "term:licencie-en-theologie",
+        "label": "licencié en théologie",
+        "level": "term",
+        "parent": "group:licencie",
+        "order": 3
+      },
+      {
+        "id": "term:licencie-decret",
+        "label": "licencié décret",
+        "level": "term",
+        "parent": "group:licencie",
+        "order": 4
+      },
+      {
+        "id": "term:licencie-es-lois",
+        "label": "licencié ès lois",
+        "level": "term",
+        "parent": "group:licencie",
+        "order": 5
+      },
+      {
+        "id": "term:licencie-in-utroque-iure",
+        "label": "licencié in utroque iure",
+        "level": "term",
+        "parent": "group:licencie",
+        "order": 6
+      },
+      {
+        "id": "group:maitre",
+        "label": "Maître",
+        "level": "group",
+        "description": "Maîtrise, toutes facultés.",
+        "parent": null,
+        "order": 4
+      },
+      {
+        "id": "term:maitre",
+        "label": "maître",
+        "level": "term",
+        "parent": "group:maitre",
+        "order": 1
+      },
+      {
+        "id": "term:maitre-es-arts",
+        "label": "maître ès arts",
+        "level": "term",
+        "parent": "group:maitre",
+        "order": 2
+      },
+      {
+        "id": "term:maitre-en-theologie",
+        "label": "maître en théologie",
+        "level": "term",
+        "parent": "group:maitre",
+        "order": 3
+      },
+      {
+        "id": "group:docteur",
+        "label": "Docteur",
+        "level": "group",
+        "description": "Doctorat, y compris doctorat régent et doctorat en médecine.",
+        "parent": null,
+        "order": 5
+      },
+      {
+        "id": "term:docteur",
+        "label": "docteur",
+        "level": "term",
+        "parent": "group:docteur",
+        "order": 1
+      },
+      {
+        "id": "term:docteur-es-arts",
+        "label": "docteur ès arts",
+        "level": "term",
+        "parent": "group:docteur",
+        "order": 2
+      },
+      {
+        "id": "term:docteur-en-theologie",
+        "label": "docteur en théologie",
+        "level": "term",
+        "parent": "group:docteur",
+        "order": 3
+      },
+      {
+        "id": "term:docteur-en-decret",
+        "label": "docteur en décret",
+        "level": "term",
+        "parent": "group:docteur",
+        "order": 4
+      },
+      {
+        "id": "term:docteur-regent",
+        "label": "docteur régent",
+        "level": "term",
+        "parent": "group:docteur",
+        "order": 5
+      },
+      {
+        "id": "term:docteur-en-medecine",
+        "label": "docteur en médecine",
+        "level": "term",
+        "parent": "group:docteur",
+        "order": 6
+      },
+      {
+        "id": "term:docteur-es-lois",
+        "label": "docteur ès lois",
+        "level": "term",
+        "parent": "group:docteur",
+        "order": 7
+      },
+      {
+        "id": "term:docteur-in-utroque-iure",
+        "label": "docteur in utroque iure",
+        "level": "term",
+        "parent": "group:docteur",
+        "order": 8
+      }
+    ]
   },
   "datingTypes": {
     "label": "Types de datation (T10)",
@@ -258,6 +510,1260 @@
       "croisé",
       "pèlerin"
     ],
-    "aliases": {}
+    "aliases": {},
+    "nodes": [
+      {
+        "id": "group:universite",
+        "label": "Université, écoles et enseignement",
+        "level": "group",
+        "description": "Grades exclus (T4) ; fonctions et statuts propres au monde universitaire et scolaire.",
+        "parent": null,
+        "order": 1
+      },
+      {
+        "id": "term:lecteur",
+        "label": "lecteur",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 1
+      },
+      {
+        "id": "term:candidat",
+        "label": "candidat",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 2
+      },
+      {
+        "id": "term:maitre-regent",
+        "label": "maître régent",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 3
+      },
+      {
+        "id": "term:recteur",
+        "label": "recteur",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 4
+      },
+      {
+        "id": "term:procureur",
+        "label": "procureur",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 5
+      },
+      {
+        "id": "term:ecolatre",
+        "label": "écolâtre",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 6
+      },
+      {
+        "id": "term:ecolier",
+        "label": "écolier",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 7
+      },
+      {
+        "id": "term:professeur",
+        "label": "professeur",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 8
+      },
+      {
+        "id": "term:auditeur",
+        "label": "auditeur",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 9
+      },
+      {
+        "id": "term:referendaire",
+        "label": "référendaire",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 10
+      },
+      {
+        "id": "term:regent",
+        "label": "régent",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 11
+      },
+      {
+        "id": "term:examinateur",
+        "label": "examinateur",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 12
+      },
+      {
+        "id": "term:coursier",
+        "label": "coursier",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 13
+      },
+      {
+        "id": "term:maitre-d-ecole",
+        "label": "maître d'école",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 14
+      },
+      {
+        "id": "term:precepteur",
+        "label": "précepteur",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 15
+      },
+      {
+        "id": "term:enseignant",
+        "label": "enseignant",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 16
+      },
+      {
+        "id": "term:fellow",
+        "label": "fellow",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 17
+      },
+      {
+        "id": "term:socius",
+        "label": "socius",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 18
+      },
+      {
+        "id": "term:conservateur",
+        "label": "conservateur",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 19
+      },
+      {
+        "id": "term:chef-de-nation",
+        "label": "chef de nation",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 20
+      },
+      {
+        "id": "term:boursier",
+        "label": "boursier",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 21
+      },
+      {
+        "id": "term:pupille",
+        "label": "pupille",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 22
+      },
+      {
+        "id": "group:clerge-seculier",
+        "label": "Clergé séculier et cura animarum",
+        "level": "group",
+        "description": "Ordres mineurs, prêtrise, offices paroissiaux et état clérical.",
+        "parent": null,
+        "order": 2
+      },
+      {
+        "id": "term:clerc",
+        "label": "clerc",
+        "level": "term",
+        "parent": "group:clerge-seculier",
+        "order": 1
+      },
+      {
+        "id": "term:pretre",
+        "label": "prêtre",
+        "level": "term",
+        "parent": "group:clerge-seculier",
+        "order": 2
+      },
+      {
+        "id": "term:cure",
+        "label": "curé",
+        "level": "term",
+        "parent": "group:clerge-seculier",
+        "order": 3
+      },
+      {
+        "id": "term:chapelain",
+        "label": "chapelain",
+        "level": "term",
+        "parent": "group:clerge-seculier",
+        "order": 4
+      },
+      {
+        "id": "term:vicaire",
+        "label": "vicaire",
+        "level": "term",
+        "parent": "group:clerge-seculier",
+        "order": 5
+      },
+      {
+        "id": "term:vicaire-general",
+        "label": "vicaire général",
+        "level": "term",
+        "parent": "group:clerge-seculier",
+        "order": 6
+      },
+      {
+        "id": "term:sous-diacre",
+        "label": "sous-diacre",
+        "level": "term",
+        "parent": "group:clerge-seculier",
+        "order": 7
+      },
+      {
+        "id": "term:diacre",
+        "label": "diacre",
+        "level": "term",
+        "parent": "group:clerge-seculier",
+        "order": 8
+      },
+      {
+        "id": "term:acolyte",
+        "label": "acolyte",
+        "level": "term",
+        "parent": "group:clerge-seculier",
+        "order": 9
+      },
+      {
+        "id": "term:tonsure",
+        "label": "tonsuré",
+        "level": "term",
+        "parent": "group:clerge-seculier",
+        "order": 10
+      },
+      {
+        "id": "term:confesseur",
+        "label": "confesseur",
+        "level": "term",
+        "parent": "group:clerge-seculier",
+        "order": 11
+      },
+      {
+        "id": "term:penitencier",
+        "label": "pénitencier",
+        "level": "term",
+        "parent": "group:clerge-seculier",
+        "order": 12
+      },
+      {
+        "id": "term:aumonier",
+        "label": "aumônier",
+        "level": "term",
+        "parent": "group:clerge-seculier",
+        "order": 13
+      },
+      {
+        "id": "term:predicateur",
+        "label": "prédicateur",
+        "level": "term",
+        "parent": "group:clerge-seculier",
+        "order": 14
+      },
+      {
+        "id": "term:beneficier",
+        "label": "bénéficier",
+        "level": "term",
+        "parent": "group:clerge-seculier",
+        "order": 15
+      },
+      {
+        "id": "group:cathedrale",
+        "label": "Dignités cathédrales et chapitres",
+        "level": "group",
+        "description": "Offices du chapitre cathédral ou collégial (dignités, chantre, fabrique).",
+        "parent": null,
+        "order": 3
+      },
+      {
+        "id": "term:chanoine",
+        "label": "chanoine",
+        "level": "term",
+        "parent": "group:cathedrale",
+        "order": 1
+      },
+      {
+        "id": "term:chanoine-prebende",
+        "label": "chanoine prébendé",
+        "level": "term",
+        "parent": "group:cathedrale",
+        "order": 2
+      },
+      {
+        "id": "term:chanoine-regulier",
+        "label": "chanoine régulier",
+        "level": "term",
+        "parent": "group:cathedrale",
+        "order": 3
+      },
+      {
+        "id": "term:chanoine-augustin",
+        "label": "chanoine augustin",
+        "level": "term",
+        "parent": "group:cathedrale",
+        "order": 4
+      },
+      {
+        "id": "term:archidiacre",
+        "label": "archidiacre",
+        "level": "term",
+        "parent": "group:cathedrale",
+        "order": 5
+      },
+      {
+        "id": "term:archipretre",
+        "label": "archiprêtre",
+        "level": "term",
+        "parent": "group:cathedrale",
+        "order": 6
+      },
+      {
+        "id": "term:doyen",
+        "label": "doyen",
+        "level": "term",
+        "parent": "group:cathedrale",
+        "order": 7
+      },
+      {
+        "id": "term:doyen-rural",
+        "label": "doyen rural",
+        "level": "term",
+        "parent": "group:cathedrale",
+        "order": 8
+      },
+      {
+        "id": "term:chantre",
+        "label": "chantre",
+        "level": "term",
+        "parent": "group:cathedrale",
+        "order": 9
+      },
+      {
+        "id": "term:sous-chantre",
+        "label": "sous-chantre",
+        "level": "term",
+        "parent": "group:cathedrale",
+        "order": 10
+      },
+      {
+        "id": "term:prechantre",
+        "label": "préchantre",
+        "level": "term",
+        "parent": "group:cathedrale",
+        "order": 11
+      },
+      {
+        "id": "term:tresorier",
+        "label": "trésorier",
+        "level": "term",
+        "parent": "group:cathedrale",
+        "order": 12
+      },
+      {
+        "id": "term:chevecier",
+        "label": "chevecier",
+        "level": "term",
+        "parent": "group:cathedrale",
+        "order": 13
+      },
+      {
+        "id": "term:camerier",
+        "label": "camérier",
+        "level": "term",
+        "parent": "group:cathedrale",
+        "order": 14
+      },
+      {
+        "id": "term:sacriste",
+        "label": "sacriste",
+        "level": "term",
+        "parent": "group:cathedrale",
+        "order": 15
+      },
+      {
+        "id": "term:bedeau",
+        "label": "bedeau",
+        "level": "term",
+        "parent": "group:cathedrale",
+        "order": 16
+      },
+      {
+        "id": "group:episcopat-curie",
+        "label": "Épiscopat, papauté et curie",
+        "level": "group",
+        "description": "Dignités épiscopales, pontificales et offices de la curie romaine.",
+        "parent": null,
+        "order": 4
+      },
+      {
+        "id": "term:eveque",
+        "label": "évêque",
+        "level": "term",
+        "parent": "group:episcopat-curie",
+        "order": 1
+      },
+      {
+        "id": "term:archeveque",
+        "label": "archevêque",
+        "level": "term",
+        "parent": "group:episcopat-curie",
+        "order": 2
+      },
+      {
+        "id": "term:cardinal",
+        "label": "cardinal",
+        "level": "term",
+        "parent": "group:episcopat-curie",
+        "order": 3
+      },
+      {
+        "id": "term:cardinal-pretre",
+        "label": "cardinal-prêtre",
+        "level": "term",
+        "parent": "group:episcopat-curie",
+        "order": 4
+      },
+      {
+        "id": "term:cardinal-eveque",
+        "label": "cardinal-évêque",
+        "level": "term",
+        "parent": "group:episcopat-curie",
+        "order": 5
+      },
+      {
+        "id": "term:cardinal-diacre",
+        "label": "cardinal-diacre",
+        "level": "term",
+        "parent": "group:episcopat-curie",
+        "order": 6
+      },
+      {
+        "id": "term:legat",
+        "label": "légat",
+        "level": "term",
+        "parent": "group:episcopat-curie",
+        "order": 7
+      },
+      {
+        "id": "term:nonce",
+        "label": "nonce",
+        "level": "term",
+        "parent": "group:episcopat-curie",
+        "order": 8
+      },
+      {
+        "id": "term:patriarche",
+        "label": "patriarche",
+        "level": "term",
+        "parent": "group:episcopat-curie",
+        "order": 9
+      },
+      {
+        "id": "term:pape",
+        "label": "pape",
+        "level": "term",
+        "parent": "group:episcopat-curie",
+        "order": 10
+      },
+      {
+        "id": "term:protonotaire",
+        "label": "protonotaire",
+        "level": "term",
+        "parent": "group:episcopat-curie",
+        "order": 11
+      },
+      {
+        "id": "term:abreviateur",
+        "label": "abréviateur",
+        "level": "term",
+        "parent": "group:episcopat-curie",
+        "order": 12
+      },
+      {
+        "id": "term:collecteur",
+        "label": "collecteur",
+        "level": "term",
+        "parent": "group:episcopat-curie",
+        "order": 13
+      },
+      {
+        "id": "term:sous-collecteur",
+        "label": "sous-collecteur",
+        "level": "term",
+        "parent": "group:episcopat-curie",
+        "order": 14
+      },
+      {
+        "id": "term:familier",
+        "label": "familier",
+        "level": "term",
+        "parent": "group:episcopat-curie",
+        "order": 15
+      },
+      {
+        "id": "term:official",
+        "label": "official",
+        "level": "term",
+        "parent": "group:episcopat-curie",
+        "order": 16
+      },
+      {
+        "id": "group:ordres-reguliers",
+        "label": "Ordres réguliers et vie monastique",
+        "level": "group",
+        "description": "Rôles conventuels, obédiences et charges des ordres religieux.",
+        "parent": null,
+        "order": 5
+      },
+      {
+        "id": "term:frere",
+        "label": "frère",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 1
+      },
+      {
+        "id": "term:frere-dominicain",
+        "label": "frère dominicain",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 2
+      },
+      {
+        "id": "term:frere-franciscain",
+        "label": "frère franciscain",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 3
+      },
+      {
+        "id": "term:frere-augustin",
+        "label": "frère augustin",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 4
+      },
+      {
+        "id": "term:frere-carme",
+        "label": "frère carme",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 5
+      },
+      {
+        "id": "term:moine",
+        "label": "moine",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 6
+      },
+      {
+        "id": "term:moine-benedictin",
+        "label": "moine bénédictin",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 7
+      },
+      {
+        "id": "term:moine-clunisien",
+        "label": "moine clunisien",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 8
+      },
+      {
+        "id": "term:moine-cistercien",
+        "label": "moine cistercien",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 9
+      },
+      {
+        "id": "term:religieux",
+        "label": "religieux",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 10
+      },
+      {
+        "id": "term:convers",
+        "label": "convers",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 11
+      },
+      {
+        "id": "term:abbe",
+        "label": "abbé",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 12
+      },
+      {
+        "id": "term:abbesse",
+        "label": "abbesse",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 13
+      },
+      {
+        "id": "term:prieur",
+        "label": "prieur",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 14
+      },
+      {
+        "id": "term:prieur-provincial",
+        "label": "prieur provincial",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 15
+      },
+      {
+        "id": "term:prieur-general",
+        "label": "prieur général",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 16
+      },
+      {
+        "id": "term:grand-prieur",
+        "label": "grand-prieur",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 17
+      },
+      {
+        "id": "term:sous-prieur",
+        "label": "sous-prieur",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 18
+      },
+      {
+        "id": "term:gardien",
+        "label": "gardien",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 19
+      },
+      {
+        "id": "term:custode",
+        "label": "custode",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 20
+      },
+      {
+        "id": "term:questeur",
+        "label": "questeur",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 21
+      },
+      {
+        "id": "term:definiteur",
+        "label": "définiteur",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 22
+      },
+      {
+        "id": "term:provincial",
+        "label": "provincial",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 23
+      },
+      {
+        "id": "term:ministre",
+        "label": "ministre",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 24
+      },
+      {
+        "id": "term:maitre-general",
+        "label": "maître général",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 25
+      },
+      {
+        "id": "term:visiteur",
+        "label": "visiteur",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 26
+      },
+      {
+        "id": "term:inquisiteur",
+        "label": "inquisiteur",
+        "level": "term",
+        "parent": "group:ordres-reguliers",
+        "order": 27
+      },
+      {
+        "id": "group:justice-droit",
+        "label": "Justice, droit et notariat",
+        "level": "group",
+        "description": "Offices judiciaires, praticiens du droit et auxiliaires de l'écrit juridique.",
+        "parent": null,
+        "order": 6
+      },
+      {
+        "id": "term:avocat",
+        "label": "avocat",
+        "level": "term",
+        "parent": "group:justice-droit",
+        "order": 1
+      },
+      {
+        "id": "term:juriste",
+        "label": "juriste",
+        "level": "term",
+        "parent": "group:justice-droit",
+        "order": 2
+      },
+      {
+        "id": "term:juge",
+        "label": "juge",
+        "level": "term",
+        "parent": "group:justice-droit",
+        "order": 3
+      },
+      {
+        "id": "term:promoteur",
+        "label": "promoteur",
+        "level": "term",
+        "parent": "group:justice-droit",
+        "order": 4
+      },
+      {
+        "id": "term:lieutenant",
+        "label": "lieutenant",
+        "level": "term",
+        "parent": "group:justice-droit",
+        "order": 5
+      },
+      {
+        "id": "term:assesseur",
+        "label": "assesseur",
+        "level": "term",
+        "parent": "group:justice-droit",
+        "order": 6
+      },
+      {
+        "id": "term:arbitre",
+        "label": "arbitre",
+        "level": "term",
+        "parent": "group:justice-droit",
+        "order": 7
+      },
+      {
+        "id": "term:conseiller-clerc",
+        "label": "conseiller-clerc",
+        "level": "term",
+        "parent": "group:justice-droit",
+        "order": 8
+      },
+      {
+        "id": "term:conseiller-lai",
+        "label": "conseiller-lai",
+        "level": "term",
+        "parent": "group:justice-droit",
+        "order": 9
+      },
+      {
+        "id": "term:tabellion",
+        "label": "tabellion",
+        "level": "term",
+        "parent": "group:justice-droit",
+        "order": 10
+      },
+      {
+        "id": "term:notaire",
+        "label": "notaire",
+        "level": "term",
+        "parent": "group:justice-droit",
+        "order": 11
+      },
+      {
+        "id": "term:temoin",
+        "label": "témoin",
+        "level": "term",
+        "parent": "group:justice-droit",
+        "order": 12
+      },
+      {
+        "id": "group:administration-royale",
+        "label": "Administration et dignités royales ou princières",
+        "level": "group",
+        "description": "Offices de cour, finances, gouvernement et représentation du prince.",
+        "parent": null,
+        "order": 7
+      },
+      {
+        "id": "term:roi",
+        "label": "roi",
+        "level": "term",
+        "parent": "group:administration-royale",
+        "order": 1
+      },
+      {
+        "id": "term:reine",
+        "label": "reine",
+        "level": "term",
+        "parent": "group:administration-royale",
+        "order": 2
+      },
+      {
+        "id": "term:duc",
+        "label": "duc",
+        "level": "term",
+        "parent": "group:administration-royale",
+        "order": 3
+      },
+      {
+        "id": "term:comte",
+        "label": "comte",
+        "level": "term",
+        "parent": "group:administration-royale",
+        "order": 4
+      },
+      {
+        "id": "term:conseiller",
+        "label": "conseiller",
+        "level": "term",
+        "parent": "group:administration-royale",
+        "order": 5
+      },
+      {
+        "id": "term:secretaire",
+        "label": "secrétaire",
+        "level": "term",
+        "parent": "group:administration-royale",
+        "order": 6
+      },
+      {
+        "id": "term:chancelier",
+        "label": "chancelier",
+        "level": "term",
+        "parent": "group:administration-royale",
+        "order": 7
+      },
+      {
+        "id": "term:vice-chancelier",
+        "label": "vice-chancelier",
+        "level": "term",
+        "parent": "group:administration-royale",
+        "order": 8
+      },
+      {
+        "id": "term:chambellan",
+        "label": "chambellan",
+        "level": "term",
+        "parent": "group:administration-royale",
+        "order": 9
+      },
+      {
+        "id": "term:argentier",
+        "label": "argentier",
+        "level": "term",
+        "parent": "group:administration-royale",
+        "order": 10
+      },
+      {
+        "id": "term:bailli",
+        "label": "bailli",
+        "level": "term",
+        "parent": "group:administration-royale",
+        "order": 11
+      },
+      {
+        "id": "term:senechal",
+        "label": "sénéchal",
+        "level": "term",
+        "parent": "group:administration-royale",
+        "order": 12
+      },
+      {
+        "id": "term:prevot",
+        "label": "prévôt",
+        "level": "term",
+        "parent": "group:administration-royale",
+        "order": 13
+      },
+      {
+        "id": "term:receveur",
+        "label": "receveur",
+        "level": "term",
+        "parent": "group:administration-royale",
+        "order": 14
+      },
+      {
+        "id": "term:sergent",
+        "label": "sergent",
+        "level": "term",
+        "parent": "group:administration-royale",
+        "order": 15
+      },
+      {
+        "id": "term:garde",
+        "label": "garde",
+        "level": "term",
+        "parent": "group:administration-royale",
+        "order": 16
+      },
+      {
+        "id": "term:scelleur",
+        "label": "scelleur",
+        "level": "term",
+        "parent": "group:administration-royale",
+        "order": 17
+      },
+      {
+        "id": "term:administrateur",
+        "label": "administrateur",
+        "level": "term",
+        "parent": "group:administration-royale",
+        "order": 18
+      },
+      {
+        "id": "term:gouverneur",
+        "label": "gouverneur",
+        "level": "term",
+        "parent": "group:administration-royale",
+        "order": 19
+      },
+      {
+        "id": "term:proviseur",
+        "label": "proviseur",
+        "level": "term",
+        "parent": "group:administration-royale",
+        "order": 20
+      },
+      {
+        "id": "term:mandataire",
+        "label": "mandataire",
+        "level": "term",
+        "parent": "group:administration-royale",
+        "order": 21
+      },
+      {
+        "id": "group:administration-urbaine",
+        "label": "Administration urbaine et locale",
+        "level": "group",
+        "description": "Institutions consulaires et municipales.",
+        "parent": null,
+        "order": 8
+      },
+      {
+        "id": "term:consul",
+        "label": "consul",
+        "level": "term",
+        "parent": "group:administration-urbaine",
+        "order": 1
+      },
+      {
+        "id": "term:echevin",
+        "label": "échevin",
+        "level": "term",
+        "parent": "group:administration-urbaine",
+        "order": 2
+      },
+      {
+        "id": "term:jurat",
+        "label": "jurat",
+        "level": "term",
+        "parent": "group:administration-urbaine",
+        "order": 3
+      },
+      {
+        "id": "group:representation",
+        "label": "Représentation, diplomatie et commissions",
+        "level": "group",
+        "description": "Mandats, ambassades, commissions et relations d'influence ou de fondation.",
+        "parent": null,
+        "order": 9
+      },
+      {
+        "id": "term:ambassadeur",
+        "label": "ambassadeur",
+        "level": "term",
+        "parent": "group:representation",
+        "order": 1
+      },
+      {
+        "id": "term:envoye",
+        "label": "envoyé",
+        "level": "term",
+        "parent": "group:representation",
+        "order": 2
+      },
+      {
+        "id": "term:representant",
+        "label": "représentant",
+        "level": "term",
+        "parent": "group:representation",
+        "order": 3
+      },
+      {
+        "id": "term:delegue",
+        "label": "délégué",
+        "level": "term",
+        "parent": "group:representation",
+        "order": 4
+      },
+      {
+        "id": "term:commissaire",
+        "label": "commissaire",
+        "level": "term",
+        "parent": "group:representation",
+        "order": 5
+      },
+      {
+        "id": "term:membre",
+        "label": "membre",
+        "level": "term",
+        "parent": "group:representation",
+        "order": 6
+      },
+      {
+        "id": "term:missionnaire",
+        "label": "missionnaire",
+        "level": "term",
+        "parent": "group:representation",
+        "order": 7
+      },
+      {
+        "id": "term:protecteur",
+        "label": "protecteur",
+        "level": "term",
+        "parent": "group:representation",
+        "order": 8
+      },
+      {
+        "id": "term:protege",
+        "label": "protégé",
+        "level": "term",
+        "parent": "group:representation",
+        "order": 9
+      },
+      {
+        "id": "term:fondateur",
+        "label": "fondateur",
+        "level": "term",
+        "parent": "group:representation",
+        "order": 10
+      },
+      {
+        "id": "term:depute",
+        "label": "député",
+        "level": "term",
+        "parent": "group:representation",
+        "order": 11
+      },
+      {
+        "id": "group:medecine",
+        "label": "Médecine et santé",
+        "level": "group",
+        "description": "Practiciens et auxiliaires de santé.",
+        "parent": null,
+        "order": 10
+      },
+      {
+        "id": "term:medecin",
+        "label": "médecin",
+        "level": "term",
+        "parent": "group:medecine",
+        "order": 1
+      },
+      {
+        "id": "term:chirurgien",
+        "label": "chirurgien",
+        "level": "term",
+        "parent": "group:medecine",
+        "order": 2
+      },
+      {
+        "id": "term:barbier",
+        "label": "barbier",
+        "level": "term",
+        "parent": "group:medecine",
+        "order": 3
+      },
+      {
+        "id": "term:apothicaire",
+        "label": "apothicaire",
+        "level": "term",
+        "parent": "group:medecine",
+        "order": 4
+      },
+      {
+        "id": "group:livre-ecrit",
+        "label": "Métiers du livre et de l'écrit",
+        "level": "group",
+        "description": "Production, diffusion et conservation de l'écrit.",
+        "parent": null,
+        "order": 11
+      },
+      {
+        "id": "term:libraire",
+        "label": "libraire",
+        "level": "term",
+        "parent": "group:livre-ecrit",
+        "order": 1
+      },
+      {
+        "id": "term:parcheminier",
+        "label": "parcheminier",
+        "level": "term",
+        "parent": "group:livre-ecrit",
+        "order": 2
+      },
+      {
+        "id": "term:enlumineur",
+        "label": "enlumineur",
+        "level": "term",
+        "parent": "group:livre-ecrit",
+        "order": 3
+      },
+      {
+        "id": "term:imprimeur",
+        "label": "imprimeur",
+        "level": "term",
+        "parent": "group:livre-ecrit",
+        "order": 4
+      },
+      {
+        "id": "term:ecrivain",
+        "label": "écrivain",
+        "level": "term",
+        "parent": "group:livre-ecrit",
+        "order": 5
+      },
+      {
+        "id": "term:scribe",
+        "label": "scribe",
+        "level": "term",
+        "parent": "group:livre-ecrit",
+        "order": 6
+      },
+      {
+        "id": "group:commerce-artisanat",
+        "label": "Commerce, artisanat et production",
+        "level": "group",
+        "description": "Activités marchandes et métiers de transformation.",
+        "parent": null,
+        "order": 12
+      },
+      {
+        "id": "term:marchand",
+        "label": "marchand",
+        "level": "term",
+        "parent": "group:commerce-artisanat",
+        "order": 1
+      },
+      {
+        "id": "term:changeur",
+        "label": "changeur",
+        "level": "term",
+        "parent": "group:commerce-artisanat",
+        "order": 2
+      },
+      {
+        "id": "term:drapier",
+        "label": "drapier",
+        "level": "term",
+        "parent": "group:commerce-artisanat",
+        "order": 3
+      },
+      {
+        "id": "term:orfevre",
+        "label": "orfèvre",
+        "level": "term",
+        "parent": "group:commerce-artisanat",
+        "order": 4
+      },
+      {
+        "id": "term:boucher",
+        "label": "boucher",
+        "level": "term",
+        "parent": "group:commerce-artisanat",
+        "order": 5
+      },
+      {
+        "id": "term:tisserand",
+        "label": "tisserand",
+        "level": "term",
+        "parent": "group:commerce-artisanat",
+        "order": 6
+      },
+      {
+        "id": "term:verrier",
+        "label": "verrier",
+        "level": "term",
+        "parent": "group:commerce-artisanat",
+        "order": 7
+      },
+      {
+        "id": "term:horloger",
+        "label": "horloger",
+        "level": "term",
+        "parent": "group:commerce-artisanat",
+        "order": 8
+      },
+      {
+        "id": "group:etats-de-vie",
+        "label": "États de vie et vocations",
+        "level": "group",
+        "description": "Statuts personnels et vocations : laïcat, croisade, pèlerinage.",
+        "parent": null,
+        "order": 13
+      },
+      {
+        "id": "term:laic",
+        "label": "laïc",
+        "level": "term",
+        "parent": "group:etats-de-vie",
+        "order": 1
+      },
+      {
+        "id": "term:croise",
+        "label": "croisé",
+        "level": "term",
+        "parent": "group:etats-de-vie",
+        "order": 2
+      },
+      {
+        "id": "term:pelerin",
+        "label": "pèlerin",
+        "level": "term",
+        "parent": "group:etats-de-vie",
+        "order": 3
+      }
+    ]
   }
 }

@@ -6,7 +6,8 @@ Petite application web Node.js qui :
 2. affiche ses champs sous forme d'arborescence ;
 3. convertit la fiche en graphe DAPHNE et l'affiche avec Cytoscape ;
 4. permet de visualiser et modifier les taxonomies de conversion (rôles, grades,
-   temporalité, zones, villes et diocèses).
+   temporalité, zones, villes et diocèses), y compris leur hiérarchie sous
+   forme de nœuds et de relations `SUBCLASS_OF`.
 
 **Itération 3** : les sections `reference`, `identity`, `curriculum`, `origin`
 et `professionalCareer` sont chargées, affichées et converties. Les autres
@@ -75,8 +76,9 @@ Le serveur lit aussi, sans écraser les variables existantes, `graph-explorer/.e
 | `GET /api/fixtures` | liste des fixtures disponibles |
 | `GET /api/references/:reference` | charge la fiche et renvoie `reference`, `identity`, `curriculum`, `origin`, `professionalCareer` |
 | `POST /api/convert` | convertit `{ "reference": "487" }` en graphe |
-| `GET /api/taxonomies` | renvoie les rôles (T3), grades (T4), temporalité (T10), zones et villes |
-| `PUT /api/taxonomies/:key` | enregistre `roles`, `ranks`, `datingTypes`, `precisions`, `granularities`, `zones` ou `cities` |
+| `GET /api/taxonomies` | renvoie les rôles (T3), grades (T4), temporalité (T10), zones et villes, avec leurs nœuds de hiérarchie |
+| `GET /api/taxonomies/:key/graph` | renvoie le graphe de hiérarchie d'une taxonomie (`nodes` + `edges` Cytoscape) |
+| `PUT /api/taxonomies/:key` | enregistre `roles`, `ranks`, `datingTypes`, `precisions`, `granularities`, `zones` ou `cities`, avec `nodes` pour les hiérarchies T3/T4 |
 | `POST /api/taxonomies/reload` | relit les fichiers JSON de taxonomies |
 
 La page Taxonomies est accessible depuis le bouton **Gérer les taxonomies** de
@@ -193,6 +195,11 @@ Les nœuds partagés (`DocumentType`, `FactoidType`, `Rank`, `Role`, `Instant`,
 `TimeInterval`, `Place`, `Zone`, `MoralEntity`, `Person`, `Document` source)
 sont fusionnés dans le payload par leur identifiant stable.
 
+Lorsqu'une fiche utilise un rôle ou un grade rattaché à une hiérarchie, le
+graphe inclut aussi le nœud groupe (`RoleGroup`, `RankGroup`, …) et l'arc
+`SUBCLASS_OF` entre la feuille et son parent. Les groupes sont partagés entre
+toutes les conversions.
+
 ## Page Taxonomies
 
 `/taxonomies.html` permet de visualiser et modifier les listes qui pilotent la
@@ -200,7 +207,10 @@ conversion :
 
 - **Rôles (T3)** et **Grades (T4)** : ajout, renommage, suppression de termes et
   gestion des alias. Un alias renvoie vers son terme canonique lors de
-  l'extraction d'un rôle ou d'un grade ;
+  l'extraction d'un rôle ou d'un grade. La vue **Hiérarchie** affiche une
+  arborescence textuelle : un groupe par section, puis ses termes. Elle permet
+  d'ajouter, renommer, réordonner et supprimer des groupes, et de déplacer un
+  terme vers un autre groupe via le sélecteur de parent ;
 - **Temporalité (T10)** : types de datation, précisions et granularités. Les
   types source `SIMPLE`, `NEAR`, `BEFORE` et `AFTER` doivent toujours rester
   résolubles, directement ou par alias ; `year` doit rester présent dans les
@@ -246,6 +256,7 @@ graph-explorer/
 │       ├── normalize.js      # nettoyage, dates, clés
 │       ├── dates.js          # dates structurées et qualificatifs T10
 │       ├── taxonomies.js     # résolution T3/T4/T10 depuis les listes éditables
+│       ├── taxonomyGraph.js  # nœuds/arcs de hiérarchie (groupes → termes)
 │       ├── taxonomyStore.js  # lecture/écriture et validation des taxonomies
 │       ├── resources/
 │       │   ├── taxonomies.json        # rôles, grades, T10, alias

@@ -8,6 +8,7 @@ import {
   refreshTaxonomies,
   saveTaxonomy,
 } from './mapper/taxonomyStore.js';
+import { buildTaxonomyGraph } from './mapper/taxonomyGraph.js';
 
 function ficheSections(fiche) {
   return [
@@ -110,6 +111,19 @@ export function createApp() {
   app.get('/api/taxonomies', (req, res, next) => {
     try {
       res.json(listTaxonomies());
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.get('/api/taxonomies/:key/graph', (req, res, next) => {
+    try {
+      const graph = buildTaxonomyGraph(req.params.key);
+      if (!graph) {
+        res.status(404).json({ message: `Taxonomie sans graphe : ${req.params.key}.` });
+        return;
+      }
+      res.json(graph);
     } catch (error) {
       next(error);
     }

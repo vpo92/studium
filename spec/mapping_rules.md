@@ -891,6 +891,9 @@ créée comme nouveau terme. **T3 et T4 sont verrouillées** sur extraction
 du corpus complet (28 990 fiches) — rapport `spec/taxonomie_role_extraction.md`,
 script relançable `spec/extract_roles.py`. T1, T2, T5–T9 sont des listes
 closes définies par la spec ; T10 (temporalité) est éditable et validée (D4).
+Une lecture de T3 et T4 en hiérarchie à deux niveaux (groupe → terme), sans
+modification des termes ni de leur appartenance, est proposée dans
+`spec/taxonomie_hierarchie.md`.
 
 ### T1 — `kinship` (propriété de `ConnectedBy`, décision D1)
 

@@ -54,6 +54,10 @@
       </div>
 
       <div class="taxonomy-toolbar">
+        <div id="view-toggle" class="view-toggle" role="group" aria-label="Mode d'affichage" hidden>
+          <button type="button" class="button button-small" data-view="list" aria-pressed="true">Liste</button>
+          <button type="button" class="button button-small" data-view="hierarchy" aria-pressed="false">Hiérarchie</button>
+        </div>
         <label class="search-field" for="taxonomy-search">
           <span>Rechercher</span>
           <input id="taxonomy-search" type="search" placeholder="terme ou alias…" autocomplete="off">
@@ -64,6 +68,21 @@
       <div id="entries" class="taxonomy-entries" role="tabpanel" aria-live="polite">
         <div class="empty-state">Chargement des taxonomies…</div>
       </div>
+
+      <section id="hierarchy-panel" class="hierarchy-panel" aria-label="Hiérarchie de la taxonomie" hidden>
+        <div class="hierarchy-toolbar">
+          <span id="hierarchy-summary" class="muted"></span>
+          <div class="hierarchy-actions">
+            <button type="button" id="hierarchy-add-group" class="button button-small">+ Groupe</button>
+            <button type="button" id="hierarchy-expand" class="button button-small">Tout déplier</button>
+            <button type="button" id="hierarchy-collapse" class="button button-small">Tout replier</button>
+          </div>
+        </div>
+        <div id="hierarchy-tree" class="hierarchy-tree" aria-live="polite"></div>
+        <div id="hierarchy-empty" class="empty-state" hidden>
+          Aucun groupe. Utilise « + Groupe » pour commencer.
+        </div>
+      </section>
 
       <form id="add-form" class="add-form" autocomplete="off">
         <label for="add-term" id="add-term-label">Ajouter une entrée</label>

@@ -91,6 +91,13 @@ test('API : charger et convertir une fiche en mode fixtures', async t => {
   assert.ok(converted.graph.nodes.some(node => node.data.id === 'interval:1200:1225'));
   assert.ok(converted.graph.nodes.some(node => node.data.id === 'factoid_type:etudes_universitaires'));
   assert.ok(converted.graph.nodes.some(node => node.data.id === 'factoid_type:grade'));
+  assert.ok(converted.graph.nodes.some(node =>
+    node.data.type === 'RoleGroup' && node.data.id === 'role_group:universite'
+  ));
+  assert.ok(converted.graph.edges.some(edge =>
+    edge.data.type === 'SUBCLASS_OF'
+    && edge.data.target === 'role_group:universite'
+  ));
   assert.ok(converted.graph.edges.some(edge => edge.data.type === 'Main_name'));
 
   const missingResponse = await fetch(`${base}/api/references/000000`);
@@ -102,6 +109,8 @@ test('API : charger et convertir une fiche en mode fixtures', async t => {
   assert.match(taxonomyPage, /href="styles\.css"/);
   assert.match(taxonomyPage, /href="taxonomies\.css"/);
   assert.match(taxonomyPage, /src="taxonomies\.js"/);
+  assert.match(taxonomyPage, /id="hierarchy-panel"/);
+  assert.doesNotMatch(taxonomyPage, /taxonomy-graph/);
   assert.match(taxonomyPage, /href="\.\/"/);
   assert.doesNotMatch(taxonomyPage, /(?:href|src)="\//);
 
@@ -149,13 +158,51 @@ test('API : charger et convertir une fiche en mode fixtures', async t => {
     datingTypes.terms
   );
 
+  const ranks = taxonomies.taxonomies.find(item => item.key === 'ranks');
+  assert.ok(Array.isArray(ranks.nodes));
+  assert.ok(ranks.nodes.some(node => node.id === 'group:maitre'));
+  assert.ok(ranks.nodes.some(node => node.id === 'term:maitre'));
+
   const roles = taxonomies.taxonomies.find(item => item.key === 'roles');
+  assert.ok(Array.isArray(roles.nodes));
+  assert.ok(roles.nodes.some(node => node.id === 'group:universite' && node.level === 'group'));
+  assert.ok(roles.nodes.some(node => node.id === 'term:lecteur' && node.parent === 'group:universite'));
+
+  const rolesGraphResponse = await fetch(`${base}/api/taxonomies/roles/graph`);
+  assert.equal(rolesGraphResponse.status, 200);
+  const rolesGraph = await rolesGraphResponse.json();
+  assert.ok(rolesGraph.nodes.some(node => node.data.id === 'role_group:universite'));
+  assert.ok(rolesGraph.edges.some(edge =>
+    edge.data.type === 'SUBCLASS_OF'
+    && edge.data.source === 'role:lecteur'
+    && edge.data.target === 'role_group:universite'
+  ));
+
+  const ranksGraph = await (await fetch(`${base}/api/taxonomies/ranks/graph`)).json();
+  assert.ok(ranksGraph.nodes.some(node => node.data.id === 'rank_group:maitre'));
+  assert.ok(ranksGraph.nodes.some(node => node.data.id === 'rank:maitre'));
+  assert.ok(ranksGraph.edges.some(edge =>
+    edge.data.type === 'SUBCLASS_OF'
+    && edge.data.source === 'rank:maitre'
+    && edge.data.target === 'rank_group:maitre'
+  ));
+
   const saveTaxonomyResponse = await fetch(`${base}/api/taxonomies/roles`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       terms: [...roles.terms, 'testeur temporaire'],
       aliases: roles.aliases,
+      nodes: [
+        ...roles.nodes,
+        {
+          id: 'term:testeur-temporaire',
+          label: 'testeur temporaire',
+          level: 'term',
+          parent: 'group:universite',
+          order: roles.nodes.length + 1,
+        },
+      ],
     }),
   });
   assert.equal(saveTaxonomyResponse.status, 200);
@@ -163,6 +210,17 @@ test('API : charger et convertir une fiche en mode fixtures', async t => {
   assert.ok(savedTaxonomies.taxonomies
     .find(item => item.key === 'roles')
     .terms.includes('testeur temporaire'));
+
+  const invalidHierarchyResponse = await fetch(`${base}/api/taxonomies/roles`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      terms: roles.terms,
+      aliases: roles.aliases,
+      nodes: roles.nodes.filter(node => node.id !== 'term:lecteur'),
+    }),
+  });
+  assert.equal(invalidHierarchyResponse.status, 400);
 
   const { resolveRoleFromText, resolveDatingType } = await import('../src/mapper/taxonomies.js');
   assert.equal(resolveRoleFromText('Testeur temporaire')?.term, 'testeur temporaire');

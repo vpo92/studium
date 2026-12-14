@@ -1,5 +1,6 @@
 import { asArray } from './normalize.js';
 import { instantId, intervalId, participateId } from './ids.js';
+import { addTaxonomyAncestors } from './taxonomyGraph.js';
 
 export function addFactoidType(builder, slug, label) {
   const id = `factoid_type:${slug}`;
@@ -12,6 +13,7 @@ export function addFactoidType(builder, slug, label) {
       description: label,
     },
   });
+  addTaxonomyAncestors(builder, 'factoidTypes', label);
   return id;
 }
 
@@ -183,6 +185,7 @@ export function addParticipation(builder, {
         label: 'grade',
         properties: {},
       });
+      addTaxonomyAncestors(builder, 'ranks', roleNode.label);
     } else if (roleNode.kind === 'role') {
       builder.addNode({
         id: roleNode.id,
@@ -201,6 +204,7 @@ export function addParticipation(builder, {
         label: 'rôle',
         properties: {},
       });
+      addTaxonomyAncestors(builder, 'roles', roleNode.label);
     }
   }
 
