@@ -11,10 +11,12 @@ const els = {
   expandAll: $('expand-all'),
   collapseAll: $('collapse-all'),
   graph: $('graph'),
+  graphPanel: document.querySelector('.graph-panel'),
   graphEmpty: $('graph-empty'),
   graphSummary: $('graph-summary'),
   fitButton: $('fit-button'),
   relayoutButton: $('relayout-button'),
+  fullscreenButton: $('fullscreen-button'),
   legend: $('legend'),
   warnings: $('warnings'),
   nodeDetails: $('node-details'),
@@ -29,6 +31,7 @@ const state = {
   graph: null,
   cy: null,
   busy: false,
+  fullscreen: false,
 };
 
 const TYPE_COLORS = {
@@ -105,6 +108,7 @@ function updateButtons() {
   els.convertButton.disabled = state.busy || !state.loaded;
   els.fitButton.disabled = state.busy || !state.cy;
   els.relayoutButton.disabled = state.busy || !state.cy;
+  els.fullscreenButton.disabled = state.busy || !state.cy;
 }
 
 function setBusy(busy, message) {
@@ -113,6 +117,57 @@ function setBusy(busy, message) {
     setStatus(message, 'info');
   }
   updateButtons();
+}
+
+// Plein écran : on combine l'API Fullscreen (masque le reste du navigateur)
+// avec une classe CSS de repli (navigateurs ou contextes qui la refusent).
+function refreshGraphSize() {
+  if (!state.cy) {
+    return;
+  }
+  state.cy.resize();
+  state.cy.fit(state.cy.elements(), 40);
+}
+
+function applyFullscreenUi(active) {
+  state.fullscreen = active;
+  els.graphPanel.classList.toggle('is-fullscreen', active);
+  document.body.classList.toggle('graph-fullscreen', active);
+  els.fullscreenButton.textContent = active ? 'Quitter le plein écran' : 'Plein écran';
+  els.fullscreenButton.setAttribute('aria-pressed', String(active));
+  els.fullscreenButton.title = active
+    ? 'Quitter le plein écran (Échap)'
+    : 'Afficher le graphe en plein écran';
+
+  // Le conteneur change de taille : Cytoscape doit recalculer son rendu.
+  window.requestAnimationFrame(refreshGraphSize);
+}
+
+async function toggleFullscreen() {
+  if (!state.cy) {
+    return;
+  }
+
+  if (state.fullscreen) {
+    applyFullscreenUi(false);
+    if (document.fullscreenElement && document.exitFullscreen) {
+      try {
+        await document.exitFullscreen();
+      } catch {
+        // La classe CSS suffit comme repli.
+      }
+    }
+    return;
+  }
+
+  applyFullscreenUi(true);
+  if (els.graphPanel.requestFullscreen) {
+    try {
+      await els.graphPanel.requestFullscreen();
+    } catch {
+      // Refus du navigateur : on conserve le plein écran CSS.
+    }
+  }
 }
 
 // Chemins relatifs : la page peut être servie sous /proxy/3010/ sans que
@@ -306,6 +361,12 @@ function resetGraph() {
   if (state.cy) {
     state.cy.destroy();
     state.cy = null;
+  }
+  if (state.fullscreen) {
+    applyFullscreenUi(false);
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
   }
   els.graph.replaceChildren();
   els.graphEmpty.hidden = false;
@@ -644,7 +705,15 @@ function renderGraph(graph) {
   state.cy = window.cytoscape({
     container: els.graph,
     elements,
-    wheelSensitivity: 0.2,
+    // Réglages de performance du viewport : le rendu HiDPI est plafonné à 1.5
+    // (le canvas est sinon 4× plus gros sur un écran Retina) et les arêtes sont
+    // masquées pendant le déplacement, puis restaurées au relâchement.
+    wheelSensitivity: 2,
+    minZoom: 0.05,
+    maxZoom: 5,
+    pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
+    hideEdgesOnViewport: true,
+    textureOnViewport: true,
     style: graphStyle(),
     layout: COSE_LAYOUT,
   });
@@ -790,6 +859,31 @@ els.fitButton.addEventListener('click', () => {
 els.relayoutButton.addEventListener('click', () => {
   if (state.cy) {
     state.cy.layout(COSE_LAYOUT).run();
+  }
+});
+
+els.fullscreenButton.addEventListener('click', () => {
+  toggleFullscreen();
+});
+
+// Sortie du plein écran natif via Échap ou via le navigateur.
+document.addEventListener('fullscreenchange', () => {
+  if (document.fullscreenElement) {
+    // Les dimensions définitives ne sont connues qu'une fois le plein écran
+    // effectif : on réajuste le rendu à ce moment-là.
+    window.requestAnimationFrame(refreshGraphSize);
+    return;
+  }
+  if (state.fullscreen) {
+    applyFullscreenUi(false);
+  }
+});
+
+// Sortie au clavier : le navigateur gère Échap pour le plein écran natif, mais
+// on sécurise aussi le cas du repli CSS.
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && state.fullscreen) {
+    toggleFullscreen();
   }
 });
 

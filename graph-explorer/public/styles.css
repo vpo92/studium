@@ -21,6 +21,12 @@
   box-sizing: border-box;
 }
 
+/* Les classes comme .graph-empty ou .legend imposent un display : sans cette
+   règle, l'attribut hidden est ignoré et le message reste visible sur le graphe. */
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   min-height: 100%;
@@ -406,6 +412,38 @@ code {
 .graph-panel {
   display: flex;
   flex-direction: column;
+}
+
+/* Plein écran : la classe CSS couvre aussi les cas où l'API Fullscreen
+   n'est pas disponible (iframe, navigateur mobile, permission refusée). */
+.graph-panel.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  border-radius: 0;
+  background: var(--panel);
+  box-shadow: none;
+}
+
+.graph-panel.is-fullscreen .graph-wrap {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+
+.graph-panel.is-fullscreen .node-details pre {
+  max-height: 28vh;
+}
+
+.graph-panel.is-fullscreen .panel-header {
+  padding: 12px 18px;
+}
+
+body.graph-fullscreen {
+  overflow: hidden;
 }
 
 .graph-wrap {

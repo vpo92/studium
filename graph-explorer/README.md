@@ -85,6 +85,9 @@ La page Taxonomies est accessible depuis le bouton **Gérer les taxonomies** de
 la page principale, ou directement à l'adresse
 `https://dev.vincentpoupet.fr/proxy/3010/taxonomies.html`.
 
+Le graphe peut être affiché en plein écran depuis le bouton **Plein écran** du
+panneau « Graphe DAPHNE » ; `Échap` (ou un second clic) revient à la page.
+
 Réponse de conversion :
 
 ```json
