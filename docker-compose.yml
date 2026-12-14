@@ -79,6 +79,24 @@ services:
      - default
      - npm-net
 
+  studium_graph_explorer:
+    image: ghcr.io/vpo92/studium-graph-explorer:latest
+    depends_on:
+      - studium_mongo
+    environment:
+      - NODE_ENV=production
+      - PORT=3010
+      - FICHE_SOURCE=auto
+      - MONGODB_CONNECTION_STRING=mongodb://studium_mongo:27017/studium
+      - MONGODB_DB=studium
+      - MONGODB_COLLECTION=prosopography
+    ports:
+      - 3010:3010
+    restart: unless-stopped
+    networks:
+      - default
+      - npm-net
+
   studium_nginx:
     image: nginx:alpine
     container_name: "studium_nginx"
