@@ -9,7 +9,7 @@ function compact(properties) {
 }
 
 /**
- * Petit constructeur de graphe indépendant de Neo4j et de Cytoscape.
+ * Petit constructeur de graphe indépendant de Cytoscape.
  * Il produit un payload { nodes, edges, warnings } directement consommable
  * par la page web.
  */

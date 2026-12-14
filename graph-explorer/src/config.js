@@ -83,7 +83,7 @@ export const config = {
   source,
   fixturesDir: process.env.FIXTURES_DIR
     ? path.resolve(appRoot, process.env.FIXTURES_DIR)
-    : path.join(repoRoot, 'neo4j'),
+    : path.join(appRoot, 'fixtures'),
   publicDir: path.join(appRoot, 'public'),
   cytoscapeFile: path.join(appRoot, 'node_modules', 'cytoscape', 'dist', 'cytoscape.min.js'),
 };

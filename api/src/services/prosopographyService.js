@@ -250,15 +250,6 @@ function countAll(): Promise<number> {
 }
 
 
-async function initGraph(): Promise<Array> {
-  logger.debug(`prosopographyService.initGraph`);
-  return db
-      .get()
-      .collection('prosopography')
-      .aggregate([{$group : { _id : "$extras.activityMediane", count: {$sum : 1}}},{$sort:{_id:1}}])
-      .toArray();
-}
-
 async function search(searchRequest: SearchRequest, pagination: any): Promise<Prosopography[]> {
   logger.debug(`prosopographyService.search`);
   logger.debug(searchRequest);
@@ -358,11 +349,7 @@ function convertSearchRequestToMongoRequest(searchRequest: SearchRequest): any {
     }
   }
 if(searchRequest.activityMediane) {
-  if (searchRequest.graph && searchRequest.activityMediane.from == null){
-    let res = {};
-    res['extras.activityMediane'] = null;
-    criterions.push(res);
-  } else if (searchRequest.activityMediane.to && searchRequest.activityMediane.from){
+  if (searchRequest.activityMediane.to && searchRequest.activityMediane.from){
     let res = {};
     res['extras.activityMediane'] = {
       $lte: parseInt(searchRequest.activityMediane.to),
@@ -491,14 +478,7 @@ if(searchRequest.activityMediane) {
       } else if (crit.section !== null && crit.subSection !== null) {
         switch (crit.operator) {
           case "OR" :
-            if (searchRequest.graph){
-              let fieldAux = crit.section + '.' + crit.subSection
-              let resAux1 = {};
-              resAux1[fieldAux] = crit.value;
-              res = {"$or" : [resAux1, res]};
-            } else {
-              res = {"$or" : [ generateSearchClause(field, escapeRegExp(crit.value), crit.matchType) , res]};
-            }
+            res = {"$or" : [ generateSearchClause(field, escapeRegExp(crit.value), crit.matchType) , res]};
             break;
           case "AND NOT" :
             let resAux1 = {};
@@ -651,7 +631,6 @@ module.exports = {
   reindexFromRaw,
   getReferencesPage,
   countAll,
-  initGraph,
   search,
   searchTotalCount,
   convertSearchRequestToMongoRequest,

@@ -1,5 +1,5 @@
 const conf = require("./config.json");
-const { loadDefaultEnv } = require("../src/services/graph/config");
+const { loadDefaultEnv } = require("../src/utils/env");
 
 const env = process.env.NODE_ENV || "dev";
 const config = Object.assign({}, conf[env] || conf["default"]);

@@ -45,13 +45,13 @@ cible. Il décrit, champ par champ, les nœuds et relations produits, les règle
 de normalisation et de dédoublonnage, les décisions d'arbitrage (partie P) et
 les taxonomies contrôlées (partie Q). Il fait référence pour toute évolution de
 l'ingestion. L'implémentation actuelle (`api/src/services/graph/`) projette
-volontairement un modèle plus aplati, décrit dans `neo4j/graph_model.md` ; en
+volontairement un modèle plus aplati, décrit dans `spec/graph_model.md` ; en
 cas d'écart, c'est la présente spécification qui définit la cible.
 
 Sources :
 - **Modèle source** : JSON « prosopography » — `api/types/Prosopography.js`,
   `batchs/src/rawFilesParser/types.js`, et les fiches réelles de référence
-  (`neo4j/487.json`, `neo4j/50875.json`, …).
+  (`graph-explorer/fixtures/487.json`, `graph-explorer/fixtures/50875.json`, …).
 - **Modèle cible** : `schémaDAPHNE_v2.jpg` (modèle factuoïde).
 - **Corpus complet** : extraction `dataquality` (`fields.duckdb`,
   28 990 fiches) → rapport `spec/taxonomie_role_extraction.md` pour les
@@ -867,7 +867,7 @@ décision prime sur tout texte de règle antérieur en cas de contradiction.
 ### P.1 — Nommage canonique (exécution de D12)
 
 La référence est la clé réellement présente dans MongoDB (les échantillons
-`neo4j/*.json`) ; les déclarations TypeScript sont corrigées pour s'aligner :
+`graph-explorer/fixtures/*.json`) ; les déclarations TypeScript sont corrigées pour s'aligner :
 
 | Clé canonique (données) | Déclaration erronée à corriger |
 |---|---|

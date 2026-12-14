@@ -22,7 +22,7 @@ Le modèle est construit par les fichiers suivants :
 - `api/src/services/graph/writer.js` : requêtes Cypher et contraintes ;
 - `api/src/services/graph/verify.js` : contrôles d'intégrité après import.
 
-Le schéma conceptuel de référence est `neo4j/schemaDAPHNE_v2.jpg`. Le modèle
+Le schéma conceptuel de référence est le schéma DAPHNE v2. Le modèle
 appliqué en base est volontairement plus plat : les nœuds intermédiaires
 `TimeInterval`, `Participate` et `Named` du schéma DAPHNE ne sont pas créés.
 
@@ -576,8 +576,7 @@ RETURN w.title, collect(DISTINCT ex.reference) AS temoins,
 
 ## 9. Voir aussi
 
-- `neo4j/README.md` : procédure d'import et de validation.
-- `neo4j/validate-487.cypher` et `neo4j/validate-50875.cypher` : requêtes de
-  contrôle prêtes à l'emploi.
+- `api/scripts/import-neo4j.js` : procédure d'import et options CLI.
+- `api/src/services/graph/verify.js` : contrôles d'intégrité après import.
 - `api/src/services/graph/writer.js` : source de vérité des propriétés
   réellement écrites.

@@ -8,7 +8,7 @@ import { buildGraph } from '../src/mapper/graph.js';
 import { resolveRankFromText, resolveRoleFromText } from '../src/mapper/taxonomies.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const fixturesDir = path.resolve(here, '../../neo4j');
+const fixturesDir = path.resolve(here, '../fixtures');
 
 function loadFixture(reference) {
   return JSON.parse(fs.readFileSync(path.join(fixturesDir, `${reference}.json`), 'utf8'));

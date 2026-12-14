@@ -10,7 +10,6 @@ services:
       - APP_MODE=PROD
       - MONGODB_CONNECTION_STRING=mongodb://mongodb:27017/studium
       - MONGO_URL=mongodb://mongodb/studium
-      - FEAT_GRAPH=${FEAT_GRAPH:-false}
       - BACKUP_DIR=/var/backups/studium
     # Le worker écrit les archives dans le volume partagé « backups » ;
     # l'API le monte en lecture seule pour lister/télécharger les dumps

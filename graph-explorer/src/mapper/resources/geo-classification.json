@@ -3,7 +3,7 @@
   "sources": [
     "api/resources/json/birthplace.json (City_Geonames)",
     "api/resources/json/dioceses-studium-points.json (Chef_lieu)",
-    "compléments manuels pour les fixtures neo4j/*.json"
+    "compléments manuels pour les fixtures graph-explorer/fixtures/*.json"
   ],
   "zones": [
     "allemagne",

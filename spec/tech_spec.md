@@ -5,7 +5,7 @@
 **Périmètre** : ingestion des fiches prosopographiques JSON de MongoDB vers Neo4j.
 **Source de vérité** : MongoDB. Neo4j est une couche dérivée, reconstructible, sans écriture
 retour vers MongoDB.
-**Document de référence du modèle actuel** : `neo4j/graph_model.md` (modèle aplati, à remplacer).
+**Document de référence du modèle actuel** : `spec/graph_model.md` (modèle aplati, à remplacer).
 
 ---
 
@@ -218,7 +218,7 @@ Chaque étape doit être **pure** (pas d'accès réseau) sauf `readFiche`, `writ
 Les noms conceptuels de `mapping_rules.md` sont conservés. Pour les labels contenant un
 espace (`Moral entity`), le label physique retenu est `MoralEntity` : les espaces sont
 possibles en Cypher avec backticks, mais ils compliquent l'outillage (driver, exports,
-requêtes). Un commentaire de code et la documentation de `neo4j/graph_model.md` doivent
+requêtes). Un commentaire de code et la documentation de `spec/graph_model.md` doivent
 rappeler que `MoralEntity` implémente l'entité `Moral entity` du schéma DAPHNE.
 
 | Label | Propriétés principales | Clé unique |
@@ -1503,8 +1503,9 @@ runtime.
 
 ### 10.2 Tests de non-régression sur fixtures
 
-Fixtures existantes : `neo4j/487.json`, `neo4j/50875.json`, `neo4j/385.json`,
-`neo4j/1533.json`.
+Fixtures existantes : `graph-explorer/fixtures/487.json`,
+`graph-explorer/fixtures/50875.json`, `graph-explorer/fixtures/385.json`,
+`graph-explorer/fixtures/1533.json`.
 
 Créer des **golden files** JSON du payload (trié de façon stable) pour 487 et 50875, et
 comparer après chaque évolution. Les tests doivent vérifier :
@@ -1568,7 +1569,7 @@ RETURN f.description, l.link_type, other.shortdesc;
 | 9 | Tests fixtures + tests d'intégration | étapes 2–8 |
 | 10 | Import corpus complet, audit, documentation | étape 9 |
 
-Chaque étape doit être livrée avec ses tests et une mise à jour de `neo4j/graph_model.md`.
+Chaque étape doit être livrée avec ses tests et une mise à jour de `spec/graph_model.md`.
 La documentation de `graph_model.md` doit être réécrite à la fin pour décrire le modèle
 réel, et non le modèle aplati actuel.
 
@@ -1594,7 +1595,7 @@ réel, et non le modèle aplati actuel.
    perte silencieuse.
 9. **Performance** : l'import complet est mesuré et documenté ; pas de requête Cypher
    par élément.
-10. **Documentation** : `neo4j/graph_model.md` décrit le modèle réel et `spec/tech_spec.md`
+10. **Documentation** : `spec/graph_model.md` décrit le modèle réel et `spec/tech_spec.md`
     reste la référence d'implémentation.
 11. **D21** : dans `curriculum.university`, aucune ville universitaire T11 n'est créée
     comme `Place` du `Factoid` ; elle produit une `MoralEntity` université et un
@@ -1686,10 +1687,10 @@ réel, et non le modèle aplati actuel.
 
 ```bash
 # Une fiche, sans écriture, avec rapport
-node scripts/import-neo4j.js --file ../neo4j/487.json --dry-run --report /tmp/487.jsonl
+node scripts/import-neo4j.js --file ../graph-explorer/fixtures/487.json --dry-run --report /tmp/487.jsonl
 
 # Une fiche, écriture + vérification
-node scripts/import-neo4j.js --file ../neo4j/487.json --verify
+node scripts/import-neo4j.js --file ../graph-explorer/fixtures/487.json --verify
 
 # Corpus complet, reprise et rapport
 node scripts/import-neo4j.js --mongo --batch-size 100 --report /tmp/import.jsonl
@@ -1709,4 +1710,4 @@ node scripts/import-neo4j.js --mongo --references 487,50875
 - [ ] L'import est idempotent et le nettoyage par `owner_reference` fonctionne.
 - [ ] Les fixtures 487 et 50875 passent avec des golden files à jour.
 - [ ] Le rapport de migration est produit et exploitable.
-- [ ] `neo4j/graph_model.md` et `spec/tech_spec.md` sont à jour.
+- [ ] `spec/graph_model.md` et `spec/tech_spec.md` sont à jour.

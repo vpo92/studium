@@ -36,7 +36,7 @@ elle fonctionne donc derrière un préfixe nginx du type
 `https://dev.vincentpoupet.fr/proxy/3010/?reference=487`, à condition que le
 proxy forwarde `/proxy/3010/` vers `http://127.0.0.1:3010/` (préfixe retiré).
 
-Exemples disponibles sans MongoDB grâce aux fixtures de `neo4j/` :
+Exemples disponibles sans MongoDB grâce aux fixtures de `graph-explorer/fixtures/` :
 `487`, `385`, `1533`, `50875`. Pour une démonstration strictement locale,
 mettre `FICHE_SOURCE=fixtures` afin de ne pas attendre une tentative MongoDB.
 
@@ -56,8 +56,8 @@ MONGODB_DB=studium
 MONGODB_COLLECTION=prosopography
 MONGO_TIMEOUT_MS=2500
 
-# Répertoire des fixtures JSON (défaut : ../neo4j)
-# FIXTURES_DIR=../neo4j
+# Répertoire des fixtures JSON (défaut : graph-explorer/fixtures)
+# FIXTURES_DIR=./fixtures
 
 # Répertoire alternatif des taxonomies éditables (défaut : src/mapper/resources)
 # TAXONOMY_DATA_DIR=./src/mapper/resources
@@ -312,7 +312,7 @@ temporaire (`TAXONOMY_DATA_DIR`), afin de ne pas modifier les fichiers réels.
   `src/mapper/resources/geo-classification.json`, généré depuis `birthplace.json`,
   `dioceses-studium-points.json` et des compléments manuels. Les cas ambigus sont
   signalés au rapport.
-- Aucune écriture Neo4j : le graphe est calculé à la volée.
+- Aucune écriture en base : le graphe est calculé à la volée.
 - La source `auto` privilégie MongoDB puis les fixtures ; elle ne signale pas
   d'erreur si MongoDB n'est pas configuré.
 - La page Taxonomies n'a pas d'authentification propre : la placer derrière

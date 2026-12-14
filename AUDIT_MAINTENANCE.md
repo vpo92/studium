@@ -1,7 +1,7 @@
 # Audit technique — Studium Parisiense
 
 **Date :** 17 novembre 2026
-**Périmètre :** `api/` (Node/Express), `admin/` (PHP), `batchs/` (CLI Node), `neo4j/`, `docker-compose.yml`, CI, scripts et documentation.
+**Périmètre :** `api/` (Node/Express), `admin/` (PHP), `batchs/` (CLI Node), `graph-explorer/`, `docker-compose.yml`, CI, scripts et documentation.
 **Méthode :** lecture du code, exécution des tests, exécution de la CLI, vérification de la configuration Docker/CI et des fichiers versionnés.
 **État du dépôt :** branche `neo4j`, modifications non commitées sur `admin/index.php`, `admin/src/Utils.php`, `api/src/utils/logger.js`, `admin/bin/start.sh`, `api/package*.json`, `api/src/services/graph/config.js`.
 
@@ -298,7 +298,7 @@ Ne pas faire de « big bang » : chaque étape doit être déployée et vérifi�
 
 ## 8. Neo4j et modèle de graphe
 
-Points positifs : modèle DAPHNE documenté (`neo4j/graph_model.md`), normalisation `norm_key`, contraintes d'unicité, scripts de vérification et tests dédiés.
+Points positifs : modèle DAPHNE documenté (`spec/graph_model.md`), normalisation `norm_key`, contraintes d'unicité, scripts de vérification et tests dédiés.
 
 Recommandations :
 

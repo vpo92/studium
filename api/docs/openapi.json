@@ -577,26 +577,6 @@
         }
       }
     },
-    "/prosopography/initGraph": {
-      "post": {
-        "tags": ["Prosopography"],
-        "summary": "Initialize graph labels",
-        "description": "Initialize graph labels for prosopography visualization.",
-        "operationId": "initProsopographyGraph",
-        "responses": {
-          "200": {
-            "description": "Graph labels",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/prosopography/index/{letter}": {
       "get": {
         "tags": ["Prosopography"],

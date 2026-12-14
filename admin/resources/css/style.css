@@ -639,7 +639,7 @@ html.dark .dropdown-item:focus {
     color: #f1f3f5;
 }
 
-/* Spécifique Studium (fiches, index, graphe) */
+/* Spécifique Studium (fiches, index) */
 html.dark a.app-opusCollapseLink {
     color: #dee2e6;
 }
@@ -652,21 +652,8 @@ html.dark li.app-reference {
     color: #9fb3ff;
 }
 
-html.dark .app-graph-hint {
-    color: #8d95a1;
-}
-
-html.dark #prosopography-graph {
-    background-color: #1d2129;
-    border-color: #2c3140;
-}
-
 html.dark ul.app-annotations {
     border-left-color: #3a4152;
-}
-
-html.dark .app-graph-legend {
-    color: #adb5bd;
 }
 
 /* Cartes Leaflet : tuiles et habillage assombris */
