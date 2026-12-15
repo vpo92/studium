@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 test('API : charger et convertir une fiche en mode fixtures', async t => {
   process.env.FICHE_SOURCE = 'fixtures';
+  process.env.LOG_LEVEL = 'silent';
 
   // Les écritures de taxonomies sont isolées dans un répertoire temporaire.
   const resources = fileURLToPath(new URL('../src/mapper/resources/', import.meta.url));

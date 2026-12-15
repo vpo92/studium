@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+process.env.LOG_LEVEL = 'silent';
+
 import { loadFiche, RepositoryError } from '../src/ficheRepository.js';
 
 test('chargement d\'une fixture locale', async () => {

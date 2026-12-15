@@ -66,6 +66,27 @@ MONGO_TIMEOUT_MS=2500
 Le serveur lit aussi, sans écraser les variables existantes, `graph-explorer/.env`,
 `.env` à la racine du dépôt et `api/.env`.
 
+### Journalisation (Docker / Dozzle)
+
+Toutes les traces sont écrites sur la console standard : `debug`/`info` sur
+stdout, `warn`/`error` sur stderr. Elles sont donc visibles dans `docker logs`
+et Dozzle sans configuration supplémentaire. Format :
+
+```text
+2026-12-15T22:46:56.190Z INFO [graph-explorer] Fiche chargée {"reference":"487",...}
+```
+
+Le niveau se règle avec `LOG_LEVEL` (`debug`, `info`, `warn`, `error`,
+`silent`, défaut `info`). Au démarrage, le serveur journalise la configuration
+effective : source des fiches, URL MongoDB masquée, base, collection, fichiers
+`.env` lus, origine de `MONGODB_CONNECTION_STRING`/`MONGO_URL` et éventuelles
+variables mal nommées (casse incorrecte). Chaque requête API est journalisée
+avec son statut et sa durée ; `/api/health` n'apparaît qu'en `debug`.
+
+Pour une fiche introuvable ou une connexion MongoDB en échec, les journaux
+précisent la référence, la base/collection interrogée, l'erreur éventuelle et
+le repli sur les fixtures. Les mots de passe MongoDB sont masqués.
+
 ## Pages et API
 
 | Route | Rôle |

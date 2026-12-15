@@ -1,6 +1,7 @@
 import express from 'express';
 import { config } from './config.js';
 import { loadFiche, listFixtures } from './ficheRepository.js';
+import { logger } from './logger.js';
 import { buildGraph, GraphError } from './mapper/graph.js';
 import { pickReferenceSection } from './mapper/reference.js';
 import {
@@ -64,6 +65,33 @@ export function createApp() {
   app.disable('x-powered-by');
   app.use(express.json({ limit: '2mb' }));
 
+  // Journal d'accès HTTP sur stdout : indispensable pour diagnostiquer via
+  // Dozzle ou `docker logs`, sans polluer avec les assets statiques ni le
+  // healthcheck Docker (/api/health, visible seulement en LOG_LEVEL=debug).
+  app.use((req, res, next) => {
+    if (!req.path.startsWith('/api/')) {
+      next();
+      return;
+    }
+    const startedAt = Date.now();
+    res.on('finish', () => {
+      const meta = {
+        method: req.method,
+        path: req.originalUrl || req.path,
+        status: res.statusCode,
+        durationMs: Date.now() - startedAt,
+      };
+      if (res.statusCode >= 500) {
+        logger.error('Requête API terminée en erreur serveur', meta);
+      } else if (req.path === '/api/health') {
+        logger.debug('Requête API', meta);
+      } else {
+        logger.info('Requête API', meta);
+      }
+    });
+    next();
+  });
+
   app.get('/api/health', (req, res) => {
     res.json({
       status: 'ok',
@@ -93,14 +121,25 @@ export function createApp() {
 
   app.post('/api/convert', async (req, res, next) => {
     try {
+      const startedAt = Date.now();
       const reference = req.body?.reference;
       const loaded = await loadFiche(reference);
       const graph = buildGraph(loaded.fiche);
+      const warnings = [...(loaded.warnings || []), ...(graph.warnings || [])];
+      logger.info('Conversion en graphe terminée', {
+        reference: graph.reference,
+        source: loaded.source,
+        nodes: graph.nodes.length,
+        edges: graph.edges.length,
+        warningCount: warnings.length,
+        warningCodes: warnings.map(warning => warning.code),
+        durationMs: Date.now() - startedAt,
+      });
       res.json({
         reference: graph.reference,
         source: loaded.source,
         sourceLabel: loaded.sourceLabel,
-        warnings: [...(loaded.warnings || []), ...(graph.warnings || [])],
+        warnings,
         graph,
       });
     } catch (error) {
@@ -174,13 +213,20 @@ export function createApp() {
     const status = error?.status
       || (error instanceof GraphError ? error.status : 500);
     const message = error?.message || 'Erreur interne du serveur.';
-    if (status >= 500) {
-      console.error(`${req.method} ${req.originalUrl || req.path} -> ${status}:`, error);
-    }
-    res.status(status).json({
+    const code = error?.code || (error instanceof GraphError ? 'graph_error' : 'server_error');
+    const meta = {
+      method: req.method,
+      path: req.originalUrl || req.path,
+      status,
+      code,
       message,
-      code: error?.code || (error instanceof GraphError ? 'graph_error' : 'server_error'),
-    });
+    };
+    if (status >= 500) {
+      logger.error('Erreur serveur', { ...meta, error });
+    } else if (status >= 400) {
+      logger.warn('Requête refusée', meta);
+    }
+    res.status(status).json({ message, code });
   });
 
   return app;
