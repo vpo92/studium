@@ -39,7 +39,7 @@ const FIELDS = {
     label: 'Grade',
     slug: 'grade',
     noFactoidType: true,
-    genericRole: 'enseignant',
+    grade: true,
     parentheticalPlaces: true,
   },
   universityCollege: {
@@ -149,27 +149,19 @@ function partitionInstitutions(names) {
 /**
  * Résout les nœuds taxonomiques d'une EI de cursus.
  *
- * Pour `grades`, le fait est relié à un `Role` générique (`enseignant`) et le
- * grade lui-même est un `Role` T3 rattaché à ce rôle par `WITH_RANK`,
- * conformément à la chaîne `Factoid → Role → Role(grade)`. Pour les autres
- * champs, le rôle est résolu directement dans T3.
+ * Pour `grades`, le grade est un `Role` T3 du sous-ensemble `grades`, relié
+ * directement au `Factoid` par `WITH_RANK` (`Factoid → Role(grade)`), sans
+ * rôle générique. Pour les autres champs, le rôle est résolu dans T3 et relié
+ * au `Factoid` par `WITH_ROLE`.
  */
 function resolveCurriculumNodes(builder, descriptor, raw, context) {
   if (descriptor.noRole) {
     return { roleNode: null, gradeNode: null };
   }
 
-  if (descriptor.genericRole) {
-    const roleNode = resolveRoleFromText(descriptor.genericRole);
+  if (descriptor.grade) {
     const gradeNode = resolveGradeFromText(raw);
 
-    if (!roleNode) {
-      builder.addWarning(
-        'taxonomy_reject',
-        `Le rôle « ${descriptor.genericRole} » est absent de T3 : aucun nœud Role créé.`,
-        context
-      );
-    }
     if (!gradeNode) {
       builder.addWarning(
         'unknown_grade',
@@ -177,7 +169,7 @@ function resolveCurriculumNodes(builder, descriptor, raw, context) {
         context
       );
     }
-    return { roleNode, gradeNode };
+    return { roleNode: null, gradeNode };
   }
 
   const role = descriptor.defaultRole

@@ -38,7 +38,7 @@ La taxonomie T4 n’existe plus comme liste séparée : ses 30 grades sont des
 termes de T3 (décision D22), également marqués dans le sous-ensemble
 `roles.grades` de `taxonomies.json`. Ce sous-ensemble sert à matérialiser les
 grades comme nœuds `Role` (grade) dans le graphe de conversion (`Factoid →
-Role enseignant → Role(grade)`).
+Role(grade)` directement par `WITH_RANK`).
 
 ## 2. Modèle de hiérarchie
 
@@ -344,11 +344,11 @@ existant `universite`, renommé « Université, enseignement et grades »
 
 Les grades restent des termes de T3, mais sont marqués dans le sous-ensemble
 `roles.grades` de `taxonomies.json` et résolus par `resolveGradeFromText` pour
-`curriculum.grades`. Dans le graphe de conversion, ce champ produit la chaîne
-`Factoid` « Grade » → `Role` générique `enseignant` (par `WITH_ROLE`) →
-`Role` T3 (grade, par `WITH_RANK`). Aucun type de nœud distinct « grade »
-n’est créé ; les grades ne sont pas reliés directement au `Factoid`, et les
-autres champs continuent de produire des `Role` reliés au `Factoid`. Les
+`curriculum.grades`. Dans le graphe de conversion, ce champ produit un
+`Factoid` « Grade » relié directement au `Role` T3 (grade) par `WITH_RANK`.
+Aucun type de nœud distinct « grade » n’est créé, aucun `Role` générique
+`enseignant` n’est utilisé, et les autres champs continuent de produire des
+`Role` reliés au `Factoid` par `WITH_ROLE`. Les
 grades restent documentés ci-dessus en sous-familles de progression, mais ces
 sous-familles ne sont pas des groupes de la hiérarchie et ne peuvent pas être
 utilisées comme valeurs importables.
@@ -434,10 +434,11 @@ et les alias doivent pointer vers un terme présent dans `terms`.
 6. **Sens de la hiérarchie.** Elle ne crée pas de relation `subClassOf` ni de
    nœud intermédiaire dans le graphe. Le rôle ou le grade importé reste la
    feuille ; les groupes sont des métadonnées de documentation et d’édition.
-7. **Rôle générique des grades.** Dans le graphe de conversion, tous les grades
-   de `curriculum.grades` passent par le `Role` générique `enseignant` avant
-   d’être matérialisés en `Role` (grade) ; aucun rapprochement automatique n’est
-   fait avec un rôle plus spécifique (`lecteur`, `maître régent`, etc.).
+7. **Grades sans rôle générique.** Dans le graphe de conversion, chaque grade
+   de `curriculum.grades` est matérialisé en `Role` (grade) relié directement au
+   `Factoid` par `WITH_RANK` ; aucun `Role` générique `enseignant` n’est créé et
+   aucun rapprochement automatique n’est fait avec un rôle plus spécifique
+   (`lecteur`, `maître régent`, etc.).
 
 ## 7. Récapitulatif
 

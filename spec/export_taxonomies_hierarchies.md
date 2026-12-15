@@ -1,6 +1,6 @@
 # Rôles et grades (T3)
 
-> Les 30 grades du groupe « Université, enseignement et grades » sont aussi listés dans le sous-ensemble `roles.grades` et matérialisés comme nœuds `Role` (grade) dans le graphe de conversion (`Factoid → Role enseignant → Role(grade)` via `WITH_RANK`).
+> Les 30 grades du groupe « Université, enseignement et grades » sont aussi listés dans le sous-ensemble `roles.grades` et matérialisés comme nœuds `Role` (grade) dans le graphe de conversion (`Factoid → Role(grade)` directement via `WITH_RANK`).
 
 ## Niveau 1 — Université, enseignement et grades
 

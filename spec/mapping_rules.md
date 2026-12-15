@@ -140,9 +140,9 @@ sont précisées entre parenthèses, avec ses propriétés d'attribut.
 intermédiaire `(:Participate {certainty, role})` reliant la fiche
 (`PhysicalPerson`) et le `Factoid`. Le `Role` éventuel est rattaché
 directement au `Factoid` par `WITH_ROLE`, et non au nœud `Participate`.
-Pour `curriculum.grades`, le `Role` générique `enseignant` porte le grade
-(un `Role` T3 du sous-ensemble `grades`) par `WITH_RANK` :
-`Factoid -[:WITH_ROLE]-> Role -[:WITH_RANK]-> Role(grade)` (D22).
+Pour `curriculum.grades`, le grade (un `Role` T3 du sous-ensemble `grades`)
+est relié directement au `Factoid` par `WITH_RANK` :
+`Factoid -[:WITH_RANK]-> Role(grade)` (D22).
 
 ---
 
@@ -185,9 +185,9 @@ de type `Named` {certainty}.
   n-aire du schéma : il relie le `PhysicalPerson` de la fiche et ce `Factoid`
   (D20) ;
 - si un rôle (T3) est reconnu, une relation `WITH_ROLE` **directement depuis
-  le `Factoid`** vers ce nœud (D20) ; pour `curriculum.grades`, le fait pointe
-  vers le `Role` générique `enseignant`, qui porte le grade via `WITH_RANK`
-  (D22) ;
+  le `Factoid`** vers ce nœud (D20) ; pour `curriculum.grades`, le grade
+  (`Role` T3 du sous-ensemble `grades`) est relié **directement au `Factoid`**
+  par `WITH_RANK`, sans `Role` générique (D22) ;
 - une relation `HasType` {certainty} vers un nœud `FactoidType` déduit du
   champ (R14), sauf pour `curriculum.grades`, qui ne crée ni `FactoidType`
   « Grade » ni `HasType` (D22, R36) ;
@@ -460,19 +460,18 @@ inclus). Le champ est ignoré : il fait doublon avec les faits de cursus et de
 carrière, en particulier `curriculum.grades`.
 
 #R36
-`grades` → `Factoid` « Grade » + `Role` T3 générique `enseignant`
-{`role_description` ← `enseignant`} relié **directement au `Factoid`** par
-`WITH_ROLE` (D20), + `Role` T3 du sous-ensemble `grades` {`role_description` ←
-grade (« Maître ès arts », « bachelier », « étudiant » …), `role_id` ←
-`role:<norm_key>`} relié au `Role` `enseignant` par `WITH_RANK` (D22), sans
+`grades` → `Factoid` « Grade » + `Role` T3 du sous-ensemble `grades`
+{`role_description` ← grade (« Maître ès arts », « bachelier », « étudiant »
+…), `role_id` ← `role:<norm_key>`} relié **directement au `Factoid`** par
+`WITH_RANK` (D22), sans `Role` générique `enseignant`, sans `WITH_ROLE` et sans
 passer par le nœud `Participate`. Le grade est donc un `Role` T3 (pas un type
-de nœud distinct) et n'est pas relié directement au `Factoid` ; le lieu
-d'obtention passe par `TookPlaceAt` (parenthèses « (Paris) » extraites de
-`value` → `Place`). Les termes de grades sont ceux de T3 (ex-T4), sous-ensemble
-`roles.grades` de la taxonomie des rôles ; aucun `WITH_RANK` n'est créé pour
-les autres champs. Aucun nœud `FactoidType` « Grade » ni relation `HasType`
-n'est créé pour ce champ (D22). `grades` est la source du grade et de son lieu
-de collation ; aucune institution universitaire n'est créée depuis
+de nœud distinct) ; le lieu d'obtention passe par `TookPlaceAt` (parenthèses
+« (Paris) » extraites de `value` → `Place`). Les termes de grades sont ceux de
+T3 (ex-T4), sous-ensemble `roles.grades` de la taxonomie des rôles ; aucun
+`WITH_RANK` n'est créé pour les autres champs et aucun `WITH_ROLE` n'est créé
+pour `curriculum.grades`. Aucun nœud `FactoidType` « Grade » ni relation
+`HasType` n'est créé pour ce champ (D22). `grades` est la source du grade et
+de son lieu de collation ; aucune institution universitaire n'est créée depuis
 `curriculum.university` (R35, D21).
 
 #R37
@@ -894,7 +893,7 @@ décision prime sur tout texte de règle antérieur en cas de contradiction.
 | D19 | `PhysicalPerson` **unique par `reference`** ; les `_id` multiples sont agrégés dans `mongo_ids`. | R1, clés de fusion |
 | D20 | Réification : **seule `Participate`** reçoit un nœud intermédiaire (arity personne × factoid) ; le `Role` éventuel est rattaché directement au `Factoid` par `WITH_ROLE`, jamais au nœud `Participate`. Les autres relations n-aires restent des arcs binaires typés. | R4–R9, R34, R36–R47 |
 | D21 | **`curriculum.university` non mappé** : champ ignoré car doublon avec les faits de cursus, notamment `curriculum.grades`. Aucun `Factoid`, `Role`, `Participate`, `Moral entity`, `Place`, `Time` ni avertissement `unknown_university`. T11 est conservée comme liste de référence mais n'est pas appliquée par le mapping. | R8, R10, R35 |
-| D22 | **T4 réintégrée à T3 ; grades via `Role` générique** : les 30 grades universitaires rejoignent T3 dans le groupe existant `universite`, renommé « Université, enseignement et grades » (52 termes), et sont marqués dans le sous-ensemble `roles.grades`. Il n'y a plus de taxonomie `ranks` séparée. Dans le graphe, `curriculum.grades` produit un `Factoid` « Grade » relié par `WITH_ROLE` au `Role` générique `enseignant`, qui porte le grade par `WITH_RANK` vers un `Role` T3 (terme du sous-ensemble `grades`) ; aucun nœud `Rank` ni type de nœud « grade » n'est créé, et aucun grade n'est relié directement au `Factoid` ; aucun `FactoidType` « Grade » ni relation `HasType` n'est créé pour ce champ. | R4, R36, D3, D20, Q |
+| D22 | **T4 réintégrée à T3 ; grades reliés directement au `Factoid`** : les 30 grades universitaires rejoignent T3 dans le groupe existant `universite`, renommé « Université, enseignement et grades » (52 termes), et sont marqués dans le sous-ensemble `roles.grades`. Il n'y a plus de taxonomie `ranks` séparée. Dans le graphe, `curriculum.grades` produit un `Factoid` « Grade » relié directement par `WITH_RANK` à un `Role` T3 (terme du sous-ensemble `grades`), sans `Role` générique `enseignant` ni `WITH_ROLE` ; aucun nœud `Rank` ni type de nœud « grade » n'est créé ; aucun `FactoidType` « Grade » ni relation `HasType` n'est créé pour ce champ. | R4, R36, D3, D20, Q |
 | D23 | **Un seul `Factoid` « Naissance » par fiche** : `identity.datesOfLife` (date) et `origin.birthPlace` (lieu) alimentent le fait canonique `factoid:<reference>:naissance`, de libellé `Naissance`. `description`, `original_text`, `certainty`, `notes`/`problem` sont fusionnés ; `Participate`, `HasType` et `OccuredAt` sont uniques ; les lieux et sources des deux EI sont rattachés au même fait. Aucun second `Factoid` « Naissance » n'est créé. | R18, R20, clés de fusion |
 
 ### P.1 — Nommage canonique (exécution de D12)
@@ -977,8 +976,8 @@ Amiens` ; « maître d'école à Paris en 1380 » → `Role: maître d'école` +
 lieu + date via R8/R6). Les grades universitaires (ex-T4) sont rattachés à
 T3 dans le groupe « Université, enseignement et grades » (D22) et listés dans
 le sous-ensemble `roles.grades` de `taxonomies.json` ; `curriculum.grades` les
-matérialise en `Role` (terme du sous-ensemble `grades`) sous le `Role` générique
-`enseignant` (R36).
+matérialise en `Role` (terme du sous-ensemble `grades`) relié directement au
+`Factoid` par `WITH_RANK` (R36).
 Latinismes mappés vers le terme français (dictionnaire `MERGE` du script) :
 `magister`→maître, `nuntius`→nonce, `clericus`→clerc, `frater`→frère,
 `lector`→lecteur, `temptator/exinator`→examinateur, `archdeacon`→archidiacre,
@@ -1079,10 +1078,12 @@ sainte théologie » → `docteur en théologie` ; « bachelier=biblique »,
 
 Ces termes restent des entrées de T3, mais `curriculum.grades` les résout
 via le sous-ensemble `roles.grades` et produit un nœud `Role` (terme du
-sous-ensemble `grades`, sans type de nœud distinct) : `Factoid` « Grade »
-`-[:WITH_ROLE]->` `Role` générique `enseignant` `-[:WITH_RANK]->` `Role`
-(grade) (R36, D22). Les autres champs continuent de produire des `Role`
-directement rattachés au `Factoid`. Liaison R19 (D7) : `identity.status.value`
+sous-ensemble `grades`, sans type de nœud distinct) relié directement au
+`Factoid` « Grade » par `WITH_RANK` : `Factoid` « Grade »
+`-[:WITH_RANK]->` `Role` (grade) (R36, D22). Aucun `Role` générique
+`enseignant` ni `WITH_ROLE` n'est créé pour ce champ. Les autres champs
+continuent de produire des `Role` directement rattachés au `Factoid` par
+`WITH_ROLE`. Liaison R19 (D7) : `identity.status.value`
 n'est pas mappé vers le graphe ; T3 sert aux champs de cursus (notamment
 `curriculum.grades`) et de carrière, pas à créer un `Factoid` « Statut ».
 

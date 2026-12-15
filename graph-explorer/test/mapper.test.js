@@ -331,14 +331,15 @@ test('fiche 487 : curriculum, grades et rôles (university ignoré)', () => {
   const etudiant = factoidNodes(graph)
     .find(node => node.data.properties.description === 'Étudiant ès arts (Paris)');
   assert.ok(etudiant);
-  assert.ok(graph.edges.some(edge =>
-    edge.data.type === 'WITH_ROLE'
-    && edge.data.source === etudiant.data.id
-    && edge.data.target === 'role:enseignant'
-  ));
+  assert.equal(
+    graph.edges.some(edge =>
+      edge.data.type === 'WITH_ROLE' && edge.data.source === etudiant.data.id
+    ),
+    false
+  );
   assert.ok(graph.edges.some(edge =>
     edge.data.type === 'WITH_RANK'
-    && edge.data.source === 'role:enseignant'
+    && edge.data.source === etudiant.data.id
     && edge.data.target === 'role:etudiant'
   ));
 
@@ -359,14 +360,15 @@ test('fiche 487 : curriculum, grades et rôles (university ignoré)', () => {
   const participation = graph.edges
     .find(edge => edge.data.type === 'PARTICIPATES_IN' && edge.data.target === master.data.id);
   assert.ok(participation);
-  assert.ok(graph.edges.some(edge =>
-    edge.data.type === 'WITH_ROLE'
-    && edge.data.source === master.data.id
-    && edge.data.target === 'role:enseignant'
-  ));
+  assert.equal(
+    graph.edges.some(edge =>
+      edge.data.type === 'WITH_ROLE' && edge.data.source === master.data.id
+    ),
+    false
+  );
   assert.ok(graph.edges.some(edge =>
     edge.data.type === 'WITH_RANK'
-    && edge.data.source === 'role:enseignant'
+    && edge.data.source === master.data.id
     && edge.data.target === 'role:maitre es arts'
   ));
   assert.equal(
@@ -379,7 +381,7 @@ test('fiche 487 : curriculum, grades et rôles (university ignoré)', () => {
   assert.equal(
     graph.edges.some(edge =>
       edge.data.type === 'WITH_RANK'
-      && edge.data.source.startsWith('factoid:')
+      && edge.data.source.startsWith('role:')
     ),
     false
   );
@@ -435,7 +437,7 @@ test('fiche 1533 : préuniversitaire, collège et grades', () => {
     && edge.data.target === 'place:paris'
   ));
 
-  assert.ok(nodeById(graph, 'role:enseignant'));
+  assert.equal(nodeById(graph, 'role:enseignant'), undefined);
   ['role:bachelier en theologie', 'role:maitre en theologie', 'role:maitre es arts']
     .forEach(id => assert.ok(nodeById(graph, id), `grade ${id} attendu`));
   assert.ok(nodeByLabel(graph, 'Person', 'Alexandre de HALES'));
@@ -462,7 +464,7 @@ test('fiche 385 : grades et collège (university ignoré)', () => {
     edge.data.type === 'belongedTo'
     && edge.data.target === 'moral_entity:couvent dominicain de paris jacobins'
   ));
-  assert.ok(nodeById(graph, 'role:enseignant'));
+  assert.equal(nodeById(graph, 'role:enseignant'), undefined);
   ['role:etudiant', 'role:bachelier en theologie', 'role:maitre en theologie']
     .forEach(id => assert.ok(nodeById(graph, id), `grade ${id} attendu`));
 });
@@ -535,7 +537,7 @@ test('collegeFundations : rôle fondateur et institution fondée', () => {
   assert.ok(graph.edges.some(edge => edge.data.type === 'hasRoleIn'));
 });
 
-test('Grades : Factoid → Role(enseignant) → Role(grade), sans nœud Rank', () => {
+test('Grades : Factoid → Role(grade) directement par WITH_RANK, sans nœud Rank', () => {
   ['487', '1533', '50875', '385'].forEach(reference => {
     const graph = buildGraph(loadFixture(reference));
     const roleEdges = graph.edges.filter(edge => edge.data.type === 'WITH_ROLE');
@@ -554,24 +556,30 @@ test('Grades : Factoid → Role(enseignant) → Role(grade), sans nœud Rank', (
       ),
       false
     );
+    assert.equal(
+      graph.edges.some(edge =>
+        edge.data.type === 'WITH_ROLE'
+        && edge.data.source.includes(':curriculum:grades:')
+      ),
+      false
+    );
 
     const gradeEdges = graph.edges.filter(edge => edge.data.type === 'WITH_RANK');
     assert.ok(gradeEdges.length > 0, `grades attendus pour ${reference}`);
     gradeEdges.forEach(edge => {
       const source = nodeById(graph, edge.data.source);
       const target = nodeById(graph, edge.data.target);
-      assert.equal(source.data.type, 'Role');
-      assert.equal(source.data.id, 'role:enseignant');
+      assert.equal(source.data.type, 'Factoid');
+      assert.ok(edge.data.source.includes(':curriculum:grades:'));
       assert.equal(target.data.type, 'Role');
       assert.notEqual(target.data.id, 'role:enseignant');
     });
     assert.equal(
       graph.edges.some(edge =>
-        edge.data.type === 'WITH_RANK' && edge.data.source.startsWith('factoid:')
+        edge.data.type === 'WITH_RANK' && edge.data.source.startsWith('role:')
       ),
       false
     );
-    assert.ok(nodeById(graph, 'role:enseignant'));
     assert.equal(nodesOfType(graph, 'Rank').length, 0);
     assert.equal(nodeById(graph, 'factoid_type:grade'), undefined);
     assert.equal(
@@ -582,6 +590,34 @@ test('Grades : Factoid → Role(enseignant) → Role(grade), sans nœud Rank', (
       false
     );
   });
+});
+
+test('fiche 55654 : Bachelier en droit relié directement à Role(bachelier)', () => {
+  const graph = buildGraph({
+    _id: 'test-55654',
+    reference: '55654',
+    title: 'THEOBALDUS Rozé',
+    identity: { name: [{ value: 'THEOBALDUS Rozé' }] },
+    curriculum: { grades: [{ value: 'Bachelier en droit', meta: {} }] },
+  });
+
+  const grade = factoidNodes(graph)
+    .find(node => node.data.properties.description === 'Bachelier en droit');
+  assert.ok(grade);
+  assert.equal(nodeById(graph, 'role:enseignant'), undefined);
+  assert.equal(nodeById(graph, 'role:bachelier')?.data.type, 'Role');
+  assert.ok(graph.edges.some(edge =>
+    edge.data.type === 'WITH_RANK'
+    && edge.data.source === grade.data.id
+    && edge.data.target === 'role:bachelier'
+  ));
+  assert.equal(
+    graph.edges.some(edge =>
+      edge.data.type === 'WITH_ROLE' && edge.data.source === grade.data.id
+    ),
+    false
+  );
+  assert.equal(nodesOfType(graph, 'Rank').length, 0);
 });
 
 test('extraction de rôle ou grade : termes T3 fusionnés et lieux entre parenthèses', () => {

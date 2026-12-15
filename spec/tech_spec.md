@@ -1,6 +1,6 @@
 # Spécification technique — projection du corpus Studium vers le graphe DAPHNE v2
 
-**Statut** : spécification de référence, mise à jour avec D7 (`identity.status` ignoré), D20 (`Role` rattaché au `Factoid`), D21 (`curriculum.university` ignoré), D22 (T4 réintégrée à T3, grades rattachés au `Role` générique par `WITH_RANK`), T11 (`universities.json`) et la relation `locatedIn`.
+**Statut** : spécification de référence, mise à jour avec D7 (`identity.status` ignoré), D20 (`Role` rattaché au `Factoid`), D21 (`curriculum.university` ignoré), D22 (T4 réintégrée à T3, grades rattachés directement au `Factoid` par `WITH_RANK`), T11 (`universities.json`) et la relation `locatedIn`.
 **Référence normative** : `spec/mapping_rules.md` (règles R1–R81, décisions D1–D22, taxonomies T1–T11).
 **Périmètre** : ingestion des fiches prosopographiques JSON de MongoDB vers Neo4j.
 **Source de vérité** : MongoDB. Neo4j est une couche dérivée, reconstructible, sans écriture
@@ -83,7 +83,7 @@ projette volontairement un modèle **aplati** qui ne respecte pas la cible.
 | Clé `PhysicalPerson` | `person:<mongo_id>` | une seule personne par `reference`, `mongo_ids[]` | remplacer la clé et agréger les `_id` |
 | `Name` | clé avec `mongo_id`, relations `MAIN_NAME`/`NAMED` | clé propre à la fiche (`<reference>:...`) et relations `Main_name`/`Named` | renommer les relations, changer la clé |
 | Dates | propriétés plates `date_start/date_end` | nœuds `Time` (`Instant`/`TimeInterval`) + `OccuredAt` | créer les nœuds `Time` |
-| Rôles | `Role` créé pour chaque champ, relation `HAS_ROLE` | `Role` T3 rattaché au `Factoid` + `Participate` réifié ; grades en `Role` sous `Role` générique | séparer rôle, grade et participation |
+| Rôles | `Role` créé pour chaque champ, relation `HAS_ROLE` | `Role` T3 rattaché au `Factoid` + `Participate` réifié ; grades en `Role` reliés directement au `Factoid` par `WITH_RANK` | séparer rôle, grade et participation |
 | Type de fait | `FactoidType` par section | `FactoidType` par champ (T5) + `HasType` | catalogue champ → type |
 | Sections | `careers.js` couvre 7 sections | toutes les sections C–N, y compris `assets`, `politicalCareer`, `distinctiveSign`, `orality`, `otherActivities` | compléter le catalogue |
 | `participate` | absent | nœud intermédiaire `(:Participate)` | ajouter la réification |
@@ -286,22 +286,21 @@ propres à l'implémentation sont signalées `(technique)`.
 | `AttachedTo` | `Document` → `DocumentType` | `certainty` | R71, R77, R79 |
 | `HAS_PARTICIPATION` (technique) | `PhysicalPerson` → `Participate` | `certainty`, `role` | D20 |
 | `PARTICIPATES_IN` (technique) | `Participate` → `Factoid` | aucune | D20 |
-| `WITH_ROLE` (technique) | `Factoid` → `Role` (rôle T3) | aucune | D20, D22 |
-| `WITH_RANK` (technique) | `Role` → `Role` (grade du sous-ensemble `grades` T3) | aucune | D22, R36 |
+| `WITH_ROLE` (technique) | `Factoid` → `Role` (rôle T3) | aucune | D20 |
+| `WITH_RANK` (technique) | `Factoid` → `Role` (grade du sous-ensemble `grades` T3) | aucune | D22, R36 |
 
 ### 4.3 Réification de `Participate` et rattachement du rôle/grade
 
 La relation n-aire `Participate` du schéma DAPHNE est réifiée par un nœud qui relie la
 personne au fait. Le rôle qualifie le `Factoid` et lui est donc rattaché directement,
-sans passer par le nœud `Participate`. Pour `curriculum.grades`, le fait se rattache au
-`Role` générique `enseignant`, qui porte le grade (`Role` T3 du sous-ensemble `grades`)
-par `WITH_RANK` :
+sans passer par le nœud `Participate`. Pour `curriculum.grades`, le grade (`Role` T3 du
+sous-ensemble `grades`) est relié directement au `Factoid` par `WITH_RANK` :
 
 ```
 (:PhysicalPerson)-[:HAS_PARTICIPATION {certainty, role}]->(:Participate {certainty, role})
 (:Participate)-[:PARTICIPATES_IN]->(:Factoid)
 (:Factoid)-[:WITH_ROLE]->(:Role)     // si un rôle T3 est reconnu
-(:Role)-[:WITH_RANK]->(:Role)        // grade de curriculum.grades sous le Role enseignant
+(:Factoid)-[:WITH_RANK]->(:Role)     // grade de curriculum.grades, directement depuis le Factoid
 ```
 
 Règles :
@@ -313,15 +312,14 @@ Règles :
 - `WITH_ROLE` a toujours pour source le `Factoid`, jamais le nœud `Participate` ; le cas
   s'applique à tous les champs produisant un rôle (`curriculum.preUniversity`,
   `curriculum.collegeFundations`, `professionalCareer.*`, et les futurs champs C–N
-  concernés) ;
+  concernés), à l'exclusion de `curriculum.grades` ;
 - les grades universitaires (ex-T4) restent des termes de T3 (D22) et sont des `Role`
-  dans le graphe : `curriculum.grades` relie le `Factoid` au `Role` générique
-  `enseignant` par `WITH_ROLE`, puis ce `Role` porte le grade (`Role` T3 du sous-ensemble
-  `grades`) par `WITH_RANK`. Aucun type de nœud distinct « grade »/`Rank` n'est créé, et
-  un grade n'est pas relié directement au `Factoid` ; aucun `WITH_RANK` n'est créé pour
-  les autres champs ; aucun `FactoidType` « Grade » ni relation `HasType` n'est créé
-  pour `curriculum.grades` (D22). `identity.status` (R19, D7) et
-  `curriculum.university` (R35, D21) ne sont pas mappés ;
+  dans le graphe : `curriculum.grades` relie directement le `Factoid` au `Role` (grade
+  T3 du sous-ensemble `grades`) par `WITH_RANK`, sans `Role` générique `enseignant` ni
+  `WITH_ROLE`. Aucun type de nœud distinct « grade »/`Rank` n'est créé ; aucun
+  `WITH_RANK` n'est créé pour les autres champs ; aucun `FactoidType` « Grade » ni
+  relation `HasType` n'est créé pour `curriculum.grades` (D22). `identity.status`
+  (R19, D7) et `curriculum.university` (R35, D21) ne sont pas mappés ;
 - `Participate` porte `owner_reference` pour le nettoyage.
 
 Cette modélisation est la traduction physique du n-ary `Participate` ; les relations
@@ -613,8 +611,8 @@ function buildFactoid(ctx, section, field, entry, index) {
     role: field                  // rôle brut tant que T3 non résolue
   };
 
-  // WITH_ROLE : toujours depuis factoid.id vers Role. Pour curriculum.grades,
-  // Role générique enseignant + Role (grade) rattaché au Role par WITH_RANK.
+  // WITH_ROLE : toujours depuis factoid.id vers Role (jamais pour curriculum.grades).
+  // Pour curriculum.grades, le grade est un Role relié directement au Factoid par WITH_RANK.
   const roleNode = resolveRole(section, field, raw, entry);
   const gradeNode = resolveGrade(section, field, raw, entry);
 
@@ -644,8 +642,8 @@ Points d'attention :
   `curriculum.grades` (pas de `FactoidType` « Grade », D22).
 - `Participate` : toujours créé, même sans rôle ; il relie la personne au `Factoid`.
 - `WITH_ROLE` : si un rôle est résolu, la relation part du `Factoid` vers le `Role`
-  (jamais du `Participate`) ; pour `curriculum.grades`, le `Role` est `enseignant` et
-  le grade est un `Role` T3 relié au `Role` par `WITH_RANK`.
+  (jamais du `Participate`) ; `curriculum.grades` ne crée pas de `WITH_ROLE`, le grade
+  est un `Role` T3 relié directement au `Factoid` par `WITH_RANK`.
 
 ### 5.5 Entités périphériques
 
@@ -823,7 +821,7 @@ déclarée dans `sections.js` avec : `factoidType`, `role`, `personLink`,
 |---|---|---|---|
 | `preUniversity` | `Formation préscolaire/universitaire` | `Role: écolier` (T3) | `Place`/`MoralEntity` |
 | `university` | — | — | non mappé (doublon avec `grades`, R35/D21) : aucun `Factoid`, `Role`, `Participate`, `MoralEntity`, `Place` ni avertissement |
-| `grades` | — (pas de `FactoidType`/`HasType`) | `Role: enseignant` (T3) + `Role` (grade T3) | `Factoid → Role → Role(grade)` ; lieu extrait des parenthèses `(Paris)` ou `meta.places` |
+| `grades` | — (pas de `FactoidType`/`HasType`) | `Role` (grade T3) | `Factoid → Role(grade)` directement par `WITH_RANK` ; lieu extrait des parenthèses `(Paris)` ou `meta.places` |
 | `universityCollege` | `Collège` | — | `belongedTo` vers `MoralEntity` |
 | `collegeFundations` | `Fondation de collège` | `Role: fondateur` | `hasRoleIn` vers le collège fondé |
 
@@ -1206,14 +1204,13 @@ d'institution** (T3). Les grades universitaires (ex-T4) font partie de T3 (D22).
 pour satisfaire R34 ; `curriculum.preUniversity` crée donc un `Role: écolier` rattaché
 au `Factoid` par `WITH_ROLE`. Les grades (ex-T4), dont `étudiant`, appartiennent
 désormais à T3 dans le groupe `universite` renommé « Université, enseignement et
-grades » et sont listés dans `roles.grades` ; `curriculum.grades` crée le `Role`
-générique `enseignant` (`WITH_ROLE` depuis le `Factoid`) puis un `Role` (grade T3) relié
-à ce `Role` par `WITH_RANK`. Aucun type de nœud distinct « grade » n'est créé.
+grades » et sont listés dans `roles.grades` ; `curriculum.grades` crée un `Role` (grade
+T3) relié directement au `Factoid` par `WITH_RANK`, sans `Role` générique `enseignant` ni
+`WITH_ROLE`. Aucun type de nœud distinct « grade » n'est créé.
 `curriculum.university` n'est pas mappé (R35, D21).
 
 - `curriculum.preUniversity` : `Role: écolier` (T3) via `WITH_ROLE` depuis le `Factoid` ;
-- `curriculum.grades` : `Role: enseignant` (T3) via `WITH_ROLE` depuis le `Factoid`,
-  puis `Role` (grade T3) via `WITH_RANK` depuis le `Role` ;
+- `curriculum.grades` : `Role` (grade T3) via `WITH_RANK` directement depuis le `Factoid` ;
 - `commissions.*` : utiliser `membre` (terme T3), le complément « de commission » restant
   dans la description.
 
@@ -1533,7 +1530,7 @@ runtime.
 | `references` | volume/pages, sigle, URL, année entre parenthèses |
 | `persons` | `$Nom, qualité$`, `meta.names`, auto-référence, doublons |
 | `places` | `meta.places`, `meta.zones`, diocèse, titre dans `places` |
-| `roles et grades` | T3 (ex-T4 incluse), sous-ensemble `grades`, chaîne `Factoid → Role(enseignant) → Role(grade)`, lieux en suffixe, valeur inconnue |
+| `roles et grades` | T3 (ex-T4 incluse), sous-ensemble `grades`, relation directe `Factoid → Role(grade)` par `WITH_RANK`, lieux en suffixe, valeur inconnue |
 | `factoid` | un fait par EI, `Participate`, `HasType` (sauf grades), `certainty` ; un seul fait canonique « Naissance » par fiche (fusion `datesOfLife` + `birthPlace`, D23) |
 | `sections` | chaque champ du catalogue produit le bon type et les bons liens |
 | `production` | œuvre, version, édition, témoin, incipit, dédicace, contexte |
@@ -1572,7 +1569,7 @@ Les anciens tests qui attendent `HAS_FACTOID`, `MAIN_NAME`, `PRODUCED` et l'abse
 MATCH (p:PhysicalPerson {reference: '487'})-[:HAS_PARTICIPATION]->(part:Participate)
       -[:PARTICIPATES_IN]->(f:Factoid)
 OPTIONAL MATCH (f)-[:WITH_ROLE]->(r:Role)
-OPTIONAL MATCH (r)-[:WITH_RANK]->(rg:Role)
+OPTIONAL MATCH (f)-[:WITH_RANK]->(rg:Role)
 RETURN f.description, r.role_description, rg.role_description;
 ```
 
@@ -1644,11 +1641,12 @@ réel, et non le modèle aplati actuel.
     propres aux autres sections. Les autres sections pourront étendre `locatedIn` dans
     une itération ultérieure.
 13. **Rôles et grades** : `WITH_ROLE` part toujours du `Factoid` vers le `Role` (rôle
-    T3) ; pour `curriculum.grades`, le `Role` générique `enseignant` porte le grade
-    (`Role` T3) par `WITH_RANK` ; aucun type de nœud distinct « grade » n'est créé et
-    aucun grade n'est relié directement au `Factoid` ; aucun `FactoidType` « Grade » ni
-    relation `HasType` n'est créé pour `curriculum.grades` ; aucune relation de rôle ou
-    de grade n'a pour source un nœud `Participate`.
+    T3) et n'est jamais créé pour `curriculum.grades` ; pour `curriculum.grades`, le
+    grade (`Role` T3 du sous-ensemble `grades`) est relié directement au `Factoid` par
+    `WITH_RANK`, sans `Role` générique `enseignant` ; aucun type de nœud distinct
+    « grade » n'est créé ; aucun `FactoidType` « Grade » ni relation `HasType` n'est
+    créé pour `curriculum.grades` ; aucune relation de rôle ou de grade n'a pour source
+    un nœud `Participate`.
 14. **D23** : un seul `Factoid` « Naissance » par fiche, d'identifiant
     `factoid:<reference>:naissance`, fusionnant `identity.datesOfLife` (date) et
     `origin.birthPlace` (lieu), avec un seul `Participate` et un seul `HasType` vers
@@ -1683,7 +1681,7 @@ réel, et non le modèle aplati actuel.
   section: 'curriculum',
   field: 'grades',
   factoidType: null,              // pas de FactoidType « Grade » (D22)
-  role: 'enseignant',             // Role T3 générique
+  role: null,                     // pas de Role générique : grade relié directement par WITH_RANK
   grade: 'fromValue',             // Role T3 extrait du sous-ensemble grades
   relations: {
     person: null,
@@ -1752,7 +1750,7 @@ node scripts/import-neo4j.js --mongo --references 487,50875
 
 - [ ] Le catalogue C–N est complet et testé.
 - [ ] Les taxonomies T1–T11 sont chargées et validées.
-- [ ] `Factoid` + `Participate` + `Role` + `Role` (grade) sont écrits conformément à D20/D22 (`WITH_ROLE` depuis le `Factoid`, `WITH_RANK` du `Role` vers le `Role` grade).
+- [ ] `Factoid` + `Participate` + `Role` (grade) sont écrits conformément à D20/D22 (`WITH_RANK` directement depuis le `Factoid` vers le `Role` grade, sans `WITH_ROLE` ni `Role` générique pour `curriculum.grades`).
 - [ ] Les `Time`, `Place`, `Zone`, `MoralEntity`, `Person`, `Document` sont fusionnés
       correctement et sans doublon.
 - [ ] `textualProduction` et `bibliography` sont conformes à R60–R79.

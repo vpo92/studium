@@ -428,7 +428,7 @@ Le `kind` est aussi porté par la relation `HAS_INCIPIT`.
 
 Vocabulaire contrôlé des rôles et grades de `Factoid` (T3). Les nœuds sont
 partagés entre toutes les fiches. Les grades de `curriculum.grades` sont des
-nœuds `Role` reliés au `Role` générique `enseignant` par `WITH_RANK`.
+nœuds `Role` reliés directement au `Factoid` par `WITH_RANK`.
 
 | Propriété | Type | Description / valeur |
 | --- | --- | --- |

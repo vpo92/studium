@@ -98,6 +98,7 @@ test('API : charger et convertir une fiche en mode fixtures', async t => {
   );
   assert.ok(birthFactoid);
   assert.equal(birthFactoid.data.label, 'Naissance');
+  // `enseignant` reste présent via professionalCareer (R36 ne crée pas de Role générique).
   assert.ok(converted.graph.nodes.some(node =>
     node.data.type === 'Role'
     && node.data.id === 'role:enseignant'
@@ -113,16 +114,30 @@ test('API : charger et convertir une fiche en mode fixtures', async t => {
     && node.data.id === 'role:maitre es arts'
   ));
   assert.equal(converted.graph.nodes.some(node => node.data.type === 'Rank'), false);
-  assert.ok(converted.graph.edges.some(edge =>
-    edge.data.type === 'WITH_ROLE'
-    && edge.data.source.startsWith('factoid:')
-    && edge.data.target === 'role:enseignant'
-  ));
+  const etudiantGradeFactoid = converted.graph.nodes.find(node =>
+    node.data.type === 'Factoid'
+    && node.data.properties.description === 'Étudiant ès arts (Paris)'
+  );
+  assert.ok(etudiantGradeFactoid);
   assert.ok(converted.graph.edges.some(edge =>
     edge.data.type === 'WITH_RANK'
-    && edge.data.source === 'role:enseignant'
+    && edge.data.source === etudiantGradeFactoid.data.id
     && edge.data.target === 'role:etudiant'
   ));
+  assert.equal(
+    converted.graph.edges.some(edge =>
+      edge.data.type === 'WITH_ROLE'
+      && edge.data.source === etudiantGradeFactoid.data.id
+    ),
+    false
+  );
+  assert.equal(
+    converted.graph.edges.some(edge =>
+      edge.data.type === 'WITH_RANK'
+      && edge.data.source.startsWith('role:')
+    ),
+    false
+  );
   assert.ok(converted.graph.nodes.some(node =>
     node.data.type === 'RoleGroup' && node.data.id === 'role_group:universite'
   ));

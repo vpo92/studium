@@ -151,8 +151,9 @@ Réponse de conversion :
 - réification `Participate` : `HAS_PARTICIPATION` / `PARTICIPATES_IN` relient la
   personne au `Factoid` ; le `Role` éventuel est relié directement au `Factoid`
   par `WITH_ROLE`, jamais au nœud `Participate`. Pour `curriculum.grades`, le
-  `Role` générique `enseignant` porte le grade (un `Role` T3 du sous-ensemble
-  `grades`) par `WITH_RANK` ; aucun type de nœud `Grade` distinct n’est créé.
+  grade (un `Role` T3 du sous-ensemble `grades`) est relié directement au
+  `Factoid` par `WITH_RANK`, sans `Role` générique ; aucun type de nœud
+  `Grade` distinct n’est créé.
 
 ### Section `curriculum` (Cursus)
 
@@ -161,11 +162,11 @@ Réponse de conversion :
 - `university` → **non mappé** (ignoré : doublon avec `grades`), aucun
   `Factoid`, `Role`, `Participate`, `MoralEntity`, `Place`, `Time` ni
   avertissement ;
-- `grades` → `Factoid` relié par `WITH_ROLE` au `Role` T3 générique
-  `enseignant`, qui porte le grade (`Role` T3 extrait du sous-ensemble
-  `roles.grades`) par `WITH_RANK`, `Participate` et lieu d'obtention
-  (`meta.places` ou parenthèses telles que « (Paris) ») via `TookPlaceAt` ;
-  aucun `FactoidType` « Grade » ni relation `HasType` n'est créé ;
+- `grades` → `Factoid` relié directement par `WITH_RANK` au grade (`Role` T3
+  extrait du sous-ensemble `roles.grades`), sans `Role` générique ni
+  `WITH_ROLE`, `Participate` et lieu d'obtention (`meta.places` ou parenthèses
+  telles que « (Paris) ») via `TookPlaceAt` ; aucun `FactoidType` « Grade » ni
+  relation `HasType` n'est créé ;
 - `universityCollege` → `Factoid` `Collège` + `belongedTo` vers la
   `MoralEntity` du collège ;
 - `collegeFundations` → `Factoid` `Fondation de collège`, `Role` `fondateur`
@@ -320,9 +321,9 @@ npm test
 
 Les tests couvrent les fixtures 487, 385, 1533, 50875, 58754, 12000 et 4925,
 les sections `curriculum`, `origin` et `professionalCareer`, les grades et
-lieux d'obtention, la chaîne `Factoid → Role(enseignant) → Role(grade)` sans
-nœud `Rank` ni `FactoidType` « Grade », le rattachement direct des `Role` aux
-`Factoid`, les
+lieux d'obtention, la relation directe `Factoid → Role(grade)` par
+`WITH_RANK` sans nœud `Rank` ni `FactoidType` « Grade », le rattachement direct
+des `Role` aux `Factoid`, les
 liens `locatedIn`, les qualificatifs T10, les intervalles ouverts, les dates
 non interprétables, l'absence de mapping de `identity.status` et de
 `curriculum.university`, le déterminisme de la conversion, l'intégrité des arcs

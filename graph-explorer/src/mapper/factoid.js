@@ -201,7 +201,7 @@ export function addParticipation(builder, {
     });
     builder.addEdge({
       type: 'WITH_RANK',
-      source: roleNode?.id || factoidNodeId,
+      source: factoidNodeId,
       target: gradeNode.id,
       label: 'grade',
       properties: {},
