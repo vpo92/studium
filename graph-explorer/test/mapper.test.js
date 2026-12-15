@@ -34,7 +34,7 @@ function factoidNodes(graph) {
   return nodesOfType(graph, 'Factoid');
 }
 
-test('fiche 487 : référence, noms et statut', () => {
+test('fiche 487 : référence, noms et absence de statut mappé', () => {
   const graph = buildGraph(loadFixture('487'));
 
   const person = nodeById(graph, 'physical_person:487');
@@ -52,8 +52,9 @@ test('fiche 487 : référence, noms et statut', () => {
   assert.equal(nodesOfType(graph, 'Name').length, 3);
   assert.ok(nodeById(graph, 'document:fiche:487'));
   assert.ok(nodeById(graph, 'document_type:fiche'));
-  assert.ok(nodeById(graph, 'rank:maitre'));
-  assert.ok(nodeById(graph, 'factoid_type:statut'));
+  assert.equal(nodeById(graph, 'rank:maitre'), undefined);
+  assert.equal(nodeById(graph, 'factoid_type:statut'), undefined);
+  assert.equal(factoidNodes(graph).some(node => /^Statut/.test(node.data.label)), false);
 
   const types = edgeTypes(graph);
   [
@@ -74,7 +75,7 @@ test('fiche 487 : référence, noms et statut', () => {
   assert.equal(nodeById(graph, 'factoid_type:deces'), undefined);
 });
 
-test('fiche 50875 : dates de vie, deux instants et statut', () => {
+test('fiche 50875 : dates de vie et deux instants', () => {
   const graph = buildGraph(loadFixture('50875'));
 
   const person = nodeById(graph, 'physical_person:50875');
@@ -92,7 +93,8 @@ test('fiche 50875 : dates de vie, deux instants et statut', () => {
   assert.ok(nodeById(graph, 'instant:1316'));
   assert.ok(nodeById(graph, 'factoid_type:naissance'));
   assert.ok(nodeById(graph, 'factoid_type:deces'));
-  assert.ok(nodeById(graph, 'rank:maitre'));
+  assert.equal(nodeById(graph, 'rank:maitre'), undefined);
+  assert.equal(nodeById(graph, 'factoid_type:statut'), undefined);
 
   const lifeFactoidIds = new Set([birth.data.id, death.data.id]);
   const lifeOccurredAt = graph.edges.filter(edge =>
@@ -238,40 +240,35 @@ test('origin.movesInOutParis : mobilité et personne citée', () => {
   ));
 });
 
-test('fiche 487 : curriculum, grades et rang', () => {
+test('fiche 487 : curriculum, grades et rang (university ignoré)', () => {
   const graph = buildGraph(loadFixture('487'));
 
-  assert.ok(nodeById(graph, 'factoid_type:etudes_universitaires'));
+  assert.equal(nodeById(graph, 'factoid_type:etudes_universitaires'), undefined);
   assert.ok(nodeById(graph, 'factoid_type:grade'));
   assert.ok(nodeById(graph, 'rank:etudiant'));
   assert.ok(nodeById(graph, 'rank:maitre es arts'));
   assert.ok(nodeById(graph, 'place:paris'));
 
-  const university = factoidNodes(graph)
-    .find(node => node.data.properties.description === 'Paris vers 1180-1225');
-  assert.ok(university);
-  assert.ok(graph.edges.some(edge =>
-    edge.data.type === 'OccuredAt'
-    && edge.data.source === university.data.id
-    && edge.data.target === 'interval:1180:1225'
-  ));
-  assert.ok(graph.edges.some(edge =>
-    edge.data.type === 'hasRoleIn'
-    && edge.data.source === university.data.id
-    && edge.data.target === 'moral_entity:universite de paris'
-  ));
   assert.equal(
-    graph.edges.some(edge =>
-      edge.data.type === 'TookPlaceAt'
-      && edge.data.source === university.data.id
-    ),
+    factoidNodes(graph).some(node => node.data.properties.description === 'Paris vers 1180-1225'),
     false
   );
+  assert.equal(nodeById(graph, 'interval:1180:1225'), undefined);
+  assert.equal(nodeById(graph, 'moral_entity:universite de paris'), undefined);
+  const etudiant = factoidNodes(graph)
+    .find(node => node.data.properties.description === 'Étudiant ès arts (Paris)');
+  assert.ok(etudiant);
   assert.ok(graph.edges.some(edge =>
-    edge.data.type === 'locatedIn'
-    && edge.data.source === 'moral_entity:universite de paris'
-    && edge.data.target === 'place:paris'
+    edge.data.type === 'WITH_RANK'
+    && edge.data.source === etudiant.data.id
+    && edge.data.target === 'rank:etudiant'
   ));
+  assert.equal(
+    graph.edges.filter(edge =>
+      edge.data.type === 'WITH_RANK' && edge.data.target === 'rank:etudiant'
+    ).length,
+    1
+  );
 
   const master = factoidNodes(graph)
     .find(node => node.data.properties.description === 'Maître ès arts (Paris)');
@@ -293,9 +290,16 @@ test('fiche 487 : curriculum, grades et rang', () => {
   assert.ok(participation);
   assert.ok(graph.edges.some(edge =>
     edge.data.type === 'WITH_RANK'
-    && edge.data.source === participation.data.source
+    && edge.data.source === master.data.id
     && edge.data.target === 'rank:maitre es arts'
   ));
+  assert.equal(
+    graph.edges.some(edge =>
+      ['WITH_RANK', 'WITH_ROLE'].includes(edge.data.type)
+      && edge.data.source.startsWith('participate:')
+    ),
+    false
+  );
 });
 
 test('fiche 1533 : préuniversitaire, collège et grades', () => {
@@ -326,7 +330,7 @@ test('fiche 1533 : préuniversitaire, collège et grades', () => {
   assert.ok(preUniversityParticipation);
   assert.ok(graph.edges.some(edge =>
     edge.data.type === 'WITH_ROLE'
-    && edge.data.source === preUniversityParticipation.data.source
+    && edge.data.source === preUniversity.data.id
     && edge.data.target === 'role:ecolier'
   ));
   assert.equal(
@@ -353,33 +357,13 @@ test('fiche 1533 : préuniversitaire, collège et grades', () => {
   assert.ok(nodeByLabel(graph, 'Person', 'Alexandre de HALES'));
 });
 
-test('fiche 385 : études universitaires, grades et collège', () => {
+test('fiche 385 : grades et collège (university ignoré)', () => {
   const graph = buildGraph(loadFixture('385'));
 
+  assert.equal(nodeById(graph, 'factoid_type:etudes_universitaires'), undefined);
+  assert.equal(nodeById(graph, 'interval:1222:1223'), undefined);
+  assert.equal(nodeById(graph, 'moral_entity:universite de padoue'), undefined);
   assert.ok(nodeById(graph, 'place:padoue'));
-  assert.ok(nodeById(graph, 'interval:1222:1223'));
-  assert.ok(nodeById(graph, 'interval:1248:1274'));
-
-  const padoue = factoidNodes(graph)
-    .find(node => node.data.properties.description === 'Padoue 1222-1223');
-  assert.ok(padoue);
-  assert.ok(graph.edges.some(edge =>
-    edge.data.type === 'hasRoleIn'
-    && edge.data.source === padoue.data.id
-    && edge.data.target === 'moral_entity:universite de padoue'
-  ));
-  assert.ok(graph.edges.some(edge =>
-    edge.data.type === 'locatedIn'
-    && edge.data.source === 'moral_entity:universite de padoue'
-    && edge.data.target === 'place:padoue'
-  ));
-  assert.equal(
-    graph.edges.some(edge =>
-      edge.data.type === 'TookPlaceAt'
-      && edge.data.source === padoue.data.id
-    ),
-    false
-  );
 
   const grade = factoidNodes(graph)
     .find(node => node.data.properties.description === 'Étudiant ès arts (Padoue)');
@@ -398,109 +382,49 @@ test('fiche 385 : études universitaires, grades et collège', () => {
     .forEach(id => assert.ok(nodeById(graph, id), `rang ${id} attendu`));
 });
 
-test('D21 : Paris désigne l’Université de Paris, pas un Place', () => {
-  const graph = buildGraph(loadFixture('1533'));
-
-  const university = factoidNodes(graph)
-    .find(node => node.data.properties.description === 'Paris 1235-1256');
-  assert.ok(university);
-  assert.ok(graph.edges.some(edge =>
-    edge.data.type === 'hasRoleIn'
-    && edge.data.source === university.data.id
-    && edge.data.target === 'moral_entity:universite de paris'
-  ));
-  assert.ok(graph.edges.some(edge =>
-    edge.data.type === 'locatedIn'
-    && edge.data.source === 'moral_entity:universite de paris'
-    && edge.data.target === 'place:paris'
-  ));
-  assert.equal(
-    graph.edges.some(edge =>
-      edge.data.type === 'TookPlaceAt'
-      && edge.data.source === university.data.id
-    ),
-    false
-  );
-});
-
-test('D21 : Cambridge, Oxford et Paris sont des universités T11', () => {
-  const graph = buildGraph(loadFixture('58754'));
-
-  ['universite de cambridge', 'universite d oxford', 'universite de paris']
-    .forEach(id => assert.ok(nodeById(graph, `moral_entity:${id}`), `université ${id} attendue`));
-
-  assert.ok(graph.edges.some(edge =>
-    edge.data.type === 'locatedIn'
-    && edge.data.source === 'moral_entity:universite de cambridge'
-    && edge.data.target === 'place:cambridge'
-  ));
-  assert.ok(graph.edges.some(edge =>
-    edge.data.type === 'locatedIn'
-    && edge.data.source === 'moral_entity:universite d oxford'
-    && edge.data.target === 'place:oxford'
-  ));
-});
-
-test('D21 : une institution explicite prime sur l’université', () => {
-  const graph = buildGraph(loadFixture('12000'));
-
-  const couvent = factoidNodes(graph)
-    .find(node => node.data.properties.description.includes('au couvent') && node.data.properties.description.includes('1246-1248'));
-  assert.ok(couvent);
-  assert.ok(graph.edges.some(edge =>
-    edge.data.type === 'hasRoleIn'
-    && edge.data.source === couvent.data.id
-    && edge.data.target.includes('moral_entity:couvent dominicain de paris saint jacques')
-  ));
-  assert.equal(
-    graph.edges.some(edge =>
-      edge.data.type === 'hasRoleIn'
-      && edge.data.source === couvent.data.id
-      && edge.data.target === 'moral_entity:universite de paris'
-    ),
-    false
-  );
-  assert.ok(graph.edges.some(edge =>
-    edge.data.type === 'locatedIn'
-    && edge.data.source.includes('moral_entity:couvent dominicain de paris saint jacques')
-    && edge.data.target === 'place:paris'
-  ));
-});
-
-test('D21 : Nation et université coexistent dans Paris (Nation Anglo-allemande)', () => {
-  const graph = buildGraph(loadFixture('4925'));
-
-  const university = factoidNodes(graph)
-    .find(node => node.data.properties.description === 'Paris (Nation Anglo-allemande) 1363-1382');
-  assert.ok(university);
-  const targets = graph.edges
-    .filter(edge => edge.data.type === 'hasRoleIn' && edge.data.source === university.data.id)
-    .map(edge => edge.data.target);
-  assert.ok(targets.includes('moral_entity:universite de paris'));
-  assert.ok(targets.includes('moral_entity:nation anglo allemande'));
-  assert.ok(graph.edges.some(edge =>
-    edge.data.type === 'locatedIn'
-    && edge.data.target === 'place:paris'
-  ));
-});
-
-test('D21 : une ville hors T11 reste un Place de repli', () => {
-  const graph = buildGraph({
-    _id: 'test-id',
-    reference: '999992',
-    title: 'Test université inconnue',
-    identity: { name: [{ value: 'Test ÉTUDIANT' }] },
-    curriculum: {
-      university: [{ value: 'Vézelay 1300', meta: {} }],
+test('curriculum.university ignoré : aucun Factoid, Role, Rank, institution, lieu ni avertissement', () => {
+  const entries = [
+    {
+      value: 'Paris vers %1180-1225%.',
+      meta: {
+        dates: [{ type: 'INTERVAL', startDate: { type: 'SIMPLE', date: 1180 }, endDate: { type: 'SIMPLE', date: 1225 } }],
+        places: ['Paris'],
+      },
     },
-  });
+    {
+      value: 'Paris (Nation Anglo-allemande) %1363-1382% ;',
+      meta: { places: ['Paris'], institutions: ['Anglo-allemande)'] },
+    },
+    {
+      value: 'Paris au couvent (dominicain) de Paris (Saint-Jacques) %1246-1248% ;',
+      meta: { places: ['Paris'], institutions: ['Paris'] },
+    },
+    {
+      value: 'Vézelay 1300',
+      meta: {},
+    },
+  ];
 
-  assert.ok(nodeById(graph, 'place:vezelay'));
-  assert.ok(graph.edges.some(edge =>
-    edge.data.type === 'TookPlaceAt'
-    && edge.data.target === 'place:vezelay'
-  ));
-  assert.ok(graph.warnings.some(warning => warning.code === 'unknown_university'));
+  entries.forEach((entry, index) => {
+    const graph = buildGraph({
+      _id: `test-id-${index}`,
+      reference: `99998${index}`,
+      title: 'Test',
+      identity: { name: [{ value: 'Test ÉTUDIANT' }] },
+      curriculum: { university: [entry] },
+      origin: {},
+      professionalCareer: {},
+    });
+
+    assert.equal(factoidNodes(graph).length, 0);
+    assert.equal(nodesOfType(graph, 'Role').length, 0);
+    assert.equal(nodesOfType(graph, 'Rank').length, 0);
+    assert.equal(nodesOfType(graph, 'MoralEntity').length, 0);
+    assert.equal(nodesOfType(graph, 'Place').length, 0);
+    assert.equal(nodeById(graph, 'factoid_type:etudes_universitaires'), undefined);
+    assert.equal(graph.warnings.some(warning => warning.code === 'unknown_university'), false);
+    assert.deepEqual(graph.warnings, []);
+  });
 });
 
 test('collegeFundations : rôle fondateur et institution fondée', () => {
@@ -526,6 +450,30 @@ test('collegeFundations : rôle fondateur et institution fondée', () => {
   assert.ok(graph.edges.some(edge => edge.data.type === 'hasRoleIn'));
 });
 
+test('Grades et rôles sont reliés directement aux Factoid, jamais à Participate', () => {
+  ['487', '1533', '50875'].forEach(reference => {
+    const graph = buildGraph(loadFixture(reference));
+    const typedEdges = graph.edges.filter(edge =>
+      ['WITH_ROLE', 'WITH_RANK'].includes(edge.data.type)
+    );
+    assert.ok(typedEdges.length > 0, `relations rôle/grade attendues pour ${reference}`);
+    typedEdges.forEach(edge => {
+      assert.ok(edge.data.source.startsWith('factoid:'), `source Factoid attendue: ${edge.data.source}`);
+      const source = nodeById(graph, edge.data.source);
+      assert.equal(source.data.type, 'Factoid');
+      const target = nodeById(graph, edge.data.target);
+      assert.ok(['Role', 'Rank'].includes(target.data.type));
+    });
+    assert.equal(
+      graph.edges.some(edge =>
+        ['WITH_ROLE', 'WITH_RANK'].includes(edge.data.type)
+        && edge.data.source.startsWith('participate:')
+      ),
+      false
+    );
+  });
+});
+
 test('extraction de grade : termes T4 et lieux entre parenthèses', () => {
   assert.equal(resolveRankFromText('Étudiant ès arts (Paris)')?.term, 'étudiant');
   assert.equal(resolveRankFromText('Bachelier (biblique) en théologie (Paris)')?.term, 'bachelier biblique');
@@ -540,36 +488,24 @@ test('extraction de rôle : pas de faux positif au milieu d’une phrase', () =>
   assert.equal(resolveRoleFromText('Paris (Faculté de Théologie : maître-régent au couvent)').label, 'maître régent');
 });
 
-test('statut T3 : création d\'un Role', () => {
-  const graph = buildGraph({
-    _id: 'test-id',
-    reference: '999998',
-    title: 'Test',
-    identity: {
-      name: [{ value: 'Test PERSON' }],
-      status: [{ value: 'Chanoine' }],
-    },
+test('identity.status ignoré : aucun Factoid, Role, Rank ni avertissement', () => {
+  ['Chanoine', 'Maître', 'Statut totalement inconnu'].forEach((value, index) => {
+    const graph = buildGraph({
+      _id: `test-id-${index}`,
+      reference: `99999${index}`,
+      title: 'Test',
+      identity: {
+        name: [{ value: 'Test PERSON' }],
+        status: [{ value }],
+      },
+    });
+
+    assert.equal(factoidNodes(graph).length, 0);
+    assert.equal(nodesOfType(graph, 'Role').length, 0);
+    assert.equal(nodesOfType(graph, 'Rank').length, 0);
+    assert.equal(nodeById(graph, 'factoid_type:statut'), undefined);
+    assert.equal(graph.warnings.some(warning => warning.code === 'unknown_status'), false);
   });
-
-  assert.ok(nodeById(graph, 'role:chanoine'));
-  assert.equal(nodesOfType(graph, 'Rank').length, 0);
-  assert.ok(graph.edges.some(edge => edge.data.type === 'WITH_ROLE'));
-});
-
-test('statut inconnu : pas de nœud Role/Rank et avertissement', () => {
-  const graph = buildGraph({
-    _id: 'test-id',
-    reference: '999999',
-    title: 'Test',
-    identity: {
-      name: [{ value: 'Test PERSON' }],
-      status: [{ value: 'Statut totalement inconnu' }],
-    },
-  });
-
-  assert.equal(nodesOfType(graph, 'Rank').length, 0);
-  assert.equal(nodesOfType(graph, 'Role').length, 0);
-  assert.ok(graph.warnings.some(warning => warning.code === 'unknown_status'));
 });
 
 test('conversion déterministe', () => {

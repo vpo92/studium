@@ -180,7 +180,7 @@ export function addParticipation(builder, {
       });
       builder.addEdge({
         type: 'WITH_RANK',
-        source: participateNodeId,
+        source: factoidNodeId,
         target: roleNode.id,
         label: 'grade',
         properties: {},
@@ -199,7 +199,7 @@ export function addParticipation(builder, {
       });
       builder.addEdge({
         type: 'WITH_ROLE',
-        source: participateNodeId,
+        source: factoidNodeId,
         target: roleNode.id,
         label: 'rôle',
         properties: {},

@@ -123,33 +123,29 @@ Réponse de conversion :
 - `datesOfLife` → deux `Factoid` (`Naissance`, `Décès`), deux `Instant` et
   relations `OccuredAt` / `HasType` ; chaque `OccuredAt` porte son `datingType`
   T10 (`exact`, `approximatif`, `ante`, `post`) ;
-- `status` → `Factoid` `Statut`, `Participate`, puis `Rank` (T4) ou `Role` (T3)
-  si la valeur est reconnue ;
-- réification `Participate` :
-  `HAS_PARTICIPATION`, `PARTICIPATES_IN`, `WITH_RANK` / `WITH_ROLE`.
+- `status` → **non mappé** (ignoré : doublon avec les faits de cursus et de
+  carrière), aucun `Factoid` ni `Role`/`Rank` ;
+- réification `Participate` : `HAS_PARTICIPATION` / `PARTICIPATES_IN` relient la
+  personne au `Factoid` ; le `Role`/`Rank` éventuel est relié directement au
+  `Factoid` par `WITH_ROLE` / `WITH_RANK`, jamais au nœud `Participate`.
 
 ### Section `curriculum` (Cursus)
 
 - `preUniversity` → `Factoid` `Formation préscolaire/universitaire`, `Role`
   T3 `écolier`, lieu et/ou institution (`TookPlaceAt` / `hasRoleIn` / `locatedIn`) ;
-- `university` → `Factoid` `Études universitaires`, `Rank` T4 `étudiant` ;
-  une ville seule (`Paris`, `Oxford`, `Padoue`…) est interprétée comme
-  l'université de cette ville (T11) : `hasRoleIn` vers la `MoralEntity`
-  « Université de <ville> » et `locatedIn` vers le `Place` correspondant.
-  Une institution explicite (`couvent`, `collège`, `studium`, etc.) prime et
-  une `faculté`/`nation` est créée en plus de l'université. Une ville hors
-  T11 reste un `Place` de repli avec l'avertissement `unknown_university` ;
-- `grades` → `Factoid` `Grade`, `Rank` T4 extrait du texte, `Participate` et
-  lieu d'obtention (`meta.places` ou parenthèses telles que « (Paris) ») ;
-  contrairement à `university`, `grades` conserve `TookPlaceAt` vers le lieu
-  de collation du grade ;
+- `university` → **non mappé** (ignoré : doublon avec `grades`), aucun
+  `Factoid`, `Role`/`Rank`, `Participate`, `MoralEntity`, `Place`, `Time` ni
+  avertissement ;
+- `grades` → `Factoid` `Grade`, `Rank` T4 extrait du texte relié au `Factoid`
+  par `WITH_RANK`, `Participate` et lieu d'obtention (`meta.places` ou
+  parenthèses telles que « (Paris) ») via `TookPlaceAt` ;
 - `universityCollege` → `Factoid` `Collège` + `belongedTo` vers la
   `MoralEntity` du collège ;
 - `collegeFundations` → `Factoid` `Fondation de collège`, `Role` `fondateur`
   et `hasRoleIn` vers l'institution fondée ;
-- les institutions de cursus (université, collège, couvent, abbaye) sont
-  localisées par `locatedIn` vers le `Place` de la même EI ; le `Factoid` garde
-  son éventuel `TookPlaceAt` pour les champs autres que `university` ;
+- les institutions de cursus (collège, couvent, abbaye) sont localisées par
+  `locatedIn` vers le `Place` de la même EI ; le `Factoid` garde son éventuel
+  `TookPlaceAt` ;
 - comme pour les autres sections, les dates deviennent `OccuredAt` /
   `Time` (T10), les références des `Document` `SOURCE` + `ReferTo`, les
   personnes citées des `Person` + `LinkedTo`, et l'incertitude est portée par
@@ -170,7 +166,7 @@ Réponse de conversion :
 - un `Factoid` par entrée et par champ (`professorOrPerceptor`,
   `universityFunction`, `representation`, `kingdowChurchFunction`, etc.) ;
 - `Role` T3 extrait en tête de valeur (`maître d'école`, `lecteur`,
-  `maître régent`, `précepteur`…) ;
+  `maître régent`, `précepteur`…) et relié au `Factoid` par `WITH_ROLE` ;
 - lieux/zones, institutions (`hasRoleIn` / `hasFunctionIn`), dates (`OccuredAt`),
   personnes citées (`LinkedTo` `discipline` / `mandataire` / `client` /
   `professionnelle`) ;
@@ -265,11 +261,11 @@ graph-explorer/
 │       ├── taxonomyStore.js  # lecture/écriture et validation des taxonomies
 │       ├── resources/
 │       │   ├── taxonomies.json        # rôles, grades, T10, alias
-│       │   ├── universities.json      # T11 : ville → université
+│       │   ├── universities.json      # T11 : ville → université (non utilisé par le mapping)
 │       │   └── geo-classification.json # zones, villes, diocèses
 │       ├── factoid.js        # fabrique Factoid / Participate / Time
 │       ├── geo.js            # Place, Zone, MoralEntity, locatedIn
-│       ├── universities.js   # résolution T11
+│       ├── universities.js   # résolution T11 (conservée, non utilisée par le mapping)
 │       ├── persons.js        # Person citée
 │       ├── sources.js        # Document source, ReferTo, titres cités
 │       ├── reference.js      # section reference
@@ -290,12 +286,13 @@ npm test
 
 Les tests couvrent les fixtures 487, 385, 1533, 50875, 58754, 12000 et 4925,
 les sections `curriculum`, `origin` et `professionalCareer`, les grades et
-lieux d'obtention, la métonymie universitaire D21 (`Paris` → `Université de
-Paris`), les liens `locatedIn`, les qualificatifs T10, les intervalles
-ouverts, les dates non interprétables, le cas d'un statut inconnu, le
-déterminisme de la conversion, l'intégrité des arcs et les routes API en mode
-fixtures. La page et l'API des taxonomies sont testées dans un répertoire
-temporaire (`TAXONOMY_DATA_DIR`), afin de ne pas modifier les fichiers réels.
+lieux d'obtention, le rattachement direct des `Role`/`Rank` aux `Factoid`, les
+liens `locatedIn`, les qualificatifs T10, les intervalles ouverts, les dates
+non interprétables, l'absence de mapping de `identity.status` et de
+`curriculum.university`, le déterminisme de la conversion, l'intégrité des arcs
+et les routes API en mode fixtures. La page
+et l'API des taxonomies sont testées dans un répertoire temporaire
+(`TAXONOMY_DATA_DIR`), afin de ne pas modifier les fichiers réels.
 
 ## Limites de cette itération
 
@@ -304,8 +301,9 @@ temporaire (`TAXONOMY_DATA_DIR`), afin de ne pas modifier les fichiers réels.
 - Les taxonomies éditables couvrent pour l'instant T3 (rôles), T4 (grades),
   T10 (temporalité) et la classification géographique. T11
   (`universities.json`) est une liste contrôlée statique, non éditable depuis
-  la page Taxonomies ; les autres fichiers de la spécification (T1, T2,
-  T5–T9) restent à externaliser.
+  la page Taxonomies et non utilisée par le mapping tant que
+  `curriculum.university` est ignoré ; les autres fichiers de la spécification
+  (T1, T2, T5–T9) restent à externaliser.
 - Les précisions et granularités restent limitées à `year` : les dates jour/mois
   ne sont pas décomposées dans cette itération.
 - La classification `Place`/`Zone` repose sur

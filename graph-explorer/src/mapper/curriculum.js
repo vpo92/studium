@@ -16,25 +16,19 @@ import {
   addEntryInstitutions,
   addEntryPlaces,
   addLocatedIn,
-  addMoralEntity,
-  addPlace,
-  isKnownPlaceName,
-  isZoneName,
 } from './geo.js';
 import { addFactoidPeople } from './persons.js';
 import { addFactoidSources, addFactoidTitles } from './sources.js';
-import { resolveUniversity } from './universities.js';
 import {
   resolveRankFromText,
   resolveRoleFromText,
 } from './taxonomies.js';
 
 const INSTITUTION_KEYWORD = /(couvent|abbaye|coll[eè]ge|école|ecole|université|universite|monastère|monastere|studium|prieuré|prieure|cloître|cloitre|séminaire|seminaire|facult[eé]|nation)/i;
-const EXPLICIT_INSTITUTION = /(couvent|abbaye|monast[eè]re|prieur[eé]|coll[eè]ge|[eé]cole|s[eé]minaire|clo[iî]tre)/i;
-const SUB_INSTITUTION = /(facult[eé]|nation)/i;
-const UNIVERSITY_INSTITUTION = /(universit[eé]|studium generale)/i;
 const PARENTHETICAL_PLACE_START = /^[A-ZÀ-ÖØ-Þ]/;
-const CITY_STOP_WORDS = /\s+(?:vers|avant|apr[eè]s|à partir|a partir|au|aux|en|et|ou|jusqu['’]?[aà]|entre)\b/i;
+
+// `curriculum.university` est ignoré (doublon avec `curriculum.grades`).
+const IGNORED_FIELDS = new Set(['university']);
 
 const FIELDS = {
   preUniversity: {
@@ -43,12 +37,6 @@ const FIELDS = {
     institutionLink: 'hasRoleIn',
     institutionFromValue: true,
     defaultRole: 'écolier',
-  },
-  university: {
-    label: 'Études universitaires',
-    slug: 'etudes_universitaires',
-    defaultRank: 'étudiant',
-    universityResolution: true,
   },
   grades: {
     label: 'Grade',
@@ -160,146 +148,6 @@ function partitionInstitutions(names) {
   return { institutions, places };
 }
 
-function institutionKind(name) {
-  if (UNIVERSITY_INSTITUTION.test(name)) {
-    return 'university';
-  }
-  if (SUB_INSTITUTION.test(name)) {
-    return 'sub';
-  }
-  if (EXPLICIT_INSTITUTION.test(name)) {
-    return 'explicit';
-  }
-  return 'explicit';
-}
-
-/**
- * D21 : extrait les villes candidates d'une valeur `curriculum.university`
- * (« Paris vers 1180-1225 », « Oxford à partir de 1214 », « Paris au couvent
- * … »). Le résultat est ensuite résolu dans T11.
- */
-function extractCityCandidates(raw) {
-  const text = displayText(raw);
-  if (!text) {
-    return [];
-  }
-  const withoutDate = text
-    .replace(/\s+\d{3,4}(?:\s*[-–]\s*\d{3,4})?.*$/, '')
-    .trim();
-
-  return withoutDate
-    .split(/[;,]/)
-    .map(part => part.replace(/\s*\([^)]*\).*$/, '').trim())
-    .map(part => part.split(CITY_STOP_WORDS)[0].trim())
-    .filter(Boolean);
-}
-
-function universityCityNames(raw, meta, metaSplit) {
-  const candidates = uniqueNames([
-    ...extractCityCandidates(raw),
-    ...asArray(meta.places),
-    ...metaSplit.places.filter(name => isKnownPlaceName(name) || isZoneName(name)),
-  ]);
-
-  return uniqueNames(candidates.map(name => {
-    const university = resolveUniversity(name);
-    return university ? university.city : name;
-  }));
-}
-
-/**
- * D21/R35/R81 : résout l'université ou l'institution d'accueil d'une EI
- * `curriculum.university`.
- *
- * Précédence :
- * 1. institution explicite (couvent, collège, studium, etc.) ;
- * 2. sous-institution (faculté, nation) + université éventuelle ;
- * 3. université déduite de T11 ;
- * 4. Place de repli avec `unknown_university`.
- */
-function addUniversityResolution(builder, {
-  factoidId,
-  raw,
-  meta,
-  certainty,
-  reference,
-}) {
-  const metaSplit = partitionInstitutions(meta.institutions);
-  const valueInstitution = extractInstitutionFromValue(raw);
-  const institutionNames = uniqueNames(
-    valueInstitution ? [valueInstitution] : metaSplit.institutions
-  );
-  const cityNames = universityCityNames(raw, meta, metaSplit);
-  const placeNodes = cityNames.map(name => addPlace(builder, name)).filter(Boolean);
-
-  const explicit = [];
-  const sub = [];
-  institutionNames.forEach(name => {
-    if (institutionKind(name) === 'sub') {
-      sub.push(name);
-    } else {
-      explicit.push(name);
-    }
-  });
-
-  const institutionNodes = [];
-  const createInstitution = name => {
-    const node = addMoralEntity(builder, name);
-    if (!node) {
-      return null;
-    }
-    institutionNodes.push(node);
-    builder.addEdge({
-      type: 'hasRoleIn',
-      source: factoidId,
-      target: node.id,
-      label: 'rôle dans',
-      properties: { certainty },
-    });
-    return node;
-  };
-
-  explicit.forEach(createInstitution);
-  sub.forEach(createInstitution);
-
-  if (!explicit.length) {
-    cityNames.forEach(city => {
-      const university = resolveUniversity(city);
-      if (university) {
-        createInstitution(university.label);
-        return;
-      }
-
-      const place = placeNodes.find(node => normKey(node.label) === normKey(city));
-      if (place) {
-        builder.addEdge({
-          type: 'TookPlaceAt',
-          source: factoidId,
-          target: place.id,
-          label: 'lieu',
-          properties: { certainty },
-        });
-        builder.addWarning(
-          'unknown_university',
-          `« ${city} » n'est pas une université connue de T11 : classé en Place.`,
-          {
-            reference,
-            section: 'curriculum',
-            field: 'university',
-            value: city,
-          }
-        );
-      }
-    });
-  }
-
-  institutionNodes.forEach(node => {
-    placeNodes.forEach(place => {
-      addLocatedIn(builder, node.id, place.id, certainty);
-    });
-  });
-}
-
 function resolveCurriculumRole(builder, descriptor, raw, context) {
   if (descriptor.rankFromText) {
     const rank = resolveRankFromText(raw);
@@ -307,18 +155,6 @@ function resolveCurriculumRole(builder, descriptor, raw, context) {
       builder.addWarning(
         'unknown_grade',
         `Le grade « ${raw} » n'appartient pas à la taxonomie T4.`,
-        context
-      );
-    }
-    return rank;
-  }
-
-  if (descriptor.defaultRank) {
-    const rank = resolveRankFromText(descriptor.defaultRank);
-    if (!rank) {
-      builder.addWarning(
-        'taxonomy_reject',
-        `Le grade « ${descriptor.defaultRank} » est absent de T4.`,
         context
       );
     }
@@ -382,55 +218,45 @@ function buildCurriculumFactoid(builder, {
     }),
   });
 
-  if (descriptor.universityResolution) {
-    addUniversityResolution(builder, {
-      factoidId: id,
-      raw,
-      meta,
-      certainty,
-      reference,
-    });
-  } else {
-    const metaSplit = partitionInstitutions(meta.institutions);
-    const metaInstitutions = descriptor.metaInstitutionsAsInstitutions
-      ? [...metaSplit.institutions, ...metaSplit.places]
-      : metaSplit.institutions;
-    const metaInstitutionPlaces = descriptor.metaInstitutionsAsInstitutions
-      ? []
-      : metaSplit.places;
+  const metaSplit = partitionInstitutions(meta.institutions);
+  const metaInstitutions = descriptor.metaInstitutionsAsInstitutions
+    ? [...metaSplit.institutions, ...metaSplit.places]
+    : metaSplit.institutions;
+  const metaInstitutionPlaces = descriptor.metaInstitutionsAsInstitutions
+    ? []
+    : metaSplit.places;
 
-    const placeNames = uniqueNames([
-      ...asArray(meta.places),
-      ...(descriptor.parentheticalPlaces ? extractParentheticalPlaces(raw) : []),
-      ...metaInstitutionPlaces,
+  const placeNames = uniqueNames([
+    ...asArray(meta.places),
+    ...(descriptor.parentheticalPlaces ? extractParentheticalPlaces(raw) : []),
+    ...metaInstitutionPlaces,
+  ]);
+
+  const placeResult = addEntryPlaces(builder, {
+    factoidId: id,
+    certainty,
+    names: placeNames,
+    zones: meta.zones || meta.zone,
+  });
+
+  if (descriptor.institutionLink) {
+    const institutionNames = uniqueNames([
+      ...metaInstitutions,
+      ...(descriptor.institutionFromValue ? [extractInstitutionFromValue(raw)] : []),
     ]);
-
-    const placeResult = addEntryPlaces(builder, {
-      factoidId: id,
-      certainty,
-      names: placeNames,
-      zones: meta.zones || meta.zone,
-    });
-
-    if (descriptor.institutionLink) {
-      const institutionNames = uniqueNames([
-        ...metaInstitutions,
-        ...(descriptor.institutionFromValue ? [extractInstitutionFromValue(raw)] : []),
-      ]);
-      if (institutionNames.length) {
-        const institutionResult = addEntryInstitutions(builder, {
-          factoidId: id,
-          certainty,
-          names: institutionNames,
-          placeNames,
-          relationType: descriptor.institutionLink,
+    if (institutionNames.length) {
+      const institutionResult = addEntryInstitutions(builder, {
+        factoidId: id,
+        certainty,
+        names: institutionNames,
+        placeNames,
+        relationType: descriptor.institutionLink,
+      });
+      institutionResult.institutions.forEach(institution => {
+        placeResult.places.forEach(place => {
+          addLocatedIn(builder, institution.id, place.id, certainty);
         });
-        institutionResult.institutions.forEach(institution => {
-          placeResult.places.forEach(place => {
-            addLocatedIn(builder, institution.id, place.id, certainty);
-          });
-        });
-      }
+      });
     }
   }
 
@@ -448,8 +274,9 @@ function buildCurriculumFactoid(builder, {
 }
 
 /**
- * Section `curriculum` : formation préuniversitaire, études universitaires,
- * grades, collèges et fondations de collège.
+ * Section `curriculum` : formation préuniversitaire, grades, collèges et
+ * fondations de collège. `curriculum.university` est volontairement ignoré
+ * (doublon avec `curriculum.grades`).
  */
 export function buildCurriculumSection(fiche, builder, context) {
   const reference = context?.reference || String(fiche?.reference ?? '');
@@ -466,6 +293,10 @@ export function buildCurriculumSection(fiche, builder, context) {
   }
 
   Object.keys(curriculum).forEach(field => {
+    if (IGNORED_FIELDS.has(field)) {
+      return;
+    }
+
     const descriptor = FIELDS[field];
     if (!descriptor) {
       builder.addWarning(

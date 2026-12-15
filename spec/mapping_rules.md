@@ -137,7 +137,9 @@ entités). Par défaut elle est instanciée en arc binaire dont les extrémités
 sont précisées entre parenthèses, avec ses propriétés d'attribut.
 **Exception (D20)** : seule `Participate` est **réifiée** par un nœud
 intermédiaire `(:Participate {certainty, role})` reliant la fiche
-(`PhysicalPerson`), le `Factoid` et le `Role`/`Rank` éventuel.
+(`PhysicalPerson`) et le `Factoid`. Le `Role`/`Rank` éventuel est rattaché
+directement au `Factoid` par `WITH_ROLE`/`WITH_RANK`, et non au nœud
+`Participate`.
 
 ---
 
@@ -176,8 +178,11 @@ de type `Named` {certainty}.
   (« attribution douteuse », « discuté », question méthodologique ; absent
   si aucun — D14) } ;
 - un **nœud intermédiaire `Participate` {certainty}** réifiant la relation
-  n-aire du schéma : il relie le `PhysicalPerson` de la fiche, ce `Factoid`
-  et le `Role`/`Rank` éventuel (D20) ;
+  n-aire du schéma : il relie le `PhysicalPerson` de la fiche et ce `Factoid`
+  (D20) ;
+- si un `Role` (T3) ou un `Rank` (T4) est reconnu, une relation
+  `WITH_ROLE` / `WITH_RANK` **directement depuis le `Factoid`** vers ce nœud
+  (D20) ;
 - une relation `HasType` {certainty} vers un nœud `FactoidType` déduit du
   champ (R14) ;
 - tant que le `Role` normalisé (taxonomie T3) n'est pas reconnu, le nom du
@@ -220,13 +225,9 @@ Le champ `meta.places[]` d'une EI génère un nœud `Place` {`place_description`
 œuvre ou un objet, détecté via `meta.titles` — ex. « sentence sur le
 Talmud ».)
 
-**Exception `curriculum.university` (D21)** : une ville présente dans
-`meta.places` désigne par métonymie l'université de cette ville. Elle produit
-une `Moral entity` « Université de <ville> » et une relation `hasRoleIn`,
-**et non** un `Place` / `TookPlaceAt` depuis le `Factoid`. La ville reste
-néanmoins présente comme `Place` pour localiser l'université via `locatedIn`
-(R81). Une ville hors liste T11 reste un `Place` de repli et est signalée
-(`unknown_university`).
+**`curriculum.university` (R35, D21)** : ce champ n'est pas mappé vers le
+graphe. Il ne produit ni `Place`, ni `Moral entity`, ni relation, ni
+avertissement.
 
 #R9
 Le champ `meta.zone`/`meta.zones` (ou un lieu identifié comme région, ou un
@@ -250,16 +251,10 @@ diocèse, région — ressource `geo-classification.json`, alimentée notamment 
 génère un nœud `Place` ou `Zone` et la relation `TookPlaceAt`/`TookPlaceIn`
 correspondante, **et non** un `Moral entity`. Le cas est journalisé (R80).
 
-**Précédence dans `curriculum.university` (D21)** : la résolution suit
-l'ordre suivant :
-1. une institution explicite (`couvent`, `abbaye`, `collège`, `école`,
-   `studium`, `séminaire`, `prieuré`, `cloître`) est créée comme `Moral entity`
-   et prime sur la métonymie universitaire ;
-2. une sous-institution universitaire (`faculté`, `nation`) est créée comme
-   `Moral entity` en plus de l'université éventuelle ;
-3. à défaut, une ville de T11 produit une `Moral entity` « Université de
-   <ville> » ;
-4. une ville hors T11 reste un `Place` et est signalée (`unknown_university`).
+**`curriculum.university` (R35, D21)** : ce champ est ignoré et ne déclenche
+aucune résolution d'institution : aucune université, sous-institution ou
+`Place` de repli n'est créée, et aucun avertissement `unknown_university`
+n'est émis.
 
 #R11
 Les personnes citées — mentions `$Nom, qualité$` dans `value`/`comment` et
@@ -286,8 +281,8 @@ issues de la même EI.
 #R14
 Chaque champ JSON identifié correspond à un nœud `FactoidType`
 {`description` ← libellé français du manuel de la base}, relié par `HasType`.
-Exemples : `origin.birthPlace` → « Naissance », `curriculum.university` →
-« Études universitaires », `travels.travels` → « Déplacement ». La liste
+Exemples : `origin.birthPlace` → « Naissance », `curriculum.grades` →
+« Grade », `travels.travels` → « Déplacement ». La liste
 figée est la taxonomie **T5** (un type par champ des sections C–N).
 
 ---
@@ -320,10 +315,10 @@ propre `certainty` (R13 appliquée à son extrémité) et son nœud
 créé (redondant avec les deux instants).
 
 #R19
-`identity.status.value` (ex. « Maître ») → `Factoid` « Statut » + nœud
-`Role` {`role_description` ← statut normalisé selon la taxonomie T3},
-l'ensemble relié au `PhysicalPerson` par le nœud `Participate` réifié
-(D7, D20).
+`identity.status.value` **n'est pas mappé** vers le graphe (D7) : aucun
+`Factoid` « Statut », aucun nœud `Role`/`Rank` et aucune relation
+`Participate` ne sont créés, sans avertissement. Le champ est ignoré car il
+fait doublon avec les faits de cursus et de carrière.
 
 ---
 
@@ -418,32 +413,25 @@ si le texte inverse « X est son élève », inverser le sens).
 
 #R34
 `preUniversity` → `Factoid` « Formation préscolaire/universitaire » + `Role`
-« écolier » + `TookPlaceAt`/`hasRoleIn` selon R8/R10.
+« écolier » relié au `Factoid` par `WITH_ROLE` + `TookPlaceAt`/`hasRoleIn`
+selon R8/R10.
 
 #R35
-`university` → `Factoid` « Études universitaires » + `Rank` « étudiant » via
-le nœud `Participate` + `OccuredAt` (R6), et résolution contextuelle de
-l'entité d'accueil selon D21 :
-- `hasRoleIn` vers la `Moral entity` de l'université ou de l'institution
-  explicite ;
-- `TookPlaceAt` est réservé aux cas de repli où la ville n'est pas une
-  université connue (R8) ; pour une université ou une institution explicite,
-  la localisation est portée par `locatedIn` `Moral entity → Place` (R81).
-
-Ex. « Paris vers 1180-1225 » : `Moral entity`=Université de Paris,
-`locatedIn` vers `Place` Paris, `TimeInterval`=1180→1225 ; `datingType` non
-renseigné (D4). Ex. « Paris au couvent (dominicain) de Paris
-(Saint-Jacques) » : le couvent est l'institution explicite, Paris reste le
-`Place` de localisation ; aucune « Université de Paris » n'est créée.
+`curriculum.university` **n'est pas mappé** vers le graphe (D21) : aucun
+`Factoid` « Études universitaires », aucun `Role`/`Rank`, aucun nœud
+`Participate`, aucune `Moral entity` d'université, aucun `Place` ni `Time`,
+et aucune relation ne sont créés, sans avertissement (`unknown_university`
+inclus). Le champ est ignoré : il fait doublon avec les faits de cursus et de
+carrière, en particulier `curriculum.grades`.
 
 #R36
-`grades` → nœud `Rank` {`rankname` ← grade (« Maître ès arts », « bachelier »
-…)} + nœud `Participate` liant `Factoid` et `Rank` (D20) ; le lieu d'obtention via
+`grades` → `Factoid` « Grade » + nœud `Rank` {`rankname` ← grade (« Maître ès
+arts », « bachelier » …)} relié **directement au `Factoid`** par `WITH_RANK`
+(D20), sans passer par le nœud `Participate` ; le lieu d'obtention via
 `TookPlaceAt` (parenthèses « (Paris) » extraites de `value` → `Place`).
-La distinction avec R35/D21 est volontaire : `grades` exprime le lieu de
-collation du grade ; `curriculum.university` exprime l'institution
-universitaire. Une même ville peut donc être `Place` dans `grades` et
-localiser une `Moral entity` université via `locatedIn`.
+`grades` est la source du grade et de son lieu de collation ; aucune
+institution universitaire n'est créée depuis `curriculum.university` (R35,
+D21).
 
 #R37
 `universityCollege` → `Factoid` « Collège » + `belongedTo` vers la `Moral
@@ -451,9 +439,9 @@ entity` du collège (R10 renforcé : appartenance institutionnelle).
 
 #R38
 `collegeFundations` → `Factoid` « Fondation de collège » + `Role`
-« fondateur » (T3) + `hasRoleIn` vers la `Moral entity` fondée. La
-fondation n'est pas réifiée en `Object` (D10) : sa description reste en
-`Factoid.description`.
+« fondateur » (T3) relié au `Factoid` par `WITH_ROLE` + `hasRoleIn` vers la
+`Moral entity` fondée. La fondation n'est pas réifiée en `Object` (D10) : sa
+description reste en `Factoid.description`.
 
 ---
 
@@ -461,8 +449,8 @@ fondation n'est pas réifiée en `Object` (D10) : sa description reste en
 
 #R39
 `ecclesiasticalStatus` → nœud `Role` {`role_description` : diacre, prêtre,
-sous-diacre…} + `Participate` {certainty} du `PhysicalPerson` au travers d'un
-`Factoid` « Statut ecclésiastique ».
+sous-diacre…} relié au `Factoid` « Statut ecclésiastique » par `WITH_ROLE` +
+`Participate` {certainty} du `PhysicalPerson` au travers de ce `Factoid`.
 
 #R40
 `secularPosition` → `Factoid` « Position séculière » + `Role` + `hasRoleIn`.
@@ -501,9 +489,10 @@ fondatrice) ; le bien ou la somme nommés restent en
 ## H. Section `professionalCareer`
 
 #R47
-Chaque champ → `Factoid` (R4) + `Role` via `Participate` + `hasRoleIn` /
-`hasFunctionIn` vers les `Moral entity` (R10) + `LinkedTo`/`ConnectedBy` vers
-les `Person` (R11). Correspondance `Role` par défaut :
+Chaque champ → `Factoid` (R4) + `Role` relié directement au `Factoid` par
+`WITH_ROLE` + `hasRoleIn` / `hasFunctionIn` vers les `Moral entity` (R10) +
+`LinkedTo`/`ConnectedBy` vers les `Person` (R11). Correspondance `Role` par
+défaut :
 - `professorOrPerceptor` → rôle « professeur/précepteur » ; les élèves ou
   maîtres cités en `$…$` → `LinkedTo` {link_type: `discipline`} ;
 - `universityFunction` → rôle + `hasFunctionIn` vers l'université ;
@@ -818,7 +807,7 @@ plus aux questions `Qx`.
 | Q4 | **`datingType` / `precision` / `granularity`** : qualificatifs portés par `OccuredAt` (`exact`, `approximatif`, `ante`, `post`), `granularity` sur `Time`, `precision: year` ; T10 éditable | R6 |
 | Q5 | **`datesOfLife`** : deux Factoid naissance et décès | R18, R50 |
 | Q6 | **`activityPeriod` vs `Time`/`AsOf`** : `PhysicalPerson.activityPeriod` et  `activityMediane` sont transformés en attribut du noeud Principal de la fiche "PhysicalPerson" | R17 |
-| Q7 | **`identity.status`** : le champs doit devenir un Factoid Role + relation Participate | R19 |
+| Q7 | **`identity.status`** : non mappé vers le graphe (doublons) | R19 |
 | Q8 | **Diocèse :** Un dioceses est une zone | R21, R9 |
 | Q9 | **Codage du `genre`** : male => M et female => f | R16 |
 | Q10 | **`Object` vs `PropertyName`/`HasProperty`** : une simple propriété | R23, R38, R41, R46, R53–R57 |
@@ -844,11 +833,11 @@ décision prime sur tout texte de règle antérieur en cas de contradiction.
 |----|----------|------------------|
 | D1 | `ConnectedBy.kinship` : vocabulaire **figé** → taxonomie T1 (parentés). | R11, R24 |
 | D2 | `LinkedTo.link_type` : vocabulaire **figé** → taxonomie T2 (types de lien). T1 et T2 sont deux taxonomies distinctes. | R12, R22–R33, R47, R49–R57, R62–R73, R79 |
-| D3 | Vocabulaires contrôlés → taxonomies T3 (`Role`/professions), T4 (`Rank`/grades), T5 (`FactoidType`), T6 (`DocumentType`) ; T3/T4 verrouillées sur extraction du corpus complet (rapport `taxonomie_role_extraction.md`). Les listes `Object_type`/`PropertyName` deviennent sans objet (D10). | R4, R14, R19, R34–R47, R71 |
+| D3 | Vocabulaires contrôlés → taxonomies T3 (`Role`/professions), T4 (`Rank`/grades), T5 (`FactoidType`), T6 (`DocumentType`) ; T3/T4 verrouillées sur extraction du corpus complet (rapport `taxonomie_role_extraction.md`). Les listes `Object_type`/`PropertyName` deviennent sans objet (D10). | R4, R14, R34–R47, R71 |
 | D4 | `OccuredAt.datingType` et `OccuredAt.precision`, `Time.granularity` : **renseignés** depuis `meta.dates.type` et les mots de la valeur. Types `exact`, `approximatif`, `ante`, `post` ; granularité et précision `year`. T10 éditable et validée. | R6, R35 |
 | D5 | `identity.datesOfLife` → **deux `Factoid`** : « Naissance » et « Décès », chacun relié à son `Instant`. | R18, R50 |
 | D6 | `activityPeriod` et `activityMediane` → **simples attributs** du `PhysicalPerson` ; pas de `Time`/`AsOf` pour l'identité. | R17 |
-| D7 | `identity.status` → `Factoid` + `Role` + `Participate` (choix R19 confirmé). | R19 |
+| D7 | `identity.status` **non mappé** vers le graphe : aucun `Factoid`, `Role`/`Rank` ni `Participate` ; champ ignoré car doublon avec les faits de cursus et de carrière. | R19 |
 | D8 | Un diocèse est une **`Zone`**. | R9, R21 |
 | D9 | `gender` : `male` → `M`, `female` → `F` (taxonomie T7 ; casse unifiée en majuscule). | R16 |
 | D10 | Pas de nœuds `Object`/`PropertyName` ni de relations `Impact`/`HasProperty`/`Correspond` : les biens, bénéfices, montants, classes sociales, emblèmes restent des **propriétés simples** du `Factoid`. | R23, R38, R41, R46, R53–R57 |
@@ -861,8 +850,8 @@ décision prime sur tout texte de règle antérieur en cas de contradiction.
 | D17 | Littérature bibliographique : relation **`ReferTo`** {certainty, volume, pages} (et non `Implied`/`IssuedBy`). | R75–R77 |
 | D18 | Métadonnées de fiche : nœud **`Document` de type « Fiche »** par référence, porteur de `title`/`link`, point d'attache de la bibliographie ; `raw`/`extras` hors graphe. | R75, R78–R79 |
 | D19 | `PhysicalPerson` **unique par `reference`** ; les `_id` multiples sont agrégés dans `mongo_ids`. | R1, clés de fusion |
-| D20 | Réification : **seule `Participate`** reçoit un nœud intermédiaire (arity personne × factoid × rôle/rank) ; les autres relations n-aires restent des arcs binaires typés. | R4–R9, R35–R47 |
-| D21 | **Métonymie universitaire** : dans `curriculum.university`, une ville seule désigne l'université de cette ville (`Moral entity` « Université de <ville> »), pas un `Place` ni un `TookPlaceAt`. Une institution explicite (`couvent`, `collège`, `studium`, etc.) prime ; une `faculté`/`nation` est une sous-institution créée en plus de l'université. La ville reste un `Place` localisant l'institution via `locatedIn` (R81). Une ville hors T11 reste un `Place` de repli avec `unknown_university`. | R8, R10, R35, R81 |
+| D20 | Réification : **seule `Participate`** reçoit un nœud intermédiaire (arity personne × factoid) ; le `Role`/`Rank` éventuel est rattaché directement au `Factoid` par `WITH_ROLE`/`WITH_RANK`, jamais au nœud `Participate`. Les autres relations n-aires restent des arcs binaires typés. | R4–R9, R34, R36–R47 |
+| D21 | **`curriculum.university` non mappé** : champ ignoré car doublon avec les faits de cursus, notamment `curriculum.grades`. Aucun `Factoid`, `Role`/`Rank`, `Participate`, `Moral entity`, `Place`, `Time` ni avertissement `unknown_university`. T11 est conservée comme liste de référence mais n'est pas appliquée par le mapping. | R8, R10, R35 |
 
 ### P.1 — Nommage canonique (exécution de D12)
 
@@ -1041,21 +1030,19 @@ Règle de normalisation : « Maître ès arts »/« Maître en arts »/« maîtr
 sainte théologie » → `docteur en théologie` ; « bachelier=biblique »,
 « bachelier-formé » → formes ci-dessus.
 
-Liaison R19 (D7) : quand `identity.status.value` est une valeur de T4
-(`Maître`, `Étudiant`, `Gradué`, `Suppôt`), le `Factoid` « Statut »
-s'oriente vers `Rank` (arc `Participate` vers `Rank`, conformément au
-schéma) et non vers `Role`.
+Liaison R19 (D7) : `identity.status.value` n'est pas mappé vers le graphe.
+T4 sert aux champs de cursus (notamment `curriculum.grades`), pas à créer un
+`Factoid` « Statut ».
 
 ### T5 — `FactoidType` (décisions D3, R14)
 
 Liste **dérivée mécaniquement** de la spec : un type par champ des
-sections C→N, libellé = celui des règles (naissance, décès, statut,
+sections C→N, libellé = celui des règles (naissance, décès,
 diocèse d'origine, mobilité, classe sociale d'origine, réseau familial,
 service, amitié/enimitié, controverse, relation personnelle, groupe
 d'appartenance, relation politique, relation professionnelle, exécution
-testamentaire, relation maître-élève, formation préscolaire, études
-universitaires, grade, collège, fondation de collège, statut
-ecclésiastique, position séculière, bénéfice, ordre régulier, fonction
+testamentaire, relation maître-élève, formation préscolaire, grade,
+collège, fondation de collège, statut ecclésiastique, position séculière, bénéfice, ordre régulier, fonction
 régulière, fonction pontificale, fonction, fondation, métiers et
 fonctions de la section H, position importante, emprisonnement, exil, mort
 violente, fait de justice, séjour/voyage, commission, logement, revenu,
@@ -1123,6 +1110,7 @@ Vienne → Université de Vienne
 
 Chaque entrée porte un libellé canonique et des alias (formes latines,
 vernaculaires, variantes orthographiques). La liste est matérialisée dans
-`universities.json` (T11). La ville sert de `Place` pour `locatedIn` (R81).
-Une ville absente de T11 n'est pas transformée en université : elle reste un
-`Place` et produit `unknown_university`.
+`universities.json` (T11). Elle est conservée comme vocabulaire de référence,
+mais n'est pas utilisée par le mapping dans cette itération :
+`curriculum.university` est ignoré (R35, D21) et ne crée ni `Moral entity` ni
+`Place`, et ne produit pas `unknown_university`.

@@ -172,7 +172,6 @@ Personne décrite par la fiche prosopographique. Il y a une seule
 | `shortdesc` | chaîne | alias de `short_description` |
 | `gender` | chaîne | genre (`male`, `female`, etc.) |
 | `genre` | chaîne | alias français de `gender` |
-| `status` | chaîne | statut (`Maître`, etc.) |
 | `life_start` | entier | début de vie |
 | `life_end` | entier | fin de vie |
 | `life_display` | chaîne | dates de vie telles que fournies |

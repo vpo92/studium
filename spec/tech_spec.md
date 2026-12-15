@@ -1,6 +1,6 @@
 # Spécification technique — projection du corpus Studium vers le graphe DAPHNE v2
 
-**Statut** : spécification de référence, mise à jour avec D21 (métonymie universitaire), T11 (`universities.json`) et la relation `locatedIn`.
+**Statut** : spécification de référence, mise à jour avec D7 (`identity.status` ignoré), D20 (rôle/grade rattachés au `Factoid`), D21 (`curriculum.university` ignoré), T11 (`universities.json`) et la relation `locatedIn`.
 **Référence normative** : `spec/mapping_rules.md` (règles R1–R81, décisions D1–D21, taxonomies T1–T11).
 **Périmètre** : ingestion des fiches prosopographiques JSON de MongoDB vers Neo4j.
 **Source de vérité** : MongoDB. Neo4j est une couche dérivée, reconstructible, sans écriture
@@ -83,7 +83,7 @@ projette volontairement un modèle **aplati** qui ne respecte pas la cible.
 | Clé `PhysicalPerson` | `person:<mongo_id>` | une seule personne par `reference`, `mongo_ids[]` | remplacer la clé et agréger les `_id` |
 | `Name` | clé avec `mongo_id`, relations `MAIN_NAME`/`NAMED` | clé propre à la fiche (`<reference>:...`) et relations `Main_name`/`Named` | renommer les relations, changer la clé |
 | Dates | propriétés plates `date_start/date_end` | nœuds `Time` (`Instant`/`TimeInterval`) + `OccuredAt` | créer les nœuds `Time` |
-| Rôles | `Role` créé pour chaque champ, relation `HAS_ROLE` | `Role`/`Rank` taxonomisés + `Participate` réifié | séparer rôle, grade et participation |
+| Rôles | `Role` créé pour chaque champ, relation `HAS_ROLE` | `Role`/`Rank` taxonomisés rattachés au `Factoid` + `Participate` réifié | séparer rôle, grade et participation |
 | Type de fait | `FactoidType` par section | `FactoidType` par champ (T5) + `HasType` | catalogue champ → type |
 | Sections | `careers.js` couvre 7 sections | toutes les sections C–N, y compris `assets`, `politicalCareer`, `distinctiveSign`, `orality`, `otherActivities` | compléter le catalogue |
 | `participate` | absent | nœud intermédiaire `(:Participate)` | ajouter la réification |
@@ -104,7 +104,7 @@ projette volontairement un modèle **aplati** qui ne respecte pas la cible.
 |---|---|
 | `api/src/services/graph/normalize.js` | conserver et étendre : dates, problème, montants, références, mentions, rôles |
 | `api/src/services/graph/model.js` | remplacer le `GraphModel` plat par un constructeur de payload générique |
-| `api/src/services/graph/identity.js` | adapter à la clé `reference`, aux deux faits de vie et au statut `Role`/`Rank` |
+| `api/src/services/graph/identity.js` | adapter à la clé `reference` et aux deux faits de vie (`identity.status` ignoré) |
 | `api/src/services/graph/careers.js` | remplacer par un moteur de faits génériques + catalogue de champs |
 | `api/src/services/graph/production.js` | refondre selon R60–R74 |
 | `api/src/services/graph/bibliography.js` | ajouter le `Document` « Fiche » et `ReferTo` |
@@ -267,7 +267,7 @@ propres à l'implémentation sont signalées `(technique)`.
 | `TookPlaceAt` | `Factoid` → `Place` | `certainty` ; `precision` réservée (absente en v1) | R8 |
 | `TookPlaceIn` | `Factoid` → `Zone` | `certainty` ; `precision` réservée (absente en v1) | R9 |
 | `isLocated` | `Place` → `Zone` | `certainty` | R9 |
-| `locatedIn` | `MoralEntity` → `Place` | `certainty` | R81, D21 |
+| `locatedIn` | `MoralEntity` → `Place` | `certainty` | R81 |
 | `ReferTo` | `Factoid` → `Document` source ; `Document` œuvre → `Document` source ; `Document` fiche → `Document` source ; `Edition` → `Document` œuvre (travail éditorial) | `certainty`, `volume`, `pages` | R5, R66, R74–R77 |
 | `LinkedTo` | `Factoid` → `Person` / `Document` ; `Document` fiche → `PhysicalPerson` | `link_type`, `certainty` | R11, R12, R22–R33, R62–R73, R79 |
 | `ConnectedBy` | `PhysicalPerson` → `Person` | `kinship`, `certainty` | R24 |
@@ -287,33 +287,41 @@ propres à l'implémentation sont signalées `(technique)`.
 | `AttachedTo` | `Document` → `DocumentType` | `certainty` | R71, R77, R79 |
 | `HAS_PARTICIPATION` (technique) | `PhysicalPerson` → `Participate` | `certainty`, `role` | D20 |
 | `PARTICIPATES_IN` (technique) | `Participate` → `Factoid` | aucune | D20 |
-| `WITH_ROLE` (technique) | `Participate` → `Role` | aucune | D20 |
-| `WITH_RANK` (technique) | `Participate` → `Rank` | aucune | D20 |
+| `WITH_ROLE` (technique) | `Factoid` → `Role` | aucune | D20 |
+| `WITH_RANK` (technique) | `Factoid` → `Rank` | aucune | D20 |
 
-### 4.3 Réification de `Participate`
+### 4.3 Réification de `Participate` et rattachement du rôle/grade
 
-La relation n-aire `Participate` du schéma DAPHNE est réifiée par un nœud :
+La relation n-aire `Participate` du schéma DAPHNE est réifiée par un nœud qui relie la
+personne au fait. Le rôle ou le grade qualifie le `Factoid` et lui est donc rattaché
+directement, sans passer par le nœud `Participate` :
 
 ```
 (:PhysicalPerson)-[:HAS_PARTICIPATION {certainty, role}]->(:Participate {certainty, role})
 (:Participate)-[:PARTICIPATES_IN]->(:Factoid)
-(:Participate)-[:WITH_ROLE]->(:Role)     // si un rôle T3 est reconnu
-(:Participate)-[:WITH_RANK]->(:Rank)     // si un grade T4 est reconnu
+(:Factoid)-[:WITH_ROLE]->(:Role)     // si un rôle T3 est reconnu
+(:Factoid)-[:WITH_RANK]->(:Rank)     // si un grade T4 est reconnu
 ```
 
 Règles :
 
 - un `Participate` est créé pour **chaque** `Factoid` de parcours, même sans rôle ;
-- `Participate.role` contient le nom du champ JSON (`university`, `benefits`, …) tant que
+- `Participate.role` contient le nom du champ JSON (`grades`, `benefits`, …) tant que
   le rôle normalisé n'est pas déterminé ; si un `Role`/`Rank` est créé, la propriété
   `role` peut être conservée comme information de traçabilité ;
+- `WITH_ROLE` et `WITH_RANK` ont toujours pour source le `Factoid`, jamais le nœud
+  `Participate` ; le cas s'applique à tous les champs produisant un rôle ou un grade
+  (`curriculum.grades`, `curriculum.preUniversity`, `curriculum.collegeFundations`,
+  `professionalCareer.*`, et les futurs champs C–N concernés) ;
 - le lien `WITH_ROLE` et le lien `WITH_RANK` sont exclusifs dans la pratique ; si les deux
   sont possibles (ex. « maître » qui est à la fois un grade et un rôle), appliquer T4 en
-  priorité pour `identity.status` et pour `curriculum.grades`, T3 ailleurs ;
+  priorité pour `curriculum.grades`, T3 ailleurs ; `identity.status` (R19, D7) et
+  `curriculum.university` (R35, D21) ne sont pas mappés ;
 - `Participate` porte `owner_reference` pour le nettoyage.
 
-Cette modélisation est la traduction physique du n-ary `Participate` ; les trois relations
-techniques ne font pas partie du schéma conceptuel et doivent être documentées comme telles.
+Cette modélisation est la traduction physique du n-ary `Participate` ; les relations
+techniques `HAS_PARTICIPATION`, `PARTICIPATES_IN`, `WITH_ROLE` et `WITH_RANK` ne font pas
+partie du schéma conceptuel et doivent être documentées comme telles.
 
 ### 4.4 Contraintes et index
 
@@ -543,12 +551,9 @@ Deux `Factoid` distincts (D5) :
 
 #### `identity.status`
 
-- `Factoid` « Statut » + `Participate`.
-- Si la valeur normalisée appartient à T4 (`Maître`, `Étudiant`, `Gradué`, `Suppôt`,
-  `Bachelier`, `Licencié`, `Docteur`, etc.) → `Rank` + `WITH_RANK`.
-- Sinon si elle appartient à T3 → `Role` + `WITH_ROLE`.
-- Sinon : pas de nœud `Role`/`Rank` ; la valeur reste dans `Factoid.description` et le
-  terme est journalisé.
+- Champ **non mappé** vers le graphe (R19, D7) : aucun `Factoid` « Statut », aucun
+  nœud `Role`/`Rank`, aucune relation `Participate` et aucun avertissement.
+- Le champ est ignoré car il fait doublon avec les faits de cursus et de carrière.
 
 ### 5.4 Fabrique générique `Factoid` + `Participate`
 
@@ -581,10 +586,12 @@ function buildFactoid(ctx, section, field, entry, index) {
     factoid: factoid.id,
     person: ctx.personId,
     certainty,
-    role: field,                 // rôle brut tant que T3/T4 non résolu
-    role_node: resolveRole(section, field, raw, entry),
-    rank_node: resolveRank(section, field, raw, entry)
+    role: field                  // rôle brut tant que T3/T4 non résolu
   };
+
+  // WITH_ROLE / WITH_RANK : toujours depuis factoid.id vers Role/Rank.
+  const roleNode = resolveRole(section, field, raw, entry);
+  const rankNode = resolveRank(section, field, raw, entry);
 
   const links = {
     times: buildTimes(entry.meta),
@@ -596,7 +603,7 @@ function buildFactoid(ctx, section, field, entry, index) {
     titles: buildTitles(entry.meta, section, field, certainty)
   };
 
-  return { factoid, participate, links };
+  return { factoid, participate, roleNode, rankNode, links };
 }
 ```
 
@@ -609,7 +616,9 @@ Points d'attention :
   nettoyés du slash.
 - `problem` : voir §5.7.
 - `HasType` : relation `Factoid -> FactoidType` avec `certainty`.
-- `Participate` : toujours créé, même sans rôle.
+- `Participate` : toujours créé, même sans rôle ; il relie la personne au `Factoid`.
+- `WITH_ROLE` / `WITH_RANK` : si un rôle ou un grade est résolu, la relation part du
+  `Factoid` vers le `Role`/`Rank` (jamais du `Participate`).
 
 ### 5.5 Entités périphériques
 
@@ -650,10 +659,9 @@ Algorithme :
 
 1. `meta.zones` / `meta.zone` → `Zone`.
 2. `origin.diocese` → `Zone` (D8).
-3. `meta.places` → `Place` par défaut, **sauf dans `curriculum.university`** :
-   une ville universitaire de T11 produit une `MoralEntity` « Université de
-   <ville> » et un `locatedIn` vers le `Place` (D21/R35/R81) ; une ville hors
-   T11 reste un `Place` de repli avec `unknown_university`.
+3. `meta.places` → `Place` par défaut. `curriculum.university` est ignoré
+   (R35, D21) : ce champ ne produit ni `Place`, ni `MoralEntity`, ni
+   avertissement `unknown_university`.
 4. Si un nom de `meta.places` est un diocèse connu (`api/resources/json/dioceses-studium-points.json`),
    une région ou un pays connu (liste `regions.json` à maintenir), le classer en `Zone`.
 5. Si une entrée contient à la fois un `Place` et une `Zone`, créer `isLocated`
@@ -693,11 +701,9 @@ Tout nom non classé reste `Place` et est signalé si le contexte suggère une r
   `TookPlaceAt`/`TookPlaceIn` au lieu d'un `MoralEntity`. Exemple : `Lyon` dans
   « Concile de Lyon » est une ville, pas une institution. Journaliser
   `institution_reclassified_as_place`.
-- **Métonymie universitaire (D21)** : dans `curriculum.university`, une ville
-  seule désigne l'université. La résolution suit la précédence :
-  institution explicite (`couvent`, `collège`, `studium`, etc.) > sous-institution
-  (`faculté`, `nation`) + université > université déduite de T11 > `Place` de repli.
-  Une ville hors T11 produit `unknown_university`.
+- **`curriculum.university` ignoré (R35, D21)** : ce champ ne produit ni
+  `MoralEntity` (université, faculté, nation, couvent), ni `Place`, ni
+  avertissement. T11 n'est pas appliquée par le mapping.
 
 #### `Person`
 
@@ -757,7 +763,7 @@ déclarée dans `sections.js` avec : `factoidType`, `role`/`rank`, `personLink`,
 | `datesOfActivity` | — | — | `activityPeriod` |
 | `activityMediane` | — | — | `activityMediane` |
 | `gender` | — | — | `genre` M/F |
-| `status` | `Statut` | T4 sinon T3 | `Rank` prioritaire |
+| `status` | — | — | non mappé (doublon, R19/D7) |
 
 #### D. `origin`
 
@@ -789,7 +795,7 @@ déclarée dans `sections.js` avec : `factoidType`, `role`/`rank`, `personLink`,
 | Champ | `FactoidType` | Rôle / grade | Remarques |
 |---|---|---|---|
 | `preUniversity` | `Formation préscolaire/universitaire` | `Role: écolier` (T3) | `Place`/`MoralEntity` |
-| `university` | `Études universitaires` | `Rank: étudiant` (T4) | `hasRoleIn` université, `locatedIn` ville (R81), `OccuredAt` ; `TookPlaceAt` seulement en repli si la ville n'est pas une université T11 |
+| `university` | — | — | non mappé (doublon avec `grades`, R35/D21) : aucun `Factoid`, `Role`/`Rank`, `Participate`, `MoralEntity`, `Place` ni avertissement |
 | `grades` | `Grade` | `Rank` T4 | lieu extrait des parenthèses `(Paris)` ou `meta.places` |
 | `universityCollege` | `Collège` | — | `belongedTo` vers `MoralEntity` |
 | `collegeFundations` | `Fondation de collège` | `Role: fondateur` | `hasRoleIn` vers le collège fondé |
@@ -1101,7 +1107,8 @@ Ne pas parser `mapping_rules.md` à l'exécution. Créer des fichiers JSON versi
 >
 > T11 (`universities.json`) est une liste contrôlée versionnée, non éditable
 > depuis la page Taxonomies dans cette itération. Elle peut être maintenue par
-> édition du fichier puis rechargement du serveur.
+> édition du fichier puis rechargement du serveur, mais n'est pas utilisée par
+> le mapping tant que `curriculum.university` est ignoré (R35, D21).
 
 T3 et T4 peuvent en outre porter une liste `nodes` : chaque nœud est un groupe
 (`level: group`) ou un terme (`level: term`), et un terme référence son groupe
@@ -1171,12 +1178,14 @@ Les formes canoniques doivent être en **minuscules, singulier, sans complément
 d'institution** (T3). Les grades restent dans T4.
 
 **Point de cohérence T3/T4.** `écolier` a été ajouté explicitement à T3 pour satisfaire
-R34 ; `curriculum.preUniversity` crée donc un `Role: écolier` via `Participate`.
-`étudiant` reste dans T4 (R35) : `curriculum.university` crée un `Rank: étudiant` et non
-un rôle hors T4.
+R34 ; `curriculum.preUniversity` crée donc un `Role: écolier` rattaché au `Factoid`
+par `WITH_ROLE`. `étudiant` reste dans T4 et est produit par `curriculum.grades`
+(ex. « Étudiant ès arts ») avec une relation `WITH_RANK` depuis le `Factoid` vers le
+`Rank` ; `curriculum.university` n'est pas mappé (R35, D21).
 
-- `curriculum.preUniversity` : `Role: écolier` (T3) ;
-- `curriculum.university` : `Rank: étudiant` (T4) ;
+- `curriculum.preUniversity` : `Role: écolier` (T3) via `WITH_ROLE` depuis le `Factoid` ;
+- `curriculum.grades` : `Rank` T4 extrait du grade (dont `étudiant`) via `WITH_RANK`
+  depuis le `Factoid` ;
 - `commissions.*` : utiliser `membre` (terme T3), le complément « de commission » restant
   dans la description.
 
@@ -1531,8 +1540,8 @@ Les anciens tests qui attendent `HAS_FACTOID`, `MAIN_NAME`, `PRODUCED` et l'abse
 ```cypher
 MATCH (p:PhysicalPerson {reference: '487'})-[:HAS_PARTICIPATION]->(part:Participate)
       -[:PARTICIPATES_IN]->(f:Factoid)
-OPTIONAL MATCH (part)-[:WITH_ROLE]->(r:Role)
-OPTIONAL MATCH (part)-[:WITH_RANK]->(rk:Rank)
+OPTIONAL MATCH (f)-[:WITH_ROLE]->(r:Role)
+OPTIONAL MATCH (f)-[:WITH_RANK]->(rk:Rank)
 RETURN f.description, r.role_description, rk.rankname;
 ```
 
@@ -1597,13 +1606,15 @@ réel, et non le modèle aplati actuel.
    par élément.
 10. **Documentation** : `spec/graph_model.md` décrit le modèle réel et `spec/tech_spec.md`
     reste la référence d'implémentation.
-11. **D21** : dans `curriculum.university`, aucune ville universitaire T11 n'est créée
-    comme `Place` du `Factoid` ; elle produit une `MoralEntity` université et un
-    `locatedIn` vers le `Place`. Les institutions explicites priment.
+11. **D21** : `curriculum.university` n'est pas mappé (aucun `Factoid`, `Role`/`Rank`,
+    `Participate`, `MoralEntity`, `Place`, `Time` ni avertissement).
 12. **Localisation** : dans `curriculum`, toute `MoralEntity` localisée par une ville de
     la même EI porte un `locatedIn` vers le `Place`, sans remplacer les `TookPlaceAt`
     propres aux autres sections. Les autres sections pourront étendre `locatedIn` dans
     une itération ultérieure.
+13. **Rôles et grades** : `WITH_ROLE` et `WITH_RANK` partent toujours du `Factoid` vers
+    le `Role`/`Rank` ; aucune relation de rôle ou de grade n'a pour source un nœud
+    `Participate`.
 
 ---
 
@@ -1703,7 +1714,7 @@ node scripts/import-neo4j.js --mongo --references 487,50875
 
 - [ ] Le catalogue C–N est complet et testé.
 - [ ] Les taxonomies T1–T11 sont chargées et validées.
-- [ ] `Factoid` + `Participate` + `Role`/`Rank` sont écrits conformément à D20.
+- [ ] `Factoid` + `Participate` + `Role`/`Rank` sont écrits conformément à D20 (`WITH_ROLE`/`WITH_RANK` depuis le `Factoid`).
 - [ ] Les `Time`, `Place`, `Zone`, `MoralEntity`, `Person`, `Document` sont fusionnés
       correctement et sans doublon.
 - [ ] `textualProduction` et `bibliography` sont conformes à R60–R79.

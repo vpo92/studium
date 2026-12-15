@@ -52,7 +52,7 @@ function candidates(value) {
 }
 
 /**
- * Résout la valeur de `identity.status` vers un grade T4 ou un rôle T3.
+ * Résout une valeur libre vers un grade T4 ou un rôle T3.
  * Retourne null si la valeur n'appartient à aucune taxonomie.
  */
 export function resolveStatus(value) {

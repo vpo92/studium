@@ -89,7 +89,7 @@ test('API : charger et convertir une fiche en mode fixtures', async t => {
   assert.ok(converted.graph.edges.length > 0);
   assert.ok(converted.graph.nodes.some(node => node.data.id === 'physical_person:487'));
   assert.ok(converted.graph.nodes.some(node => node.data.id === 'interval:1200:1225'));
-  assert.ok(converted.graph.nodes.some(node => node.data.id === 'factoid_type:etudes_universitaires'));
+  assert.equal(converted.graph.nodes.some(node => node.data.id === 'factoid_type:etudes_universitaires'), false);
   assert.ok(converted.graph.nodes.some(node => node.data.id === 'factoid_type:grade'));
   assert.ok(converted.graph.nodes.some(node =>
     node.data.type === 'RoleGroup' && node.data.id === 'role_group:universite'

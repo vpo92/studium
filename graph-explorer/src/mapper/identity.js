@@ -12,7 +12,6 @@ import {
   parseActivityPeriod,
   parseDatesOfLife,
 } from './normalize.js';
-import { resolveStatus } from './taxonomies.js';
 import {
   factoidId,
   nameId,
@@ -27,8 +26,9 @@ function firstClean(value) {
 }
 
 /**
- * Section `identity` : noms, attributs de la personne, dates de vie et statut.
- * Le graphe reste volontairement limité à la cible de cette itération.
+ * Section `identity` : noms, attributs de la personne et dates de vie.
+ * `identity.status` n'est volontairement pas mappé (doublon avec les faits
+ * de cursus et de carrière). Le graphe reste limité à la cible de cette itération.
  */
 export function buildIdentitySection(fiche, builder, referenceContext) {
   const reference = referenceContext?.reference || String(fiche?.reference ?? '');
@@ -162,30 +162,5 @@ export function buildIdentitySection(fiche, builder, referenceContext) {
     }
   }
 
-  const statusEntry = firstEntry(identity.status);
-  const statusValue = firstClean(identity.status);
-  if (statusValue) {
-    const resolved = resolveStatus(statusValue);
-    addFactoid(builder, {
-      id: factoidId(reference, 'identity', 'status', statusValue),
-      description: `Statut : ${statusValue}`,
-      originalText: String(entryValue(statusEntry) ?? ''),
-      certainty: certaintyFrom(entryValue(statusEntry)),
-      notes: null,
-      factoidTypeSlug: 'statut',
-      factoidTypeLabel: 'Statut',
-      ppId,
-      role: 'status',
-      roleNode: resolved,
-      timeSpecs: [],
-    });
-
-    if (!resolved) {
-      builder.addWarning(
-        'unknown_status',
-        `Le statut « ${statusValue} » n'appartient ni à T3 ni à T4.`,
-        { value: statusValue }
-      );
-    }
-  }
+  // `identity.status` est ignoré : le mapper ne crée ni Factoid, ni Role/Rank.
 }

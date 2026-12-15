@@ -3,7 +3,7 @@
   "updated_at": "2026-12-10T00:00:00.000Z",
   "ranks": {
     "label": "Grades (T4)",
-    "description": "Grades universitaires reconnus dans identity.status et curriculum.grades.",
+    "description": "Grades universitaires reconnus dans curriculum.grades.",
     "terms": [
       "étudiant",
       "suppôt",
@@ -343,7 +343,7 @@
   },
   "roles": {
     "label": "Rôles (T3)",
-    "description": "Rôles et fonctions reconnus dans identity.status, curriculum et professionalCareer.",
+    "description": "Rôles et fonctions reconnus dans curriculum et professionalCareer.",
     "terms": [
       "lecteur",
       "candidat",
