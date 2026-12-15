@@ -1,8 +1,10 @@
-# Rôles (T3)
+# Rôles et grades (T3)
 
-## Niveau 1 — Université, écoles et enseignement
+> Les 30 grades du groupe « Université, enseignement et grades » sont aussi listés dans le sous-ensemble `roles.grades` et matérialisés comme nœuds `Role` (grade) dans le graphe de conversion (`Factoid → Role enseignant → Role(grade)` via `WITH_RANK`).
 
-**Valeur niveau 1 :** Université, écoles et enseignement
+## Niveau 1 — Université, enseignement et grades
+
+**Valeur niveau 1 :** Université, enseignement et grades
 
 **Valeurs niveau 2 :**
 
@@ -28,6 +30,36 @@
 - chef de nation
 - boursier
 - pupille
+- étudiant
+- suppôt
+- gradué
+- bachelier
+- bachelier ès arts
+- bachelier biblique
+- bachelier formé
+- bachelier sententiaire
+- bachelier curseur
+- bachelier en théologie
+- bachelier en décret
+- bachelier ès lois
+- bachelier in utroque iure
+- licencié
+- licencié ès arts
+- licencié en théologie
+- licencié décret
+- licencié ès lois
+- licencié in utroque iure
+- maître
+- maître ès arts
+- maître en théologie
+- docteur
+- docteur ès arts
+- docteur en théologie
+- docteur en décret
+- docteur régent
+- docteur en médecine
+- docteur ès lois
+- docteur in utroque iure
 
 ## Niveau 1 — Clergé séculier et cura animarum
 
@@ -254,70 +286,3 @@
 - laïc
 - croisé
 - pèlerin
-
-# Grades (T4)
-
-## Niveau 1 — Statuts universitaires généraux
-
-**Valeur niveau 1 :** Statuts universitaires généraux
-
-**Valeurs niveau 2 :**
-
-- étudiant
-- suppôt
-- gradué
-
-## Niveau 1 — Bachelier
-
-**Valeur niveau 1 :** Bachelier
-
-**Valeurs niveau 2 :**
-
-- bachelier
-- bachelier ès arts
-- bachelier biblique
-- bachelier formé
-- bachelier sententiaire
-- bachelier curseur
-- bachelier en théologie
-- bachelier en décret
-- bachelier ès lois
-- bachelier in utroque iure
-
-## Niveau 1 — Licencié
-
-**Valeur niveau 1 :** Licencié
-
-**Valeurs niveau 2 :**
-
-- licencié
-- licencié ès arts
-- licencié en théologie
-- licencié décret
-- licencié ès lois
-- licencié in utroque iure
-
-## Niveau 1 — Maître
-
-**Valeur niveau 1 :** Maître
-
-**Valeurs niveau 2 :**
-
-- maître
-- maître ès arts
-- maître en théologie
-
-## Niveau 1 — Docteur
-
-**Valeur niveau 1 :** Docteur
-
-**Valeurs niveau 2 :**
-
-- docteur
-- docteur ès arts
-- docteur en théologie
-- docteur en décret
-- docteur régent
-- docteur en médecine
-- docteur ès lois
-- docteur in utroque iure

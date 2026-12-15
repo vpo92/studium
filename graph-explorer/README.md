@@ -5,7 +5,7 @@ Petite application web Node.js qui :
 1. charge une fiche prosopographique par sa référence ;
 2. affiche ses champs sous forme d'arborescence ;
 3. convertit la fiche en graphe DAPHNE et l'affiche avec Cytoscape ;
-4. permet de visualiser et modifier les taxonomies de conversion (rôles, grades,
+4. permet de visualiser et modifier les taxonomies de conversion (rôles et grades,
    temporalité, zones, villes et diocèses), y compris leur hiérarchie sous
    forme de nœuds et de relations `SUBCLASS_OF`.
 
@@ -76,9 +76,9 @@ Le serveur lit aussi, sans écraser les variables existantes, `graph-explorer/.e
 | `GET /api/fixtures` | liste des fixtures disponibles |
 | `GET /api/references/:reference` | charge la fiche et renvoie `reference`, `identity`, `curriculum`, `origin`, `professionalCareer` |
 | `POST /api/convert` | convertit `{ "reference": "487" }` en graphe |
-| `GET /api/taxonomies` | renvoie les rôles (T3), grades (T4), temporalité (T10), zones et villes, avec leurs nœuds de hiérarchie |
+| `GET /api/taxonomies` | renvoie les rôles et grades (T3), la temporalité (T10), les zones et les villes, avec leurs nœuds de hiérarchie |
 | `GET /api/taxonomies/:key/graph` | renvoie le graphe de hiérarchie d'une taxonomie (`nodes` + `edges` Cytoscape) |
-| `PUT /api/taxonomies/:key` | enregistre `roles`, `ranks`, `datingTypes`, `precisions`, `granularities`, `zones` ou `cities`, avec `nodes` pour les hiérarchies T3/T4 |
+| `PUT /api/taxonomies/:key` | enregistre `roles`, `datingTypes`, `precisions`, `granularities`, `zones` ou `cities` ; `nodes` n'est accepté que pour la hiérarchie T3 |
 | `POST /api/taxonomies/reload` | relit les fichiers JSON de taxonomies |
 
 La page Taxonomies est accessible depuis le bouton **Gérer les taxonomies** de
@@ -120,25 +120,31 @@ Réponse de conversion :
 - `Name` principal + variantes avec `Main_name` / `Named` ;
 - `shortdesc`, `genre` (`M`/`F`), `activityPeriod`, `activityMediane` sur
   `PhysicalPerson` ;
-- `datesOfLife` → deux `Factoid` (`Naissance`, `Décès`), deux `Instant` et
+- `datesOfLife` → date de naissance rattachée au `Factoid` canonique unique
+  `Naissance` (`factoid:<reference>:naissance`, fusionné avec
+  `origin.birthPlace`, D23) et `Factoid` `Décès`, deux `Instant` et
   relations `OccuredAt` / `HasType` ; chaque `OccuredAt` porte son `datingType`
   T10 (`exact`, `approximatif`, `ante`, `post`) ;
 - `status` → **non mappé** (ignoré : doublon avec les faits de cursus et de
-  carrière), aucun `Factoid` ni `Role`/`Rank` ;
+  carrière), aucun `Factoid` ni `Role` ;
 - réification `Participate` : `HAS_PARTICIPATION` / `PARTICIPATES_IN` relient la
-  personne au `Factoid` ; le `Role`/`Rank` éventuel est relié directement au
-  `Factoid` par `WITH_ROLE` / `WITH_RANK`, jamais au nœud `Participate`.
+  personne au `Factoid` ; le `Role` éventuel est relié directement au `Factoid`
+  par `WITH_ROLE`, jamais au nœud `Participate`. Pour `curriculum.grades`, le
+  `Role` générique `enseignant` porte le grade (un `Role` T3 du sous-ensemble
+  `grades`) par `WITH_RANK` ; aucun type de nœud `Grade` distinct n’est créé.
 
 ### Section `curriculum` (Cursus)
 
 - `preUniversity` → `Factoid` `Formation préscolaire/universitaire`, `Role`
   T3 `écolier`, lieu et/ou institution (`TookPlaceAt` / `hasRoleIn` / `locatedIn`) ;
 - `university` → **non mappé** (ignoré : doublon avec `grades`), aucun
-  `Factoid`, `Role`/`Rank`, `Participate`, `MoralEntity`, `Place`, `Time` ni
+  `Factoid`, `Role`, `Participate`, `MoralEntity`, `Place`, `Time` ni
   avertissement ;
-- `grades` → `Factoid` `Grade`, `Rank` T4 extrait du texte relié au `Factoid`
-  par `WITH_RANK`, `Participate` et lieu d'obtention (`meta.places` ou
-  parenthèses telles que « (Paris) ») via `TookPlaceAt` ;
+- `grades` → `Factoid` relié par `WITH_ROLE` au `Role` T3 générique
+  `enseignant`, qui porte le grade (`Role` T3 extrait du sous-ensemble
+  `roles.grades`) par `WITH_RANK`, `Participate` et lieu d'obtention
+  (`meta.places` ou parenthèses telles que « (Paris) ») via `TookPlaceAt` ;
+  aucun `FactoidType` « Grade » ni relation `HasType` n'est créé ;
 - `universityCollege` → `Factoid` `Collège` + `belongedTo` vers la
   `MoralEntity` du collège ;
 - `collegeFundations` → `Factoid` `Fondation de collège`, `Role` `fondateur`
@@ -153,7 +159,10 @@ Réponse de conversion :
 
 ### Section `origin`
 
-- `birthPlace` → `Factoid` `Naissance`, `Place`/`Zone`, `TookPlaceAt` /
+- `birthPlace` → alimente le `Factoid` canonique unique `Naissance` (partagé
+  avec `identity.datesOfLife`, D23) : libellé `Naissance`, `description`,
+  `original_text`, `certainty`, `notes`/`problem` fusionnés, un seul
+  `Participate` et un seul `HasType` ; `Place`/`Zone`, `TookPlaceAt` /
   `TookPlaceIn` et `isLocated` ;
 - `diocese` → `Factoid` `Diocèse d'origine`, `Zone` et `TookPlaceIn` ; les lieux
   de naissance sont rattachés au diocèse par `isLocated` ;
@@ -189,29 +198,33 @@ Réponse de conversion :
   `interval:1252:open` ou `interval:open:1300` ;
 - une date non interprétable produit un avertissement `ambiguous_date` sans
   nœud `Time` ;
-- `datesOfLife` reste composé de deux `Instant` (D5) ; `datesOfActivity` et
-  `activityMediane` restent des attributs du `PhysicalPerson` (D6).
+- `datesOfLife` reste composé de deux `Instant` (D5) et la naissance est un
+  seul `Factoid` canonique (D23) ; `datesOfActivity` et `activityMediane`
+  restent des attributs du `PhysicalPerson` (D6).
 
-Les nœuds partagés (`DocumentType`, `FactoidType`, `Rank`, `Role`, `Instant`,
+Les nœuds partagés (`DocumentType`, `FactoidType`, `Role`, `Instant`,
 `TimeInterval`, `Place`, `Zone`, `MoralEntity`, `Person`, `Document` source)
 sont fusionnés dans le payload par leur identifiant stable.
 
-Lorsqu'une fiche utilise un rôle ou un grade rattaché à une hiérarchie, le
-graphe inclut aussi le nœud groupe (`RoleGroup`, `RankGroup`, …) et l'arc
-`SUBCLASS_OF` entre la feuille et son parent. Les groupes sont partagés entre
-toutes les conversions.
+Lorsqu'une fiche utilise un rôle rattaché à une hiérarchie, le graphe inclut
+aussi le nœud groupe (`RoleGroup`, …) et l'arc `SUBCLASS_OF` entre la feuille
+et son parent. Les groupes sont partagés entre toutes les conversions.
 
 ## Page Taxonomies
 
 `/taxonomies.html` permet de visualiser et modifier les listes qui pilotent la
 conversion :
 
-- **Rôles (T3)** et **Grades (T4)** : ajout, renommage, suppression de termes et
-  gestion des alias. Un alias renvoie vers son terme canonique lors de
-  l'extraction d'un rôle ou d'un grade. La vue **Hiérarchie** affiche une
-  arborescence textuelle : un groupe par section, puis ses termes. Elle permet
-  d'ajouter, renommer, réordonner et supprimer des groupes, et de déplacer un
-  terme vers un autre groupe via le sélecteur de parent ;
+- **Rôles et grades (T3)** : ajout, renommage, suppression de termes et gestion
+  des alias. Les grades universitaires (ex-T4) sont des termes de T3, rattachés
+  au groupe « Université, enseignement et grades », et listés dans le
+  sous-ensemble `roles.grades` qui alimente les nœuds `Role` (grade) de la
+  conversion.
+  Un alias renvoie vers son terme canonique lors de l'extraction d'un rôle ou
+  d'un grade. La vue **Hiérarchie** affiche une arborescence textuelle : un
+  groupe par section, puis ses termes. Elle permet d'ajouter, renommer,
+  réordonner et supprimer des groupes, et de déplacer un terme vers un autre
+  groupe via le sélecteur de parent ;
 - **Temporalité (T10)** : types de datation, précisions et granularités. Les
   types source `SIMPLE`, `NEAR`, `BEFORE` et `AFTER` doivent toujours rester
   résolubles, directement ou par alias ; `year` doit rester présent dans les
@@ -233,8 +246,8 @@ Fonctionnement :
 
 Les données sont stockées dans :
 
-- `src/mapper/resources/taxonomies.json` pour les rôles, grades, temporalité
-  (T10) et alias ;
+- `src/mapper/resources/taxonomies.json` pour les rôles et grades (T3), la
+  temporalité (T10) et les alias ;
 - `src/mapper/resources/geo-classification.json` pour les zones, villes et
   diocèses.
 
@@ -256,11 +269,11 @@ graph-explorer/
 │       ├── ids.js            # identifiants stables
 │       ├── normalize.js      # nettoyage, dates, clés
 │       ├── dates.js          # dates structurées et qualificatifs T10
-│       ├── taxonomies.js     # résolution T3/T4/T10 depuis les listes éditables
+│       ├── taxonomies.js     # résolution T3/T10 depuis les listes éditables
 │       ├── taxonomyGraph.js  # nœuds/arcs de hiérarchie (groupes → termes)
 │       ├── taxonomyStore.js  # lecture/écriture et validation des taxonomies
 │       ├── resources/
-│       │   ├── taxonomies.json        # rôles, grades, T10, alias
+│       │   ├── taxonomies.json        # rôles et grades (T3), T10, alias
 │       │   ├── universities.json      # T11 : ville → université (non utilisé par le mapping)
 │       │   └── geo-classification.json # zones, villes, diocèses
 │       ├── factoid.js        # fabrique Factoid / Participate / Time
@@ -286,7 +299,9 @@ npm test
 
 Les tests couvrent les fixtures 487, 385, 1533, 50875, 58754, 12000 et 4925,
 les sections `curriculum`, `origin` et `professionalCareer`, les grades et
-lieux d'obtention, le rattachement direct des `Role`/`Rank` aux `Factoid`, les
+lieux d'obtention, la chaîne `Factoid → Role(enseignant) → Role(grade)` sans
+nœud `Rank` ni `FactoidType` « Grade », le rattachement direct des `Role` aux
+`Factoid`, les
 liens `locatedIn`, les qualificatifs T10, les intervalles ouverts, les dates
 non interprétables, l'absence de mapping de `identity.status` et de
 `curriculum.university`, le déterminisme de la conversion, l'intégrité des arcs
@@ -298,8 +313,8 @@ et l'API des taxonomies sont testées dans un répertoire temporaire
 
 - Seules `reference`, `identity`, `curriculum`, `origin` et
   `professionalCareer` sont affichées et converties.
-- Les taxonomies éditables couvrent pour l'instant T3 (rôles), T4 (grades),
-  T10 (temporalité) et la classification géographique. T11
+- Les taxonomies éditables couvrent pour l'instant T3 (rôles et grades), T10
+  (temporalité) et la classification géographique. T11
   (`universities.json`) est une liste contrôlée statique, non éditable depuis
   la page Taxonomies et non utilisée par le mapping tant que
   `curriculum.university` est ignoré ; les autres fichiers de la spécification

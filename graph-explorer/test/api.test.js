@@ -90,7 +90,38 @@ test('API : charger et convertir une fiche en mode fixtures', async t => {
   assert.ok(converted.graph.nodes.some(node => node.data.id === 'physical_person:487'));
   assert.ok(converted.graph.nodes.some(node => node.data.id === 'interval:1200:1225'));
   assert.equal(converted.graph.nodes.some(node => node.data.id === 'factoid_type:etudes_universitaires'), false);
-  assert.ok(converted.graph.nodes.some(node => node.data.id === 'factoid_type:grade'));
+  assert.equal(converted.graph.nodes.some(node => node.data.id === 'factoid_type:grade'), false);
+  const birthFactoid = converted.graph.nodes.find(node =>
+    node.data.type === 'Factoid'
+    && node.data.properties.description.includes('Normandie')
+  );
+  assert.ok(birthFactoid);
+  assert.equal(birthFactoid.data.label, 'Naissance');
+  assert.ok(converted.graph.nodes.some(node =>
+    node.data.type === 'Role'
+    && node.data.id === 'role:enseignant'
+    && node.data.properties.role_description === 'enseignant'
+  ));
+  assert.ok(converted.graph.nodes.some(node =>
+    node.data.type === 'Role'
+    && node.data.id === 'role:etudiant'
+    && node.data.properties.role_description === 'étudiant'
+  ));
+  assert.ok(converted.graph.nodes.some(node =>
+    node.data.type === 'Role'
+    && node.data.id === 'role:maitre es arts'
+  ));
+  assert.equal(converted.graph.nodes.some(node => node.data.type === 'Rank'), false);
+  assert.ok(converted.graph.edges.some(edge =>
+    edge.data.type === 'WITH_ROLE'
+    && edge.data.source.startsWith('factoid:')
+    && edge.data.target === 'role:enseignant'
+  ));
+  assert.ok(converted.graph.edges.some(edge =>
+    edge.data.type === 'WITH_RANK'
+    && edge.data.source === 'role:enseignant'
+    && edge.data.target === 'role:etudiant'
+  ));
   assert.ok(converted.graph.nodes.some(node =>
     node.data.type === 'RoleGroup' && node.data.id === 'role_group:universite'
   ));
@@ -123,7 +154,7 @@ test('API : charger et convertir une fiche en mode fixtures', async t => {
   const taxonomies = await taxonomiesResponse.json();
   assert.deepEqual(
     taxonomies.taxonomies.map(item => item.key),
-    ['roles', 'ranks', 'datingTypes', 'precisions', 'granularities', 'zones', 'cities']
+    ['roles', 'datingTypes', 'precisions', 'granularities', 'zones', 'cities']
   );
   assert.ok(taxonomies.taxonomies.find(item => item.key === 'roles').terms.includes('lecteur'));
   assert.ok(taxonomies.taxonomies.find(item => item.key === 'zones').terms.includes('normandie'));
@@ -158,15 +189,27 @@ test('API : charger et convertir une fiche en mode fixtures', async t => {
     datingTypes.terms
   );
 
-  const ranks = taxonomies.taxonomies.find(item => item.key === 'ranks');
-  assert.ok(Array.isArray(ranks.nodes));
-  assert.ok(ranks.nodes.some(node => node.id === 'group:maitre'));
-  assert.ok(ranks.nodes.some(node => node.id === 'term:maitre'));
-
   const roles = taxonomies.taxonomies.find(item => item.key === 'roles');
   assert.ok(Array.isArray(roles.nodes));
-  assert.ok(roles.nodes.some(node => node.id === 'group:universite' && node.level === 'group'));
+  assert.ok(roles.terms.includes('maître ès arts'));
+  assert.ok(roles.terms.includes('docteur en médecine'));
+  assert.equal(roles.aliases['maitre arts'], 'maître ès arts');
+  assert.equal(roles.grades.length, 30);
+  assert.ok(roles.grades.includes('maître ès arts'));
+  assert.ok(roles.grades.includes('étudiant'));
+  assert.equal(roles.grades.includes('enseignant'), false);
+  assert.ok(roles.nodes.some(node =>
+    node.id === 'group:universite'
+    && node.level === 'group'
+    && node.label === 'Université, enseignement et grades'
+  ));
   assert.ok(roles.nodes.some(node => node.id === 'term:lecteur' && node.parent === 'group:universite'));
+  assert.ok(roles.nodes.some(node => node.id === 'term:etudiant' && node.parent === 'group:universite'));
+  assert.ok(roles.nodes.some(node => node.id === 'term:maitre-es-arts' && node.parent === 'group:universite'));
+  assert.equal(
+    roles.nodes.filter(node => node.level === 'term' && node.parent === 'group:universite').length,
+    52
+  );
 
   const rolesGraphResponse = await fetch(`${base}/api/taxonomies/roles/graph`);
   assert.equal(rolesGraphResponse.status, 200);
@@ -178,14 +221,14 @@ test('API : charger et convertir une fiche en mode fixtures', async t => {
     && edge.data.target === 'role_group:universite'
   ));
 
-  const ranksGraph = await (await fetch(`${base}/api/taxonomies/ranks/graph`)).json();
-  assert.ok(ranksGraph.nodes.some(node => node.data.id === 'rank_group:maitre'));
-  assert.ok(ranksGraph.nodes.some(node => node.data.id === 'rank:maitre'));
-  assert.ok(ranksGraph.edges.some(edge =>
-    edge.data.type === 'SUBCLASS_OF'
-    && edge.data.source === 'rank:maitre'
-    && edge.data.target === 'rank_group:maitre'
-  ));
+  const removedRanksResponse = await fetch(`${base}/api/taxonomies/ranks/graph`);
+  assert.equal(removedRanksResponse.status, 404);
+  const removedRanksSave = await fetch(`${base}/api/taxonomies/ranks`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ terms: ['maître'], aliases: {} }),
+  });
+  assert.equal(removedRanksSave.status, 400);
 
   const saveTaxonomyResponse = await fetch(`${base}/api/taxonomies/roles`, {
     method: 'PUT',
@@ -207,9 +250,9 @@ test('API : charger et convertir une fiche en mode fixtures', async t => {
   });
   assert.equal(saveTaxonomyResponse.status, 200);
   const savedTaxonomies = await saveTaxonomyResponse.json();
-  assert.ok(savedTaxonomies.taxonomies
-    .find(item => item.key === 'roles')
-    .terms.includes('testeur temporaire'));
+  const savedRoles = savedTaxonomies.taxonomies.find(item => item.key === 'roles');
+  assert.ok(savedRoles.terms.includes('testeur temporaire'));
+  assert.deepEqual(savedRoles.grades, roles.grades);
 
   const invalidHierarchyResponse = await fetch(`${base}/api/taxonomies/roles`, {
     method: 'PUT',

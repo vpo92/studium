@@ -1,310 +1,6 @@
 {
-  "description": "Taxonomies de rôles (T3), de grades (T4), de temporalité (T10) et de leurs alias, utilisées par la conversion. Modifiables depuis la page Taxonomies de graph-explorer.",
-  "updated_at": "2026-12-10T00:00:00.000Z",
-  "ranks": {
-    "label": "Grades (T4)",
-    "description": "Grades universitaires reconnus dans curriculum.grades.",
-    "terms": [
-      "étudiant",
-      "suppôt",
-      "gradué",
-      "bachelier",
-      "bachelier ès arts",
-      "bachelier biblique",
-      "bachelier formé",
-      "bachelier sententiaire",
-      "bachelier curseur",
-      "bachelier en théologie",
-      "bachelier en décret",
-      "bachelier ès lois",
-      "bachelier in utroque iure",
-      "licencié",
-      "licencié ès arts",
-      "licencié en théologie",
-      "licencié décret",
-      "licencié ès lois",
-      "licencié in utroque iure",
-      "maître",
-      "maître ès arts",
-      "maître en théologie",
-      "docteur",
-      "docteur ès arts",
-      "docteur en théologie",
-      "docteur en décret",
-      "docteur régent",
-      "docteur en médecine",
-      "docteur ès lois",
-      "docteur in utroque iure"
-    ],
-    "aliases": {
-      "maitre arts": "maître ès arts",
-      "maitre en arts": "maître ès arts",
-      "maitrise es arts": "maître ès arts",
-      "maitrise arts": "maître ès arts",
-      "baccalaureat es arts": "bachelier ès arts",
-      "licence es arts": "licencié ès arts",
-      "bachelier=biblique": "bachelier biblique",
-      "bachelier biblique en theologie": "bachelier biblique",
-      "bachelier=forme": "bachelier formé",
-      "bachelier forme en theologie": "bachelier formé",
-      "docteur en sainte theologie": "docteur en théologie",
-      "docteur es arts": "docteur ès arts",
-      "docteur es lois": "docteur ès lois",
-      "docteur en medecine": "docteur en médecine"
-    },
-    "nodes": [
-      {
-        "id": "group:statuts-universitaires",
-        "label": "Statuts universitaires généraux",
-        "level": "group",
-        "description": "Statuts qui ne désignent pas un grade précis.",
-        "parent": null,
-        "order": 1
-      },
-      {
-        "id": "term:etudiant",
-        "label": "étudiant",
-        "level": "term",
-        "parent": "group:statuts-universitaires",
-        "order": 1
-      },
-      {
-        "id": "term:suppot",
-        "label": "suppôt",
-        "level": "term",
-        "parent": "group:statuts-universitaires",
-        "order": 2
-      },
-      {
-        "id": "term:gradue",
-        "label": "gradué",
-        "level": "term",
-        "parent": "group:statuts-universitaires",
-        "order": 3
-      },
-      {
-        "id": "group:bachelier",
-        "label": "Bachelier",
-        "level": "group",
-        "description": "Premier grade et formes de cursus ou mentions de faculté associées.",
-        "parent": null,
-        "order": 2
-      },
-      {
-        "id": "term:bachelier",
-        "label": "bachelier",
-        "level": "term",
-        "parent": "group:bachelier",
-        "order": 1
-      },
-      {
-        "id": "term:bachelier-es-arts",
-        "label": "bachelier ès arts",
-        "level": "term",
-        "parent": "group:bachelier",
-        "order": 2
-      },
-      {
-        "id": "term:bachelier-biblique",
-        "label": "bachelier biblique",
-        "level": "term",
-        "parent": "group:bachelier",
-        "order": 3
-      },
-      {
-        "id": "term:bachelier-forme",
-        "label": "bachelier formé",
-        "level": "term",
-        "parent": "group:bachelier",
-        "order": 4
-      },
-      {
-        "id": "term:bachelier-sententiaire",
-        "label": "bachelier sententiaire",
-        "level": "term",
-        "parent": "group:bachelier",
-        "order": 5
-      },
-      {
-        "id": "term:bachelier-curseur",
-        "label": "bachelier curseur",
-        "level": "term",
-        "parent": "group:bachelier",
-        "order": 6
-      },
-      {
-        "id": "term:bachelier-en-theologie",
-        "label": "bachelier en théologie",
-        "level": "term",
-        "parent": "group:bachelier",
-        "order": 7
-      },
-      {
-        "id": "term:bachelier-en-decret",
-        "label": "bachelier en décret",
-        "level": "term",
-        "parent": "group:bachelier",
-        "order": 8
-      },
-      {
-        "id": "term:bachelier-es-lois",
-        "label": "bachelier ès lois",
-        "level": "term",
-        "parent": "group:bachelier",
-        "order": 9
-      },
-      {
-        "id": "term:bachelier-in-utroque-iure",
-        "label": "bachelier in utroque iure",
-        "level": "term",
-        "parent": "group:bachelier",
-        "order": 10
-      },
-      {
-        "id": "group:licencie",
-        "label": "Licencié",
-        "level": "group",
-        "description": "Grade de licence, toutes facultés.",
-        "parent": null,
-        "order": 3
-      },
-      {
-        "id": "term:licencie",
-        "label": "licencié",
-        "level": "term",
-        "parent": "group:licencie",
-        "order": 1
-      },
-      {
-        "id": "term:licencie-es-arts",
-        "label": "licencié ès arts",
-        "level": "term",
-        "parent": "group:licencie",
-        "order": 2
-      },
-      {
-        "id": "term:licencie-en-theologie",
-        "label": "licencié en théologie",
-        "level": "term",
-        "parent": "group:licencie",
-        "order": 3
-      },
-      {
-        "id": "term:licencie-decret",
-        "label": "licencié décret",
-        "level": "term",
-        "parent": "group:licencie",
-        "order": 4
-      },
-      {
-        "id": "term:licencie-es-lois",
-        "label": "licencié ès lois",
-        "level": "term",
-        "parent": "group:licencie",
-        "order": 5
-      },
-      {
-        "id": "term:licencie-in-utroque-iure",
-        "label": "licencié in utroque iure",
-        "level": "term",
-        "parent": "group:licencie",
-        "order": 6
-      },
-      {
-        "id": "group:maitre",
-        "label": "Maître",
-        "level": "group",
-        "description": "Maîtrise, toutes facultés.",
-        "parent": null,
-        "order": 4
-      },
-      {
-        "id": "term:maitre",
-        "label": "maître",
-        "level": "term",
-        "parent": "group:maitre",
-        "order": 1
-      },
-      {
-        "id": "term:maitre-es-arts",
-        "label": "maître ès arts",
-        "level": "term",
-        "parent": "group:maitre",
-        "order": 2
-      },
-      {
-        "id": "term:maitre-en-theologie",
-        "label": "maître en théologie",
-        "level": "term",
-        "parent": "group:maitre",
-        "order": 3
-      },
-      {
-        "id": "group:docteur",
-        "label": "Docteur",
-        "level": "group",
-        "description": "Doctorat, y compris doctorat régent et doctorat en médecine.",
-        "parent": null,
-        "order": 5
-      },
-      {
-        "id": "term:docteur",
-        "label": "docteur",
-        "level": "term",
-        "parent": "group:docteur",
-        "order": 1
-      },
-      {
-        "id": "term:docteur-es-arts",
-        "label": "docteur ès arts",
-        "level": "term",
-        "parent": "group:docteur",
-        "order": 2
-      },
-      {
-        "id": "term:docteur-en-theologie",
-        "label": "docteur en théologie",
-        "level": "term",
-        "parent": "group:docteur",
-        "order": 3
-      },
-      {
-        "id": "term:docteur-en-decret",
-        "label": "docteur en décret",
-        "level": "term",
-        "parent": "group:docteur",
-        "order": 4
-      },
-      {
-        "id": "term:docteur-regent",
-        "label": "docteur régent",
-        "level": "term",
-        "parent": "group:docteur",
-        "order": 5
-      },
-      {
-        "id": "term:docteur-en-medecine",
-        "label": "docteur en médecine",
-        "level": "term",
-        "parent": "group:docteur",
-        "order": 6
-      },
-      {
-        "id": "term:docteur-es-lois",
-        "label": "docteur ès lois",
-        "level": "term",
-        "parent": "group:docteur",
-        "order": 7
-      },
-      {
-        "id": "term:docteur-in-utroque-iure",
-        "label": "docteur in utroque iure",
-        "level": "term",
-        "parent": "group:docteur",
-        "order": 8
-      }
-    ]
-  },
+  "description": "Taxonomies de rôles et grades (T3), de temporalité (T10) et de leurs alias, utilisées par la conversion. Modifiables depuis la page Taxonomies de graph-explorer.",
+  "updated_at": "2026-12-15T00:00:00.000Z",
   "datingTypes": {
     "label": "Types de datation (T10)",
     "description": "Qualificatifs temporels portés par la relation OccuredAt.",
@@ -342,8 +38,8 @@
     "aliases": {}
   },
   "roles": {
-    "label": "Rôles (T3)",
-    "description": "Rôles et fonctions reconnus dans curriculum et professionalCareer.",
+    "label": "Rôles et grades (T3)",
+    "description": "Rôles, fonctions et grades (ex-T4) reconnus dans curriculum et professionalCareer.",
     "terms": [
       "lecteur",
       "candidat",
@@ -508,15 +204,92 @@
       "verrier",
       "horloger",
       "croisé",
-      "pèlerin"
+      "pèlerin",
+      "étudiant",
+      "suppôt",
+      "gradué",
+      "bachelier",
+      "bachelier ès arts",
+      "bachelier biblique",
+      "bachelier formé",
+      "bachelier sententiaire",
+      "bachelier curseur",
+      "bachelier en théologie",
+      "bachelier en décret",
+      "bachelier ès lois",
+      "bachelier in utroque iure",
+      "licencié",
+      "licencié ès arts",
+      "licencié en théologie",
+      "licencié décret",
+      "licencié ès lois",
+      "licencié in utroque iure",
+      "maître",
+      "maître ès arts",
+      "maître en théologie",
+      "docteur",
+      "docteur ès arts",
+      "docteur en théologie",
+      "docteur en décret",
+      "docteur régent",
+      "docteur en médecine",
+      "docteur ès lois",
+      "docteur in utroque iure"
     ],
-    "aliases": {},
+    "grades": [
+      "étudiant",
+      "suppôt",
+      "gradué",
+      "bachelier",
+      "bachelier ès arts",
+      "bachelier biblique",
+      "bachelier formé",
+      "bachelier sententiaire",
+      "bachelier curseur",
+      "bachelier en théologie",
+      "bachelier en décret",
+      "bachelier ès lois",
+      "bachelier in utroque iure",
+      "licencié",
+      "licencié ès arts",
+      "licencié en théologie",
+      "licencié décret",
+      "licencié ès lois",
+      "licencié in utroque iure",
+      "maître",
+      "maître ès arts",
+      "maître en théologie",
+      "docteur",
+      "docteur ès arts",
+      "docteur en théologie",
+      "docteur en décret",
+      "docteur régent",
+      "docteur en médecine",
+      "docteur ès lois",
+      "docteur in utroque iure"
+    ],
+    "aliases": {
+      "maitre arts": "maître ès arts",
+      "maitre en arts": "maître ès arts",
+      "maitrise es arts": "maître ès arts",
+      "maitrise arts": "maître ès arts",
+      "baccalaureat es arts": "bachelier ès arts",
+      "licence es arts": "licencié ès arts",
+      "bachelier=biblique": "bachelier biblique",
+      "bachelier biblique en theologie": "bachelier biblique",
+      "bachelier=forme": "bachelier formé",
+      "bachelier forme en theologie": "bachelier formé",
+      "docteur en sainte theologie": "docteur en théologie",
+      "docteur es arts": "docteur ès arts",
+      "docteur es lois": "docteur ès lois",
+      "docteur en medecine": "docteur en médecine"
+    },
     "nodes": [
       {
         "id": "group:universite",
-        "label": "Université, écoles et enseignement",
+        "label": "Université, enseignement et grades",
         "level": "group",
-        "description": "Grades exclus (T4) ; fonctions et statuts propres au monde universitaire et scolaire.",
+        "description": "Grades, fonctions et statuts propres au monde universitaire et scolaire.",
         "parent": null,
         "order": 1
       },
@@ -1763,6 +1536,216 @@
         "level": "term",
         "parent": "group:etats-de-vie",
         "order": 3
+      },
+      {
+        "id": "term:etudiant",
+        "label": "étudiant",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 23
+      },
+      {
+        "id": "term:suppot",
+        "label": "suppôt",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 24
+      },
+      {
+        "id": "term:gradue",
+        "label": "gradué",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 25
+      },
+      {
+        "id": "term:bachelier",
+        "label": "bachelier",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 26
+      },
+      {
+        "id": "term:bachelier-es-arts",
+        "label": "bachelier ès arts",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 27
+      },
+      {
+        "id": "term:bachelier-biblique",
+        "label": "bachelier biblique",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 28
+      },
+      {
+        "id": "term:bachelier-forme",
+        "label": "bachelier formé",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 29
+      },
+      {
+        "id": "term:bachelier-sententiaire",
+        "label": "bachelier sententiaire",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 30
+      },
+      {
+        "id": "term:bachelier-curseur",
+        "label": "bachelier curseur",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 31
+      },
+      {
+        "id": "term:bachelier-en-theologie",
+        "label": "bachelier en théologie",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 32
+      },
+      {
+        "id": "term:bachelier-en-decret",
+        "label": "bachelier en décret",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 33
+      },
+      {
+        "id": "term:bachelier-es-lois",
+        "label": "bachelier ès lois",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 34
+      },
+      {
+        "id": "term:bachelier-in-utroque-iure",
+        "label": "bachelier in utroque iure",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 35
+      },
+      {
+        "id": "term:licencie",
+        "label": "licencié",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 36
+      },
+      {
+        "id": "term:licencie-es-arts",
+        "label": "licencié ès arts",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 37
+      },
+      {
+        "id": "term:licencie-en-theologie",
+        "label": "licencié en théologie",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 38
+      },
+      {
+        "id": "term:licencie-decret",
+        "label": "licencié décret",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 39
+      },
+      {
+        "id": "term:licencie-es-lois",
+        "label": "licencié ès lois",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 40
+      },
+      {
+        "id": "term:licencie-in-utroque-iure",
+        "label": "licencié in utroque iure",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 41
+      },
+      {
+        "id": "term:maitre",
+        "label": "maître",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 42
+      },
+      {
+        "id": "term:maitre-es-arts",
+        "label": "maître ès arts",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 43
+      },
+      {
+        "id": "term:maitre-en-theologie",
+        "label": "maître en théologie",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 44
+      },
+      {
+        "id": "term:docteur",
+        "label": "docteur",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 45
+      },
+      {
+        "id": "term:docteur-es-arts",
+        "label": "docteur ès arts",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 46
+      },
+      {
+        "id": "term:docteur-en-theologie",
+        "label": "docteur en théologie",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 47
+      },
+      {
+        "id": "term:docteur-en-decret",
+        "label": "docteur en décret",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 48
+      },
+      {
+        "id": "term:docteur-regent",
+        "label": "docteur régent",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 49
+      },
+      {
+        "id": "term:docteur-en-medecine",
+        "label": "docteur en médecine",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 50
+      },
+      {
+        "id": "term:docteur-es-lois",
+        "label": "docteur ès lois",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 51
+      },
+      {
+        "id": "term:docteur-in-utroque-iure",
+        "label": "docteur in utroque iure",
+        "level": "term",
+        "parent": "group:universite",
+        "order": 52
       }
     ]
   }

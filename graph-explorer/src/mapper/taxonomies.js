@@ -2,9 +2,10 @@ import { cleanText, normKey } from './normalize.js';
 import { getTaxonomyData, getTaxonomyRevision } from './taxonomyStore.js';
 
 /**
- * Vues dérivées des taxonomies éditables (T3/T4). Les données de référence
- * sont dans `resources/taxonomies.json` et peuvent être modifiées depuis la
- * page Taxonomies ; le cache est reconstruit quand la révision change.
+ * Vues dérivées des taxonomies éditables (T3 rôles et grades, T10). Les
+ * données de référence sont dans `resources/taxonomies.json` et peuvent être
+ * modifiées depuis la page Taxonomies ; le cache est reconstruit quand la
+ * révision change.
  */
 function buildMap({ terms, aliases }) {
   const map = new Map();
@@ -17,6 +18,26 @@ function buildMap({ terms, aliases }) {
   return map;
 }
 
+/**
+ * Sous-ensemble de T3 réservé aux grades. Les grades restent des termes de la
+ * taxonomie des rôles et sont matérialisés comme `Role` dans le graphe.
+ */
+function buildGradeMap({ terms, aliases, grades }) {
+  const gradeKeys = new Set((grades || []).map(normKey));
+  const map = new Map();
+  terms.forEach(term => {
+    if (gradeKeys.has(normKey(term))) {
+      map.set(normKey(term), term);
+    }
+  });
+  Object.entries(aliases || {}).forEach(([alias, term]) => {
+    if (gradeKeys.has(normKey(term))) {
+      map.set(normKey(alias), term);
+    }
+  });
+  return map;
+}
+
 let cachedRevision = -1;
 let cached = null;
 
@@ -24,17 +45,17 @@ function maps() {
   const revision = getTaxonomyRevision();
   if (!cached || cachedRevision !== revision) {
     const data = getTaxonomyData();
-    const ranks = buildMap(data.ranks);
     const roles = buildMap(data.roles);
+    const grades = buildGradeMap(data.roles);
     cached = {
-      ranks,
       roles,
+      grades,
       datingTypes: buildMap(data.datingTypes),
       precisions: buildMap(data.precisions),
       granularities: buildMap(data.granularities),
       roleEntriesByLength: Array.from(roles.entries())
         .sort(([a], [b]) => b.length - a.length),
-      rankEntriesByLength: Array.from(ranks.entries())
+      gradeEntriesByLength: Array.from(grades.entries())
         .sort(([a], [b]) => b.length - a.length),
     };
     cachedRevision = revision;
@@ -52,22 +73,13 @@ function candidates(value) {
 }
 
 /**
- * Résout une valeur libre vers un grade T4 ou un rôle T3.
- * Retourne null si la valeur n'appartient à aucune taxonomie.
+ * Résout une valeur libre vers un rôle ou un grade de la taxonomie T3.
+ * Retourne null si la valeur n'appartient pas à la taxonomie.
  */
 export function resolveStatus(value) {
-  const { ranks, roles } = maps();
+  const { roles } = maps();
   for (const candidate of candidates(value)) {
     const key = normKey(candidate);
-    if (ranks.has(key)) {
-      const term = ranks.get(key);
-      return {
-        kind: 'rank',
-        term,
-        id: `rank:${normKey(term)}`,
-        label: term,
-      };
-    }
     if (roles.has(key)) {
       const term = roles.get(key);
       return {
@@ -82,11 +94,12 @@ export function resolveStatus(value) {
 }
 
 /**
- * Tente d'extraire un rôle T3 en tête (ou dans) une valeur libre.
+ * Tente d'extraire un rôle ou un grade T3 en tête (ou dans) une valeur libre.
  * Ex. « Maître d'école à Avranches » → maître d'école ;
- *      « Lecteur au couvent … » → lecteur.
+ *      « Lecteur au couvent … » → lecteur ;
+ *      « Maître ès arts (Paris) » → maître ès arts.
  * Les termes les plus longs sont testés d'abord pour éviter que « maître »
- * ne capture « maître d'école ».
+ * ne capture « maître d'école » ou « maître ès arts ».
  */
 export function resolveRoleFromText(value) {
   const exact = resolveStatus(value);
@@ -102,6 +115,9 @@ export function resolveRoleFromText(value) {
   // On cherche un rôle en tête de valeur ou en tête d'un segment
   // (« Paris (Faculté : maître-régent …) », « Cologne : lecteur … »).
   // On ne cherche pas au milieu d'une phrase pour éviter « pour le Pape ».
+  // La valeur complète normalisée est testée en premier pour reconnaître un
+  // terme composé coupé par des parenthèses (« Bachelier (biblique) en
+  // théologie » → « bachelier biblique en theologie … »).
   const segments = [cleaned, ...cleaned.split(/[:;(),]+/)]
     .map(segment => normKey(segment))
     .filter(Boolean);
@@ -123,29 +139,51 @@ export function resolveRoleFromText(value) {
   return null;
 }
 
+function resolveGradeStatus(value) {
+  const { grades } = maps();
+  for (const candidate of candidates(value)) {
+    const key = normKey(candidate);
+    if (grades.has(key)) {
+      const term = grades.get(key);
+      return {
+        kind: 'role',
+        term,
+        id: `role:${normKey(term)}`,
+        label: term,
+      };
+    }
+  }
+  return null;
+}
+
 /**
- * Tente d'extraire un grade T4 d'une valeur libre.
- * Ex. « Bachelier (biblique) en théologie (Paris) » → bachelier biblique ;
- *      « Maître ès arts (Paris) » → maître ès arts.
- * Les termes les plus longs sont testés d'abord pour éviter que « maître »
- * ne capture « maître ès arts ».
+ * Résout une valeur de `curriculum.grades` vers le sous-ensemble « grades » de
+ * T3. Le nœud produit est un `Role` T3 (terme du sous-ensemble `grades`).
  */
-export function resolveRankFromText(value) {
-  const cleaned = normKey(value);
+export function resolveGradeFromText(value) {
+  const exact = resolveGradeStatus(value);
+  if (exact) {
+    return exact;
+  }
+
+  const cleaned = cleanText(value);
   if (!cleaned) {
     return null;
   }
-  const padded = ` ${cleaned} `;
 
-  for (const [key, term] of maps().rankEntriesByLength) {
+  const segments = [cleaned, ...cleaned.split(/[:;(),]+/)]
+    .map(segment => normKey(segment))
+    .filter(Boolean);
+
+  for (const [key, term] of maps().gradeEntriesByLength) {
     if (key.length < 3) {
       continue;
     }
-    if (padded.includes(` ${key} `)) {
+    if (segments.some(segment => segment === key || segment.startsWith(`${key} `))) {
       return {
-        kind: 'rank',
+        kind: 'role',
         term,
-        id: `rank:${normKey(term)}`,
+        id: `role:${normKey(term)}`,
         label: term,
       };
     }

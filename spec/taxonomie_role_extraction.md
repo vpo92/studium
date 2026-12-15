@@ -1,4 +1,4 @@
-# Extraction corpus — rôles (T3) et grades (T4)
+# Extraction corpus — rôles et grades (T3, ex-T4)
 
 Script : `spec/extract_roles.py` · Source : `dataquality/data/fields.duckdb` (corpus complet, 28990 fiches) · exécution : 2026-12-06.
 
@@ -213,7 +213,7 @@ Rebut : {'non-lemme': 11406, 'vide': 80}.
 
 _Longue traîne : 1565 lemmes < 20 occ. (métiers rares, latin, tournures)._ Exemples : dean, frère carme, mandats, grand prieur, prieur clunisien, a, juriste, pape, alors, maître la, gouverneur, promoteur, sénéchal, commensal, auquel, jean, paie, troisième, johannes, écrivain, reine, nation, comte, maître grammaire, substitut.
 
-## 3. Grades universitaires observés (T4)
+## 3. Grades universitaires observés (intégrés à T3, ex-T4)
 
 | lemme canonique | occurrences |
 |---|---:|

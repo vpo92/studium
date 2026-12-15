@@ -55,7 +55,7 @@ Sources :
 - **Modèle cible** : `schémaDAPHNE_v2.jpg` (modèle factuoïde).
 - **Corpus complet** : extraction `dataquality` (`fields.duckdb`,
   28 990 fiches) → rapport `spec/taxonomie_role_extraction.md` pour les
-  taxonomies T3/T4 ; script `spec/extract_roles.py`.
+  taxonomie T3 (rôles et grades, ex-T4 réintégrée) ; script `spec/extract_roles.py`.
 - **Notes** : `« … »` = valeur littérale ; `X[]` = tableau ; `→` = « génère ».
   Les noms de nœuds et de relations sont ceux du schéma DAPHNE.
 
@@ -84,8 +84,7 @@ Sources :
 - [Q. Taxonomies](#q-taxonomies)
   - [T1 — `kinship`](#t1--kinship-propriété-de-connectedby-décision-d1)
   - [T2 — `link_type`](#t2--link_type-propriété-de-linkedto-décision-d2)
-  - [T3 — `Role.role_description`](#t3--rolerole_description-professions-et-fonctions-décisions-d3d12--verrouillée)
-  - [T4 — `Rank.rankname`](#t4--rankrankname-grades-universitaires--verrouillée)
+  - [T3 — `Role.role_description`](#t3--rolerole_description-rôles-fonctions-et-grades-décisions-d3d12d22--verrouillée)
   - [T5 — `FactoidType`](#t5--factoidtype-décisions-d3-r14)
   - [T6 — `DocumentType`](#t6--documenttype-décisions-d3-d18)
   - [T7 — `genre`](#t7--genre-décision-d9)
@@ -126,9 +125,11 @@ nœuds et relations périphériques (règles R6 à R12).
 
 - `norm_key` : minuscules, sans accents, sans ponctuation (dédoublonnage
   global des `Place`, `Zone`, `Moral entity`, `Person`, `Document`, `Role`,
-  `Rank`, `GroupP`) ;
+  `GroupP`) ;
 - les `Factoid`, `Name` sont propres à la fiche : clé préfixée
-  `<reference>:<section>:<champ>:<sha1(value)>` (fusion par référence, D19).
+  `<reference>:<section>:<champ>:<sha1(value)>` (fusion par référence, D19),
+  à l'exception du fait canonique « Naissance »
+  `factoid:<reference>:naissance` (D23).
 
 ### Notation des relations
 
@@ -137,9 +138,11 @@ entités). Par défaut elle est instanciée en arc binaire dont les extrémités
 sont précisées entre parenthèses, avec ses propriétés d'attribut.
 **Exception (D20)** : seule `Participate` est **réifiée** par un nœud
 intermédiaire `(:Participate {certainty, role})` reliant la fiche
-(`PhysicalPerson`) et le `Factoid`. Le `Role`/`Rank` éventuel est rattaché
-directement au `Factoid` par `WITH_ROLE`/`WITH_RANK`, et non au nœud
-`Participate`.
+(`PhysicalPerson`) et le `Factoid`. Le `Role` éventuel est rattaché
+directement au `Factoid` par `WITH_ROLE`, et non au nœud `Participate`.
+Pour `curriculum.grades`, le `Role` générique `enseignant` porte le grade
+(un `Role` T3 du sous-ensemble `grades`) par `WITH_RANK` :
+`Factoid -[:WITH_ROLE]-> Role -[:WITH_RANK]-> Role(grade)` (D22).
 
 ---
 
@@ -170,6 +173,7 @@ de type `Named` {certainty}.
 `professionalCareer`, `politicalCareer`, `travels`, `commissions`, `assets`,
 `distinctiveSign`, `orality`, `otherActivities`) génère :
 - un nœud `Factoid` {
+  `label` (libellé affiché dans le graphe) ← `description` par défaut,
   `description` ← `value` normalisée,
   `original_text` ← `value` brute,
   `notes` ← `comment[]` concaténés,
@@ -180,11 +184,13 @@ de type `Named` {certainty}.
 - un **nœud intermédiaire `Participate` {certainty}** réifiant la relation
   n-aire du schéma : il relie le `PhysicalPerson` de la fiche et ce `Factoid`
   (D20) ;
-- si un `Role` (T3) ou un `Rank` (T4) est reconnu, une relation
-  `WITH_ROLE` / `WITH_RANK` **directement depuis le `Factoid`** vers ce nœud
-  (D20) ;
+- si un rôle (T3) est reconnu, une relation `WITH_ROLE` **directement depuis
+  le `Factoid`** vers ce nœud (D20) ; pour `curriculum.grades`, le fait pointe
+  vers le `Role` générique `enseignant`, qui porte le grade via `WITH_RANK`
+  (D22) ;
 - une relation `HasType` {certainty} vers un nœud `FactoidType` déduit du
-  champ (R14) ;
+  champ (R14), sauf pour `curriculum.grades`, qui ne crée ni `FactoidType`
+  « Grade » ni `HasType` (D22, R36) ;
 - tant que le `Role` normalisé (taxonomie T3) n'est pas reconnu, le nom du
   champ JSON est conservé comme propriété `role` du nœud `Participate`.
 
@@ -285,6 +291,10 @@ Exemples : `origin.birthPlace` → « Naissance », `curriculum.grades` →
 « Grade », `travels.travels` → « Déplacement ». La liste
 figée est la taxonomie **T5** (un type par champ des sections C–N).
 
+Exception (D22) : `curriculum.grades` ne crée pas de nœud `FactoidType`
+« Grade » ni de relation `HasType` ; le type T5 « Grade » reste au catalogue
+mais n'est pas matérialisé pour ce champ.
+
 ---
 
 ## C. Section `identity`
@@ -306,17 +316,21 @@ codage figé (D9, taxonomie **T7**) : `male` → `M`, `female` → `F`.
 n'est créé pour ces deux champs d'identité.
 
 #R18
-`identity.datesOfLife` → **deux** `Factoid` (D5) : « Naissance » et
-« Décès ». Le premier est relié par `OccuredAt` à l'`Instant` de
-`startDate.date`, le second à celui de `endDate.date` ; chacun porte sa
-propre `certainty` (R13 appliquée à son extrémité) et son nœud
-`Participate` (D20). Si une seule extrémité est renseignée, un seul
-`Factoid` est créé. Le `TimeInterval` global de `datesOfLife` n'est pas
-créé (redondant avec les deux instants).
+`identity.datesOfLife` alimente les faits de vie (D5, D23) :
+- la date de début (`startDate.date`) → relation `OccuredAt` vers l'`Instant`
+  du **fait canonique « Naissance »** unique par fiche (R20, D23) ; si
+  `origin.birthPlace` est absent, ce fait canonique est créé ici ;
+- la date de fin (`endDate.date`) → `Factoid` « Décès » relié par `OccuredAt`
+  à l'`Instant` correspondant.
+Chaque extrémité conserve sa propre `certainty` (R13) sur son `OccuredAt` ; le
+fait canonique « Naissance » porte un seul `Participate` (D20) et un seul
+`HasType` vers `factoid_type:naissance`. Si une seule extrémité est renseignée,
+seul le fait correspondant est créé. Le `TimeInterval` global de `datesOfLife`
+n'est pas créé (redondant avec les deux instants).
 
 #R19
 `identity.status.value` **n'est pas mappé** vers le graphe (D7) : aucun
-`Factoid` « Statut », aucun nœud `Role`/`Rank` et aucune relation
+`Factoid` « Statut », aucun nœud `Role` et aucune relation
 `Participate` ne sont créés, sans avertissement. Le champ est ignoré car il
 fait doublon avec les faits de cursus et de carrière.
 
@@ -325,9 +339,30 @@ fait doublon avec les faits de cursus et de carrière.
 ## D. Section `origin`
 
 #R20
-`origin.birthPlace` → `Factoid` « Naissance » (R4) ; `meta.places` → `Place`
-+ `TookPlaceAt` (R8) ; si un diocèse/zone est identifiable,
-`isLocated` Place→Zone (R9).
+`origin.birthPlace` alimente le **même** `Factoid` canonique « Naissance »
+que R18 (D23), unique par fiche, d'identifiant stable
+`factoid:<reference>:naissance`, dont le **libellé affiché** dans le graphe
+(`label`) est « Naissance ». Si la date de naissance est absente de
+`identity.datesOfLife`, ce fait est créé ici.
+
+Règles de fusion du fait « Naissance » (D23) :
+- `description` : concaténation par ` — ` des descriptions non vides des EI
+  contributrices, dans l'ordre date de naissance (`Naissance (<année>)`) puis
+  lieu de naissance (`origin.birthPlace`) ; la valeur normalisée du lieu est
+  donc conservée ;
+- `original_text` : valeurs brutes distinctes des EI contributrices,
+  concaténées par ` ; ` ;
+- `certainty` du `Factoid` : la plus prudente des EI contributrices
+  (`uncertain` > `probable` > `certain`) ; chaque relation issue d'une EI
+  (`OccuredAt`, `TookPlaceAt`, `TookPlaceIn`, `ReferTo`, etc.) conserve la
+  `certainty` de son EI ;
+- `notes` et `problem` : union dédupliquée des textes des EI contributrices ;
+- `Participate` et `HasType` vers `factoid_type:naissance` ne sont créés
+  qu'une fois ; `Participate.role` vaut `birthPlace` si `origin.birthPlace`
+  existe, sinon `datesOfLife`.
+
+`meta.places` → `Place` + `TookPlaceAt` (R8) ; si un diocèse/zone est
+identifiable, `isLocated` Place→Zone (R9).
 
 #R21
 Un diocèse est une **Zone** (D8) : `origin.diocese` → `Factoid` « Diocèse
@@ -418,20 +453,27 @@ selon R8/R10.
 
 #R35
 `curriculum.university` **n'est pas mappé** vers le graphe (D21) : aucun
-`Factoid` « Études universitaires », aucun `Role`/`Rank`, aucun nœud
+`Factoid` « Études universitaires », aucun `Role`, aucun nœud
 `Participate`, aucune `Moral entity` d'université, aucun `Place` ni `Time`,
 et aucune relation ne sont créés, sans avertissement (`unknown_university`
 inclus). Le champ est ignoré : il fait doublon avec les faits de cursus et de
 carrière, en particulier `curriculum.grades`.
 
 #R36
-`grades` → `Factoid` « Grade » + nœud `Rank` {`rankname` ← grade (« Maître ès
-arts », « bachelier » …)} relié **directement au `Factoid`** par `WITH_RANK`
-(D20), sans passer par le nœud `Participate` ; le lieu d'obtention via
-`TookPlaceAt` (parenthèses « (Paris) » extraites de `value` → `Place`).
-`grades` est la source du grade et de son lieu de collation ; aucune
-institution universitaire n'est créée depuis `curriculum.university` (R35,
-D21).
+`grades` → `Factoid` « Grade » + `Role` T3 générique `enseignant`
+{`role_description` ← `enseignant`} relié **directement au `Factoid`** par
+`WITH_ROLE` (D20), + `Role` T3 du sous-ensemble `grades` {`role_description` ←
+grade (« Maître ès arts », « bachelier », « étudiant » …), `role_id` ←
+`role:<norm_key>`} relié au `Role` `enseignant` par `WITH_RANK` (D22), sans
+passer par le nœud `Participate`. Le grade est donc un `Role` T3 (pas un type
+de nœud distinct) et n'est pas relié directement au `Factoid` ; le lieu
+d'obtention passe par `TookPlaceAt` (parenthèses « (Paris) » extraites de
+`value` → `Place`). Les termes de grades sont ceux de T3 (ex-T4), sous-ensemble
+`roles.grades` de la taxonomie des rôles ; aucun `WITH_RANK` n'est créé pour
+les autres champs. Aucun nœud `FactoidType` « Grade » ni relation `HasType`
+n'est créé pour ce champ (D22). `grades` est la source du grade et de son lieu
+de collation ; aucune institution universitaire n'est créée depuis
+`curriculum.university` (R35, D21).
 
 #R37
 `universityCollege` → `Factoid` « Collège » + `belongedTo` vers la `Moral
@@ -768,7 +810,7 @@ non le fait.
 ## Points ouverts — informations manquantes
 
 Ces questions ont toutes été **tranchées** : les décisions consolidées
-(D1–D21) figurent en section P et les taxonomies qui en découlent en
+(D1–D22) figurent en section P et les taxonomies qui en découlent en
 section Q. Le tableau ci-dessous est conservé comme historique ; chaque
 règle du corps du document renvoie désormais aux décisions `Dx` et non
 plus aux questions `Qx`.
@@ -777,7 +819,7 @@ plus aux questions `Qx`.
 |---|----------|--------|
 | Q1 | **Vocabulaire des `kinship`** de `ConnectedBy` (père, mère, frère, oncle, tuteur, neveu…) : liste contrôlée et motif d'extraction à partir du texte français/latin. | R24, R11 |
 | Q2 | **Liste des `link_type`** de `LinkedTo` (`amitié`, `inimitié`, `controverse`, `service`, `discipline`, `mandat`, `dédicace`, `mention`, `œuvre citée`, `contexte`, `porte sur`…) : arbitrer et figer le vocabulaire. | R22–R33, R62–R73 |
-| Q3 | **Thésaurus `Role` / `Rank` / `FactoidType` / `DocumentType` / `Object_type` / `PropertyName`** : le JSON ne contient que du texte libre ; il faut une liste contrôlée (issue du Manuel de la base Studium ?) et une procédure de normalisation (« Maître ès arts » vs « Maître en arts »). | R4, R14, R34–R47, R71 |
+| Q3 | **Thésaurus `Role` / `FactoidType` / `DocumentType` / `Object_type` / `PropertyName`** : le JSON ne contient que du texte libre ; il faut une liste contrôlée (issue du Manuel de la base Studium ?) et une procédure de normalisation (« Maître ès arts » vs « Maître en arts »). | R4, R14, R34–R47, R71 |
 | Q4 | **`datingType` et `precision` d'`OccuredAt`** : le parseur ne fournit que l'année ; décider la dérivation depuis les mots de la valeur (« vers », « avant », « après », « ? ») et la granularité (`granularity`). | R6 |
 | Q5 | **`datesOfLife`** : le schéma DAPHNE n'a pas de nœud naissance/mort distincts ; faut-il créer deux `Factoid` typés (naissance / mort) quand le texte le permet, ou un seul Factoid « dates de vie » ? | R18, R50 |
 | Q6 | **`activityPeriod` vs `Time`/`AsOf`** : `PhysicalPerson.activityPeriod` est une chaîne ; le `TimeInterval` doit-il coexister (duplication) ou servir seul ? `activityMediane` n'a pas d'attribut dans le schéma : `AsOf` ou propriété libre ? | R17 |
@@ -805,7 +847,7 @@ plus aux questions `Qx`.
 | Q2 | Taxonomie des relations | R22–R33, R62–R73 |
 | Q3 | Taxonomie des professions | R4, R14, R34–R47, R71 |
 | Q4 | **`datingType` / `precision` / `granularity`** : qualificatifs portés par `OccuredAt` (`exact`, `approximatif`, `ante`, `post`), `granularity` sur `Time`, `precision: year` ; T10 éditable | R6 |
-| Q5 | **`datesOfLife`** : deux Factoid naissance et décès | R18, R50 |
+| Q5 | **`datesOfLife`** : un fait canonique « Naissance » unique par fiche (fusionné avec `origin.birthPlace`, D23) et un fait « Décès » | R18, R20, R50 |
 | Q6 | **`activityPeriod` vs `Time`/`AsOf`** : `PhysicalPerson.activityPeriod` et  `activityMediane` sont transformés en attribut du noeud Principal de la fiche "PhysicalPerson" | R17 |
 | Q7 | **`identity.status`** : non mappé vers le graphe (doublons) | R19 |
 | Q8 | **Diocèse :** Un dioceses est une zone | R21, R9 |
@@ -833,11 +875,11 @@ décision prime sur tout texte de règle antérieur en cas de contradiction.
 |----|----------|------------------|
 | D1 | `ConnectedBy.kinship` : vocabulaire **figé** → taxonomie T1 (parentés). | R11, R24 |
 | D2 | `LinkedTo.link_type` : vocabulaire **figé** → taxonomie T2 (types de lien). T1 et T2 sont deux taxonomies distinctes. | R12, R22–R33, R47, R49–R57, R62–R73, R79 |
-| D3 | Vocabulaires contrôlés → taxonomies T3 (`Role`/professions), T4 (`Rank`/grades), T5 (`FactoidType`), T6 (`DocumentType`) ; T3/T4 verrouillées sur extraction du corpus complet (rapport `taxonomie_role_extraction.md`). Les listes `Object_type`/`PropertyName` deviennent sans objet (D10). | R4, R14, R34–R47, R71 |
+| D3 | Vocabulaires contrôlés → taxonomie T3 (`Role` : rôles, fonctions et grades, ex-T4 réintégrée), T5 (`FactoidType`), T6 (`DocumentType`) ; T3 verrouillée sur extraction du corpus complet (rapport `taxonomie_role_extraction.md`). Les listes `Object_type`/`PropertyName` deviennent sans objet (D10). | R4, R14, R34–R47, R71 |
 | D4 | `OccuredAt.datingType` et `OccuredAt.precision`, `Time.granularity` : **renseignés** depuis `meta.dates.type` et les mots de la valeur. Types `exact`, `approximatif`, `ante`, `post` ; granularité et précision `year`. T10 éditable et validée. | R6, R35 |
-| D5 | `identity.datesOfLife` → **deux `Factoid`** : « Naissance » et « Décès », chacun relié à son `Instant`. | R18, R50 |
+| D5 | `identity.datesOfLife` → date de naissance rattachée au **`Factoid` canonique unique « Naissance »** (D23) et **`Factoid` « Décès »**, chacun relié à son `Instant`. | R18, R20, R50 |
 | D6 | `activityPeriod` et `activityMediane` → **simples attributs** du `PhysicalPerson` ; pas de `Time`/`AsOf` pour l'identité. | R17 |
-| D7 | `identity.status` **non mappé** vers le graphe : aucun `Factoid`, `Role`/`Rank` ni `Participate` ; champ ignoré car doublon avec les faits de cursus et de carrière. | R19 |
+| D7 | `identity.status` **non mappé** vers le graphe : aucun `Factoid`, `Role` ni `Participate` ; champ ignoré car doublon avec les faits de cursus et de carrière. | R19 |
 | D8 | Un diocèse est une **`Zone`**. | R9, R21 |
 | D9 | `gender` : `male` → `M`, `female` → `F` (taxonomie T7 ; casse unifiée en majuscule). | R16 |
 | D10 | Pas de nœuds `Object`/`PropertyName` ni de relations `Impact`/`HasProperty`/`Correspond` : les biens, bénéfices, montants, classes sociales, emblèmes restent des **propriétés simples** du `Factoid`. | R23, R38, R41, R46, R53–R57 |
@@ -850,8 +892,10 @@ décision prime sur tout texte de règle antérieur en cas de contradiction.
 | D17 | Littérature bibliographique : relation **`ReferTo`** {certainty, volume, pages} (et non `Implied`/`IssuedBy`). | R75–R77 |
 | D18 | Métadonnées de fiche : nœud **`Document` de type « Fiche »** par référence, porteur de `title`/`link`, point d'attache de la bibliographie ; `raw`/`extras` hors graphe. | R75, R78–R79 |
 | D19 | `PhysicalPerson` **unique par `reference`** ; les `_id` multiples sont agrégés dans `mongo_ids`. | R1, clés de fusion |
-| D20 | Réification : **seule `Participate`** reçoit un nœud intermédiaire (arity personne × factoid) ; le `Role`/`Rank` éventuel est rattaché directement au `Factoid` par `WITH_ROLE`/`WITH_RANK`, jamais au nœud `Participate`. Les autres relations n-aires restent des arcs binaires typés. | R4–R9, R34, R36–R47 |
-| D21 | **`curriculum.university` non mappé** : champ ignoré car doublon avec les faits de cursus, notamment `curriculum.grades`. Aucun `Factoid`, `Role`/`Rank`, `Participate`, `Moral entity`, `Place`, `Time` ni avertissement `unknown_university`. T11 est conservée comme liste de référence mais n'est pas appliquée par le mapping. | R8, R10, R35 |
+| D20 | Réification : **seule `Participate`** reçoit un nœud intermédiaire (arity personne × factoid) ; le `Role` éventuel est rattaché directement au `Factoid` par `WITH_ROLE`, jamais au nœud `Participate`. Les autres relations n-aires restent des arcs binaires typés. | R4–R9, R34, R36–R47 |
+| D21 | **`curriculum.university` non mappé** : champ ignoré car doublon avec les faits de cursus, notamment `curriculum.grades`. Aucun `Factoid`, `Role`, `Participate`, `Moral entity`, `Place`, `Time` ni avertissement `unknown_university`. T11 est conservée comme liste de référence mais n'est pas appliquée par le mapping. | R8, R10, R35 |
+| D22 | **T4 réintégrée à T3 ; grades via `Role` générique** : les 30 grades universitaires rejoignent T3 dans le groupe existant `universite`, renommé « Université, enseignement et grades » (52 termes), et sont marqués dans le sous-ensemble `roles.grades`. Il n'y a plus de taxonomie `ranks` séparée. Dans le graphe, `curriculum.grades` produit un `Factoid` « Grade » relié par `WITH_ROLE` au `Role` générique `enseignant`, qui porte le grade par `WITH_RANK` vers un `Role` T3 (terme du sous-ensemble `grades`) ; aucun nœud `Rank` ni type de nœud « grade » n'est créé, et aucun grade n'est relié directement au `Factoid` ; aucun `FactoidType` « Grade » ni relation `HasType` n'est créé pour ce champ. | R4, R36, D3, D20, Q |
+| D23 | **Un seul `Factoid` « Naissance » par fiche** : `identity.datesOfLife` (date) et `origin.birthPlace` (lieu) alimentent le fait canonique `factoid:<reference>:naissance`, de libellé `Naissance`. `description`, `original_text`, `certainty`, `notes`/`problem` sont fusionnés ; `Participate`, `HasType` et `OccuredAt` sont uniques ; les lieux et sources des deux EI sont rattachés au même fait. Aucun second `Factoid` « Naissance » n'est créé. | R18, R20, clés de fusion |
 
 ### P.1 — Nommage canonique (exécution de D12)
 
@@ -876,13 +920,14 @@ La référence est la clé réellement présente dans MongoDB (les échantillons
 
 Une **taxonomie** = liste de valeurs figées pour un type de données. Une
 valeur hors liste est refusée à l'import (journalisée, D12/R80), jamais
-créée comme nouveau terme. **T3 et T4 sont verrouillées** sur extraction
-du corpus complet (28 990 fiches) — rapport `spec/taxonomie_role_extraction.md`,
-script relançable `spec/extract_roles.py`. T1, T2, T5–T9 sont des listes
-closes définies par la spec ; T10 (temporalité) est éditable et validée (D4).
-Une lecture de T3 et T4 en hiérarchie à deux niveaux (groupe → terme), sans
-modification des termes ni de leur appartenance, est proposée dans
-`spec/taxonomie_hierarchie.md`.
+créée comme nouveau terme. **T3 (rôles et grades) est verrouillée** sur
+extraction du corpus complet (28 990 fiches) — rapport
+`spec/taxonomie_role_extraction.md`, script relançable
+`spec/extract_roles.py`. L'ancienne taxonomie T4 des grades est réintégrée à
+T3 (D22). T1, T2, T5–T9 sont des listes closes définies par la spec ; T10
+(temporalité) est éditable et validée (D4). Une lecture de T3 en hiérarchie
+à deux niveaux (groupe → terme), sans modification des termes ni de leur
+appartenance, est proposée dans `spec/taxonomie_hierarchie.md`.
 
 ### T1 — `kinship` (propriété de `ConnectedBy`, décision D1)
 
@@ -924,12 +969,16 @@ Termes du corpus à mapper : « son père est… », « fils de… », « son fr
 | `sceau sur` | R57 |
 | `fiche de` | R79 (Document fiche → PhysicalPerson) |
 
-### T3 — `Role.role_description` (professions et fonctions, décisions D3/D12 — VERROUILLÉE)
+### T3 — `Role.role_description` (rôles, fonctions et grades, décisions D3/D12/D22 — VERROUILLÉE)
 
 Normalisation : singulier, minuscule, **sans complément de lieu ni
 d'institution** (« chanoine d'Amiens » → `Role: chanoine` + `Place:
 Amiens` ; « maître d'école à Paris en 1380 » → `Role: maître d'école` +
-lieu + date via R8/R6). Les grades universitaires relèvent de T4.
+lieu + date via R8/R6). Les grades universitaires (ex-T4) sont rattachés à
+T3 dans le groupe « Université, enseignement et grades » (D22) et listés dans
+le sous-ensemble `roles.grades` de `taxonomies.json` ; `curriculum.grades` les
+matérialise en `Role` (terme du sous-ensemble `grades`) sous le `Role` générique
+`enseignant` (R36).
 Latinismes mappés vers le terme français (dictionnaire `MERGE` du script) :
 `magister`→maître, `nuntius`→nonce, `clericus`→clerc, `frater`→frère,
 `lector`→lecteur, `temptator/exinator`→examinateur, `archdeacon`→archidiacre,
@@ -942,7 +991,7 @@ la `Moral entity` de l'ordre, le rôle étant `frère X` / `moine X` /
 tête de valeur (`parlement`, `concile`, `abbaye`, `couvent`…) ne sont pas
 des rôles.
 
-Liste close (~136 termes ; occurrences = corpus du 2026-12-06, rapport §2) :
+Liste close (~194 termes après réintégration des grades ; occurrences = corpus du 2026-12-06, rapport §2) :
 
 - **Université / école** : `lecteur` 4217 · `candidat` 3998 · `maître
   régent` 2187 · `recteur` 1650 · `procureur` (de nation) 1234 ·
@@ -995,16 +1044,14 @@ Liste close (~136 termes ; occurrences = corpus du 2026-12-06, rapport §2) :
   · `boucher` 26 · `tisserand` · `verrier` · `horloger` · `croisé` ·
   `pèlerin`
 
-Règle d'import : toute valeur importée est rapprochée (lemmatisation +
-`MERGE`) ; si aucun terme de la liste ne correspond, la `Role` n'est pas
-créée, l'information reste dans `Factoid.description`, et le terme inconnu
-est journalisé pour revue (R80). Les termes < 20 occurrences non repris ci
-sont listés au rapport §2 (traîne longue) — les reprendre les ajoute à la
-liste par simple PR sur ce fichier.
+#### Grades universitaires (ex-T4, rattachés à T3 — décision D22)
 
-### T4 — `Rank.rankname` (grades universitaires — VERROUILLÉE)
-
-Liste close (grade × faculté ; occurrences = corpus, rapport §3) :
+Les 30 grades universitaires de l'ancienne T4 sont des termes de T3 rattachés
+au groupe `universite` (renommé « Université, enseignement et grades »). Ils
+restent documentés en sous-familles de progression (statuts généraux,
+bachelier, licencié, maître, docteur), sans constituer une hiérarchie
+supplémentaire. Liste close (grade × faculté ; occurrences = corpus,
+rapport §3) :
 
 `étudiant` 7731 · `suppôt` 844 · `gradué` 4161 · `bachelier` 4829 ·
 `bachelier ès arts` 4457 · `bachelier biblique (thebiblicus)` 45 ·
@@ -1030,9 +1077,21 @@ Règle de normalisation : « Maître ès arts »/« Maître en arts »/« maîtr
 sainte théologie » → `docteur en théologie` ; « bachelier=biblique »,
 « bachelier-formé » → formes ci-dessus.
 
-Liaison R19 (D7) : `identity.status.value` n'est pas mappé vers le graphe.
-T4 sert aux champs de cursus (notamment `curriculum.grades`), pas à créer un
-`Factoid` « Statut ».
+Ces termes restent des entrées de T3, mais `curriculum.grades` les résout
+via le sous-ensemble `roles.grades` et produit un nœud `Role` (terme du
+sous-ensemble `grades`, sans type de nœud distinct) : `Factoid` « Grade »
+`-[:WITH_ROLE]->` `Role` générique `enseignant` `-[:WITH_RANK]->` `Role`
+(grade) (R36, D22). Les autres champs continuent de produire des `Role`
+directement rattachés au `Factoid`. Liaison R19 (D7) : `identity.status.value`
+n'est pas mappé vers le graphe ; T3 sert aux champs de cursus (notamment
+`curriculum.grades`) et de carrière, pas à créer un `Factoid` « Statut ».
+
+Règle d'import : toute valeur importée est rapprochée (lemmatisation +
+`MERGE`) ; si aucun terme de la liste ne correspond, le `Role` (rôle ou grade)
+n'est pas créé, l'information reste dans `Factoid.description`, et le terme
+inconnu est journalisé pour revue (R80). Les termes < 20 occurrences non repris ci
+sont listés au rapport §2 (traîne longue) — les reprendre les ajoute à la
+liste par simple PR sur ce fichier.
 
 ### T5 — `FactoidType` (décisions D3, R14)
 
@@ -1047,7 +1106,9 @@ régulière, fonction pontificale, fonction, fondation, métiers et
 fonctions de la section H, position importante, emprisonnement, exil, mort
 violente, fait de justice, séjour/voyage, commission, logement, revenu,
 testament, don, emblème, sceau, oralité, autre activité, dédicace,
-composition/datation, contexte, attribut). Aucun libellé hors liste.
+composition/datation, contexte, attribut). Aucun libellé hors liste. Le type
+« grade » reste dans la liste T5 mais n'est pas matérialisé par
+`curriculum.grades` (D22, R36).
 
 ### T6 — `DocumentType` (décisions D3, D18)
 

@@ -7,7 +7,6 @@ import { getTaxonomyData } from './taxonomyStore.js';
  */
 const TAXONOMY_TYPES = {
   roles: { prefix: 'role', leaf: 'Role', group: 'RoleGroup' },
-  ranks: { prefix: 'rank', leaf: 'Rank', group: 'RankGroup' },
   factoidTypes: { prefix: 'factoid_type', leaf: 'FactoidType', group: 'FactoidTypeGroup' },
   documentTypes: { prefix: 'document_type', leaf: 'DocumentType', group: 'DocumentTypeGroup' },
 };

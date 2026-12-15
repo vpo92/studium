@@ -13,7 +13,6 @@ export const geoFile = path.join(resourcesDir, 'geo-classification.json');
 
 export const TAXONOMY_KEYS = [
   'roles',
-  'ranks',
   'datingTypes',
   'precisions',
   'granularities',
@@ -24,7 +23,7 @@ const MAX_TERMS = 5000;
 const MAX_TERM_LENGTH = 160;
 const MAX_ALIASES = 10000;
 const MAX_NODES = 5000;
-export const HIERARCHY_KEYS = ['roles', 'ranks'];
+export const HIERARCHY_KEYS = ['roles'];
 
 /** Types source de `meta.dates` que T10 doit toujours savoir résoudre. */
 export const TIME_SOURCE_TYPES = ['SIMPLE', 'NEAR', 'BEFORE', 'AFTER'];
@@ -116,6 +115,40 @@ export function sanitizeTerms(raw, context = 'Taxonomie') {
     terms.push(term);
   });
   return terms;
+}
+
+/**
+ * Sous-liste de termes de T3 correspondant aux grades, utilisée par le
+ * résolveur de `curriculum.grades`. Les grades restent des termes de T3 et
+ * sont matérialisés comme `Role` dans le graphe : cette sous-liste ne recrée
+ * pas de taxonomie séparée.
+ */
+export function sanitizeGradeTerms(raw, terms, context = 'Taxonomie') {
+  if (raw === undefined || raw === null) {
+    return [];
+  }
+  if (!Array.isArray(raw)) {
+    throw new TaxonomyError(`${context} : la liste des grades doit être un tableau.`);
+  }
+
+  const termByKey = new Map(terms.map(term => [normKey(term), term]));
+  const grades = [];
+  const seen = new Set();
+
+  raw.forEach(item => {
+    if (typeof item !== 'string') {
+      throw new TaxonomyError(`${context} : chaque grade doit être une chaîne de caractères.`);
+    }
+    const key = normKey(item);
+    const canonical = termByKey.get(key);
+    if (!canonical || seen.has(key)) {
+      return;
+    }
+    seen.add(key);
+    grades.push(canonical);
+  });
+
+  return grades;
 }
 
 export function sanitizeAliases(raw, terms, context = 'Taxonomie') {
@@ -391,17 +424,16 @@ function assertTimeTaxonomy(data) {
 }
 
 function normalizeTaxonomyData(raw) {
+  const roles = normalizeTaxonomyEntry(raw?.roles, 'roles', {
+    label: 'Rôles et grades (T3)',
+    description: 'Rôles, fonctions et grades reconnus dans curriculum et professionalCareer.',
+  });
+  roles.grades = sanitizeGradeTerms(raw?.roles?.grades, roles.terms, roles.label);
+
   const data = {
     description: typeof raw?.description === 'string' ? raw.description : '',
     updated_at: raw?.updated_at || null,
-    roles: normalizeTaxonomyEntry(raw?.roles, 'roles', {
-      label: 'Rôles (T3)',
-      description: 'Rôles et fonctions reconnus dans curriculum et professionalCareer.',
-    }),
-    ranks: normalizeTaxonomyEntry(raw?.ranks, 'ranks', {
-      label: 'Grades (T4)',
-      description: 'Grades universitaires reconnus dans curriculum.grades.',
-    }),
+    roles,
     datingTypes: normalizeTaxonomyEntry(raw?.datingTypes, 'datingTypes', {
       label: 'Types de datation (T10)',
       description: 'Qualificatifs temporels portés par la relation OccuredAt.',
@@ -509,24 +541,12 @@ export function listTaxonomies() {
       description: taxonomies.roles.description,
       terms: taxonomies.roles.terms,
       aliases: taxonomies.roles.aliases,
+      grades: taxonomies.roles.grades,
       nodes: taxonomies.roles.nodes,
       supportsAliases: true,
       supportsHierarchy: true,
-      addLabel: 'Ajouter un rôle',
-      addPlaceholder: 'Nouveau rôle',
-    },
-    {
-      key: 'ranks',
-      group: 'T4',
-      label: taxonomies.ranks.label,
-      description: taxonomies.ranks.description,
-      terms: taxonomies.ranks.terms,
-      aliases: taxonomies.ranks.aliases,
-      nodes: taxonomies.ranks.nodes,
-      supportsAliases: true,
-      supportsHierarchy: true,
-      addLabel: 'Ajouter un grade',
-      addPlaceholder: 'Nouveau grade',
+      addLabel: 'Ajouter un rôle ou un grade',
+      addPlaceholder: 'Nouveau rôle ou grade',
     },
     {
       key: 'datingTypes',
@@ -641,6 +661,9 @@ export function saveTaxonomy(key, payload) {
   if (TAXONOMY_KEYS.includes(key)) {
     const aliases = sanitizeAliases(payload.aliases ?? {}, terms, key);
     const raw = readJson(taxonomyFile);
+    const grades = key === 'roles'
+      ? sanitizeGradeTerms(payload.grades ?? raw?.[key]?.grades, terms, key)
+      : undefined;
     const next = {
       ...raw,
       updated_at: new Date().toISOString(),
@@ -648,6 +671,7 @@ export function saveTaxonomy(key, payload) {
         ...(raw?.[key] && typeof raw[key] === 'object' ? raw[key] : {}),
         terms,
         aliases,
+        ...(key === 'roles' ? { grades } : {}),
         ...(nodes ? { nodes } : {}),
       },
     };

@@ -94,7 +94,7 @@ sans ponctuation) ou `sourceNormKey` pour les références bibliographiques.
 | `Document` source | `source:<référence normalisée>` |
 | `Document` œuvre | `document:work:<mongo_id>:<section>:<index>:<titre normalisé>` |
 | `Document` version | `<norm_key de l'œuvre parente>:version:<index>:<titre normalisé>` |
-| `Factoid` | `factoid:<mongo_id>:<section>:<rôle>:<sha1(description, 12)>` |
+| `Factoid` | `factoid:<mongo_id>:<section>:<rôle>:<sha1(description, 12)>` ; exception D23 : `factoid:<reference>:naissance` |
 | `Place` | `place:<lieu normalisé>` |
 | `Zone` | `zone:<zone normalisée>` |
 | `MoralEntity` | `institution:<nom normalisé>` |
@@ -108,6 +108,11 @@ sans ponctuation) ou `sourceNormKey` pour les références bibliographiques.
 Pour les sources, `sourceNormKey` ignore en plus les URL, le contenu entre
 crochets et les années entre parenthèses. Cela permet de fusionner par exemple
 `WEIJERS: 1 (1994), 56-58.` et `WEIJERS: 1, 56-58.`.
+
+Exception D23 : le fait canonique « Naissance » utilise la clé
+`factoid:<reference>:naissance`. Il est unique par fiche et fusionne
+`identity.datesOfLife` (date) et `origin.birthPlace` (lieu), avec un seul
+`Participate` et un seul `HasType` vers `factoid_type:naissance`.
 
 ### 3.2 Dates
 
@@ -294,6 +299,16 @@ Chaque entrée de ces sections produit un `Factoid`.
 | `created_at` | datetime | création du nœud |
 | `updated_at` | datetime | dernier import |
 
+Dans l'explorateur, le libellé affiché (`label`) d'un `Factoid` reprend
+`description`, sauf pour le fait canonique « Naissance » (D23) qui affiche
+« Naissance ». Ce fait unique fusionne `identity.datesOfLife` et
+`origin.birthPlace` : sa `description` concatène les descriptions non vides des
+EI contributrices (date puis lieu), `original_text` concatène leurs valeurs
+brutes distinctes, sa `certainty` est la plus prudente des EI contributrices
+(`uncertain` > `probable` > `certain`) et ses `notes`/`problem` sont
+l'union dédupliquée des textes. Chaque relation issue d'une EI conserve sa
+propre `certainty`.
+
 Le `Factoid` ne stocke pas ses tableaux imbriqués : lieux, zones,
 institutions, personnes et sources deviennent des relations. Les propriétés
 internes `person_key` et `role_norm_key` ne sont pas écrites non plus : elles
@@ -411,14 +426,15 @@ Le `kind` est aussi porté par la relation `HAS_INCIPIT`.
 
 ### 4.13 `Role`
 
-Vocabulaire contrôlé des rôles de `Factoid`. Les nœuds sont partagés entre
-toutes les fiches.
+Vocabulaire contrôlé des rôles et grades de `Factoid` (T3). Les nœuds sont
+partagés entre toutes les fiches. Les grades de `curriculum.grades` sont des
+nœuds `Role` reliés au `Role` générique `enseignant` par `WITH_RANK`.
 
 | Propriété | Type | Description / valeur |
 | --- | --- | --- |
-| `norm_key` | chaîne | `role:<rôle normalisé>` ; clé unique |
+| `norm_key` | chaîne | `role:<rôle ou grade normalisé>` ; clé unique |
 | `role_id` | chaîne | même valeur que `norm_key` |
-| `role_description` | chaîne | libellé humain du rôle |
+| `role_description` | chaîne | libellé humain du rôle ou du grade |
 
 Les libellés connus sont définis dans `ROLE_LABELS` (`api/src/services/graph/careers.js`) :
 `birthPlace`, `diocese`, `movesInOutParis`, `university`, `grades`,

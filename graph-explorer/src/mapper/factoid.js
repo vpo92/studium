@@ -136,6 +136,7 @@ export function addParticipation(builder, {
   certainty,
   role,
   roleNode,
+  gradeNode,
 }) {
   const participateNodeId = participateId(factoidNodeId);
   builder.addNode({
@@ -167,52 +168,77 @@ export function addParticipation(builder, {
   });
 
   if (roleNode) {
-    if (roleNode.kind === 'rank') {
-      builder.addNode({
-        id: roleNode.id,
-        type: 'Rank',
-        labels: ['Rank'],
-        label: roleNode.label,
-        properties: {
-          rankname: roleNode.label,
-          rank_id: roleNode.id,
-        },
-      });
-      builder.addEdge({
-        type: 'WITH_RANK',
-        source: factoidNodeId,
-        target: roleNode.id,
-        label: 'grade',
-        properties: {},
-      });
-      addTaxonomyAncestors(builder, 'ranks', roleNode.label);
-    } else if (roleNode.kind === 'role') {
-      builder.addNode({
-        id: roleNode.id,
-        type: 'Role',
-        labels: ['Role'],
-        label: roleNode.label,
-        properties: {
-          role_description: roleNode.label,
-          role_id: roleNode.id,
-        },
-      });
-      builder.addEdge({
-        type: 'WITH_ROLE',
-        source: factoidNodeId,
-        target: roleNode.id,
-        label: 'rôle',
-        properties: {},
-      });
-      addTaxonomyAncestors(builder, 'roles', roleNode.label);
-    }
+    builder.addNode({
+      id: roleNode.id,
+      type: 'Role',
+      labels: ['Role'],
+      label: roleNode.label,
+      properties: {
+        role_description: roleNode.label,
+        role_id: roleNode.id,
+      },
+    });
+    builder.addEdge({
+      type: 'WITH_ROLE',
+      source: factoidNodeId,
+      target: roleNode.id,
+      label: 'rôle',
+      properties: {},
+    });
+    addTaxonomyAncestors(builder, 'roles', roleNode.label);
+  }
+
+  if (gradeNode) {
+    builder.addNode({
+      id: gradeNode.id,
+      type: 'Role',
+      labels: ['Role'],
+      label: gradeNode.label,
+      properties: {
+        role_description: gradeNode.label,
+        role_id: gradeNode.id,
+      },
+    });
+    builder.addEdge({
+      type: 'WITH_RANK',
+      source: roleNode?.id || factoidNodeId,
+      target: gradeNode.id,
+      label: 'grade',
+      properties: {},
+    });
+    addTaxonomyAncestors(builder, 'roles', gradeNode.label);
   }
 
   return participateNodeId;
 }
 
+const CERTAINTY_RANK = { certain: 0, probable: 1, uncertain: 2 };
+
+/** Retient la certitude la plus prudente (D23). */
+export function mostCautiousCertainty(...values) {
+  let result = null;
+  values.forEach(value => {
+    if (typeof value !== 'string' || !value) {
+      return;
+    }
+    if (result === null || (CERTAINTY_RANK[value] ?? 2) > (CERTAINTY_RANK[result] ?? 2)) {
+      result = value;
+    }
+  });
+  return result;
+}
+
+function mergeTexts(first, second, separator) {
+  const parts = [first, second]
+    .filter(value => typeof value === 'string' && value.trim())
+    .map(value => value.trim());
+  const unique = parts.filter((value, index) => parts.indexOf(value) === index);
+  return unique.length ? unique.join(separator) : undefined;
+}
+
 export function addFactoid(builder, {
   id,
+  label,
   description,
   originalText,
   certainty,
@@ -224,39 +250,61 @@ export function addFactoid(builder, {
   ppId,
   role,
   roleNode,
+  gradeNode,
   timeSpecs,
 }) {
-  const typeId = addFactoidType(builder, factoidTypeSlug, factoidTypeLabel);
+  const typeId = factoidTypeSlug && factoidTypeLabel
+    ? addFactoidType(builder, factoidTypeSlug, factoidTypeLabel)
+    : null;
+
+  const existing = builder.getNode(id);
+  const current = existing?.data?.properties || {};
+  const mergedCertainty = existing
+    ? mostCautiousCertainty(current.certainty, certainty)
+    : certainty;
+  const properties = existing
+    ? {
+      description: mergeTexts(current.description, description, ' — '),
+      original_text: mergeTexts(current.original_text, originalText, ' ; '),
+      certainty: mergedCertainty,
+      notes: mergeTexts(current.notes, notes, ' '),
+      problem: mergeTexts(current.problem, problem, ' '),
+      quantity_text: current.quantity_text || quantityText,
+    }
+    : {
+      description,
+      original_text: originalText,
+      certainty: mergedCertainty,
+      notes,
+      problem,
+      quantity_text: quantityText,
+    };
 
   builder.addNode({
     id,
     type: 'Factoid',
     labels: ['Factoid'],
-    label: description,
-    properties: {
-      description,
-      original_text: originalText,
-      certainty,
-      notes,
-      problem,
-      quantity_text: quantityText,
-    },
+    label: label || description,
+    properties,
   });
 
-  builder.addEdge({
-    type: 'HasType',
-    source: id,
-    target: typeId,
-    label: 'type',
-    properties: { certainty },
-  });
+  if (typeId) {
+    builder.addEdge({
+      type: 'HasType',
+      source: id,
+      target: typeId,
+      label: 'type',
+      properties: { certainty: mergedCertainty },
+    });
+  }
 
   addParticipation(builder, {
     ppId,
     factoidNodeId: id,
-    certainty,
+    certainty: mergedCertainty,
     role,
     roleNode,
+    gradeNode,
   });
 
   asArray(timeSpecs).forEach(spec => {

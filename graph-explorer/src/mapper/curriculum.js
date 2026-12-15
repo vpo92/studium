@@ -19,10 +19,7 @@ import {
 } from './geo.js';
 import { addFactoidPeople } from './persons.js';
 import { addFactoidSources, addFactoidTitles } from './sources.js';
-import {
-  resolveRankFromText,
-  resolveRoleFromText,
-} from './taxonomies.js';
+import { resolveGradeFromText, resolveRoleFromText } from './taxonomies.js';
 
 const INSTITUTION_KEYWORD = /(couvent|abbaye|coll[eè]ge|école|ecole|université|universite|monastère|monastere|studium|prieuré|prieure|cloître|cloitre|séminaire|seminaire|facult[eé]|nation)/i;
 const PARENTHETICAL_PLACE_START = /^[A-ZÀ-ÖØ-Þ]/;
@@ -41,7 +38,8 @@ const FIELDS = {
   grades: {
     label: 'Grade',
     slug: 'grade',
-    rankFromText: true,
+    noFactoidType: true,
+    genericRole: 'enseignant',
     parentheticalPlaces: true,
   },
   universityCollege: {
@@ -148,21 +146,38 @@ function partitionInstitutions(names) {
   return { institutions, places };
 }
 
-function resolveCurriculumRole(builder, descriptor, raw, context) {
-  if (descriptor.rankFromText) {
-    const rank = resolveRankFromText(raw);
-    if (!rank) {
+/**
+ * Résout les nœuds taxonomiques d'une EI de cursus.
+ *
+ * Pour `grades`, le fait est relié à un `Role` générique (`enseignant`) et le
+ * grade lui-même est un `Role` T3 rattaché à ce rôle par `WITH_RANK`,
+ * conformément à la chaîne `Factoid → Role → Role(grade)`. Pour les autres
+ * champs, le rôle est résolu directement dans T3.
+ */
+function resolveCurriculumNodes(builder, descriptor, raw, context) {
+  if (descriptor.noRole) {
+    return { roleNode: null, gradeNode: null };
+  }
+
+  if (descriptor.genericRole) {
+    const roleNode = resolveRoleFromText(descriptor.genericRole);
+    const gradeNode = resolveGradeFromText(raw);
+
+    if (!roleNode) {
       builder.addWarning(
-        'unknown_grade',
-        `Le grade « ${raw} » n'appartient pas à la taxonomie T4.`,
+        'taxonomy_reject',
+        `Le rôle « ${descriptor.genericRole} » est absent de T3 : aucun nœud Role créé.`,
         context
       );
     }
-    return rank;
-  }
-
-  if (descriptor.noRole) {
-    return null;
+    if (!gradeNode) {
+      builder.addWarning(
+        'unknown_grade',
+        `Le grade « ${raw} » n'appartient pas à la taxonomie T3 (rôles et grades).`,
+        context
+      );
+    }
+    return { roleNode, gradeNode };
   }
 
   const role = descriptor.defaultRole
@@ -176,7 +191,7 @@ function resolveCurriculumRole(builder, descriptor, raw, context) {
       context
     );
   }
-  return role;
+  return { roleNode: role, gradeNode: null };
 }
 
 function buildCurriculumFactoid(builder, {
@@ -196,7 +211,12 @@ function buildCurriculumFactoid(builder, {
   const id = factoidId(reference, 'curriculum', field, raw);
   const meta = entry?.meta || {};
   const warningContext = { reference, section: 'curriculum', field };
-  const roleNode = resolveCurriculumRole(builder, descriptor, raw, warningContext);
+  const { roleNode, gradeNode } = resolveCurriculumNodes(
+    builder,
+    descriptor,
+    raw,
+    warningContext
+  );
 
   addFactoid(builder, {
     id,
@@ -205,11 +225,12 @@ function buildCurriculumFactoid(builder, {
     certainty,
     notes: joinNotes(entry?.comment),
     problem: extractProblem(entry?.comment),
-    factoidTypeSlug: descriptor.slug,
-    factoidTypeLabel: descriptor.label,
+    factoidTypeSlug: descriptor.noFactoidType ? null : descriptor.slug,
+    factoidTypeLabel: descriptor.noFactoidType ? null : descriptor.label,
     ppId,
     role: field,
     roleNode,
+    gradeNode,
     timeSpecs: buildEntryDateSpecs(entry, {
       builder,
       reference,

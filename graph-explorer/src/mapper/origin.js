@@ -8,7 +8,7 @@ import {
   isPlaceholder,
   joinNotes,
 } from './normalize.js';
-import { factoidId } from './ids.js';
+import { birthFactoidId, factoidId } from './ids.js';
 import { addFactoid } from './factoid.js';
 import { buildEntryDateSpecs } from './dates.js';
 import { addEntryPlaces, addZone } from './geo.js';
@@ -47,6 +47,8 @@ function addOriginEntry(builder, {
   entry,
   factoidTypeSlug,
   factoidTypeLabel,
+  factoidLabel,
+  factoidIdOverride,
   linkType = 'mention',
 }) {
   const raw = String(entryValue(entry) ?? '');
@@ -55,11 +57,12 @@ function addOriginEntry(builder, {
   }
 
   const certainty = certaintyFrom(raw);
-  const id = factoidId(reference, 'origin', field, raw);
+  const id = factoidIdOverride || factoidId(reference, 'origin', field, raw);
   const description = displayText(raw) || raw;
 
   addFactoid(builder, {
     id,
+    label: factoidLabel || description,
     description,
     originalText: raw,
     certainty,
@@ -123,6 +126,8 @@ export function buildOriginSection(fiche, builder, context) {
       entry: birthEntry,
       factoidTypeSlug: 'naissance',
       factoidTypeLabel: 'Naissance',
+      factoidLabel: 'Naissance',
+      factoidIdOverride: birthFactoidId(reference),
     })
     : null;
 

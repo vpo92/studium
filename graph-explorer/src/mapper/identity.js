@@ -13,6 +13,7 @@ import {
   parseDatesOfLife,
 } from './normalize.js';
 import {
+  birthFactoidId,
   factoidId,
   nameId,
   physicalPersonId,
@@ -117,7 +118,8 @@ export function buildIdentitySection(fiche, builder, referenceContext) {
 
     if (life.birth !== null) {
       addFactoid(builder, {
-        id: factoidId(reference, 'identity', 'datesOfLife', `${life.raw}:birth`),
+        id: birthFactoidId(reference),
+        label: 'Naissance',
         description: `Naissance${life.birth !== null ? ` (${life.birth})` : ''}`,
         originalText: life.raw,
         certainty: life.certainty,
@@ -162,5 +164,5 @@ export function buildIdentitySection(fiche, builder, referenceContext) {
     }
   }
 
-  // `identity.status` est ignoré : le mapper ne crée ni Factoid, ni Role/Rank.
+  // `identity.status` est ignoré : le mapper ne crée ni Factoid ni Role.
 }

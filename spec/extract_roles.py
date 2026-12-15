@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Extraction corpus des lemmes de rôles (T3) et grades (T4) — source unique :
+# Extraction corpus des lemmes de rôles et grades (T3, ex-T4) — source unique :
 # dataquality/data/fields.duckdb (corpus complet, généré par extract.py).
 # Sortie : spec/taxonomie_role_extraction.md
 # Usage : dataquality/.venv/bin/python spec/extract_roles.py
@@ -241,7 +241,7 @@ for lem, n in grades.items():
 L = []
 A = L.append
 nref = con.execute("SELECT COUNT(DISTINCT reference) FROM occurrences").fetchall()[0][0]
-A("# Extraction corpus — rôles (T3) et grades (T4)")
+A("# Extraction corpus — rôles et grades (T3, ex-T4)")
 A("")
 A(f"Script : `spec/extract_roles.py` · Source : `dataquality/data/fields.duckdb` "
   f"(corpus complet, {nref} fiches) · exécution : {__import__('datetime').date.today()}.")
@@ -268,7 +268,7 @@ low = [(l, n) for l, n in roles.items() if n < 20]
 A(f"_Longue traîne : {len(low)} lemmes < 20 occ. (métiers rares, latin, tournures)._"
   " Exemples : " + ", ".join(sorted({l for l, _ in low}, key=lambda x: -roles[x])[:25]) + ".")
 A("")
-A("## 3. Grades universitaires observés (T4)")
+A("## 3. Grades universitaires observés (intégrés à T3, ex-T4)")
 A("")
 A("| lemme canonique | occurrences |")
 A("|---|---:|")

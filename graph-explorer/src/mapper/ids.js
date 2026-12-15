@@ -20,6 +20,11 @@ export function factoidId(reference, section, field, value) {
   return `factoid:${reference}:${section}:${field}:${sha1Short(value)}`;
 }
 
+/** Fait canonique « Naissance » unique par fiche (D23). */
+export function birthFactoidId(reference) {
+  return `factoid:${reference}:naissance`;
+}
+
 export function participateId(factoid) {
   return `participate:${factoid}`;
 }

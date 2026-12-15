@@ -42,8 +42,6 @@ const TYPE_COLORS = {
   FactoidType: '#b7a58d',
   FactoidTypeGroup: '#8f806c',
   Participate: '#7b8a94',
-  Rank: '#8e6ab0',
-  RankGroup: '#6f4f92',
   Role: '#6f8f99',
   RoleGroup: '#4c7180',
   Document: '#2f8f83',
@@ -63,9 +61,7 @@ const TYPE_LABELS = {
   FactoidType: 'Type de fait',
   FactoidTypeGroup: 'Groupe de types de fait',
   Participate: 'Participation',
-  Rank: 'Grade',
-  RankGroup: 'Groupe de grades',
-  Role: 'Rôle',
+  Role: 'Rôle ou grade',
   RoleGroup: 'Groupe de rôles',
   Document: 'Document',
   DocumentType: 'Type de document',
@@ -538,7 +534,7 @@ function graphStyle() {
       },
     },
     {
-      selector: 'node[type = "FactoidType"], node[type = "Rank"], node[type = "Role"]',
+      selector: 'node[type = "FactoidType"], node[type = "Role"]',
       style: {
         'shape': 'hexagon',
         'width': 40,
@@ -546,7 +542,7 @@ function graphStyle() {
       },
     },
     {
-      selector: 'node[type = "FactoidTypeGroup"], node[type = "RankGroup"], node[type = "RoleGroup"], node[type = "DocumentTypeGroup"]',
+      selector: 'node[type = "FactoidTypeGroup"], node[type = "RoleGroup"], node[type = "DocumentTypeGroup"]',
       style: {
         'shape': 'round-rectangle',
         'width': 54,
@@ -679,11 +675,19 @@ function graphStyle() {
       },
     },
     {
-      selector: 'edge[type = "WITH_RANK"], edge[type = "WITH_ROLE"]',
+      selector: 'edge[type = "WITH_ROLE"]',
       style: {
         'line-style': 'dashed',
-        'line-color': '#8e6ab0',
-        'target-arrow-color': '#8e6ab0',
+        'line-color': '#6f8f99',
+        'target-arrow-color': '#6f8f99',
+      },
+    },
+    {
+      selector: 'edge[type = "WITH_RANK"]',
+      style: {
+        'line-style': 'dashed',
+        'line-color': '#8a6f5a',
+        'target-arrow-color': '#8a6f5a',
       },
     },
     {
