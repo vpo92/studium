@@ -1,0 +1,7 @@
+node_modules
+web/dist
+data/metamodels
+data/backups
+tests
+*.log
+.git

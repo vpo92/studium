@@ -1,0 +1,339 @@
+import { access, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import type { FastifyInstance } from 'fastify';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createApp } from '../../api/app.ts';
+
+async function fileExists(file: string): Promise<boolean> {
+  try {
+    await access(file);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+describe('API méta-modèles', () => {
+  let root: string;
+  let dataDir: string;
+  let backupDir: string;
+  let app: FastifyInstance;
+
+  beforeEach(async () => {
+    root = await mkdtemp(path.join(os.tmpdir(), 'daphne-api-'));
+    dataDir = path.join(root, 'metamodels');
+    backupDir = path.join(root, 'backups');
+    app = await createApp({
+      config: {
+        dataDir,
+        backupDir,
+        seedFile: path.join(root, 'seed.json'),
+        serveStatic: false,
+      },
+      logger: false,
+    });
+  });
+
+  afterEach(async () => {
+    await app.close();
+    await rm(root, { recursive: true, force: true });
+  });
+
+  async function createModel(id: string, name = id): Promise<void> {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/metamodels',
+      payload: { id, name },
+    });
+    expect(response.statusCode).toBe(201);
+  }
+
+  async function getDoc(id: string): Promise<{ doc: Record<string, unknown>; etag: string }> {
+    const response = await app.inject({ method: 'GET', url: `/api/v1/metamodels/${id}` });
+    expect(response.statusCode).toBe(200);
+    return { doc: response.json(), etag: response.headers.etag as string };
+  }
+
+  it('démarre vide, expose /health et crée un fichier JSON sur disque', async () => {
+    const health = await app.inject({ method: 'GET', url: '/health' });
+    expect(health.statusCode).toBe(200);
+    expect(health.json()).toEqual({ status: 'ok' });
+
+    const list = await app.inject({ method: 'GET', url: '/api/v1/metamodels' });
+    expect(list.json()).toEqual({ metamodels: [] });
+
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/metamodels',
+      payload: { id: 'mon-modele', name: 'Mon modèle', description: 'Test' },
+    });
+    expect(created.statusCode).toBe(201);
+    expect(created.headers.etag).toBe('"1"');
+    expect(created.headers.location).toBe('/api/v1/metamodels/mon-modele');
+    expect(await fileExists(path.join(dataDir, 'mon-modele.json'))).toBe(true);
+    const onDisk = JSON.parse(await readFile(path.join(dataDir, 'mon-modele.json'), 'utf8'));
+    expect(onDisk.id).toBe('mon-modele');
+    expect(onDisk.revision).toBe(1);
+
+    const duplicate = await app.inject({
+      method: 'POST',
+      url: '/api/v1/metamodels',
+      payload: { id: 'mon-modele', name: 'Doublon' },
+    });
+    expect(duplicate.statusCode).toBe(409);
+    expect(duplicate.json().code).toBe('DUPLICATE_METAMODEL_ID');
+  });
+
+  it('gère les types de nœuds avec If-Match, persistance et règles métier', async () => {
+    await createModel('alpha');
+    const node = {
+      id: 'Person',
+      label: 'Person',
+      color: '#4A90D9',
+      group: 'Acteur',
+    };
+
+    const missingHeader = await app.inject({
+      method: 'POST',
+      url: '/api/v1/metamodels/alpha/node-types',
+      payload: node,
+    });
+    expect(missingHeader.statusCode).toBe(428);
+
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/metamodels/alpha/node-types',
+      headers: { 'if-match': '"1"' },
+      payload: node,
+    });
+    expect(created.statusCode).toBe(201);
+    expect(created.headers.etag).toBe('"2"');
+    expect(created.json().revision).toBe(2);
+    expect(created.json().nodeTypes).toHaveLength(1);
+    expect(created.json().nodeTypes[0]).toMatchObject({
+      id: 'Person',
+      description: '',
+      color: '#4A90D9',
+      parentId: null,
+    });
+    const onDisk = JSON.parse(await readFile(path.join(dataDir, 'alpha.json'), 'utf8'));
+    expect(onDisk.revision).toBe(2);
+    expect(onDisk.nodeTypes[0].id).toBe('Person');
+
+    const stale = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/metamodels/alpha/node-types/Person',
+      headers: { 'if-match': '"1"' },
+      payload: { label: 'Personne' },
+    });
+    expect(stale.statusCode).toBe(412);
+
+    const updated = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/metamodels/alpha/node-types/Person',
+      headers: { 'if-match': '"2"' },
+      payload: { label: 'Personne' },
+    });
+    expect(updated.statusCode).toBe(200);
+    expect(updated.json().nodeTypes[0].label).toBe('Personne');
+
+    const invalidParent = await app.inject({
+      method: 'POST',
+      url: '/api/v1/metamodels/alpha/node-types',
+      headers: { 'if-match': '"3"' },
+      payload: { id: 'Bad', label: 'Bad', parentId: 'Inconnu' },
+    });
+    expect(invalidParent.statusCode).toBe(422);
+    expect(invalidParent.json().errors.map((e: { code: string }) => e.code)).toContain(
+      'UNKNOWN_PARENT'
+    );
+
+    const duplicate = await app.inject({
+      method: 'POST',
+      url: '/api/v1/metamodels/alpha/node-types',
+      headers: { 'if-match': '"3"' },
+      payload: { id: 'Person', label: 'Doublon' },
+    });
+    expect(duplicate.statusCode).toBe(422);
+    expect(duplicate.json().errors.map((e: { code: string }) => e.code)).toContain(
+      'DUPLICATE_NODE_ID'
+    );
+  });
+
+  it('gère les relations, l’isolation entre méta-modèles et les suppressions bloquées', async () => {
+    await createModel('alpha');
+    await createModel('beta');
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/metamodels/alpha/node-types',
+      headers: { 'if-match': '"1"' },
+      payload: { id: 'Person', label: 'Person' },
+    });
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/metamodels/alpha/node-types',
+      headers: { 'if-match': '"2"' },
+      payload: { id: 'Factoid', label: 'Factoid' },
+    });
+
+    const relation = await app.inject({
+      method: 'POST',
+      url: '/api/v1/metamodels/alpha/relation-types',
+      headers: { 'if-match': '"3"' },
+      payload: {
+        id: 'Participate',
+        label: 'Participate',
+        source: { nodeTypeIds: ['Person'] },
+        target: { nodeTypeIds: ['Factoid'] },
+      },
+    });
+    expect(relation.statusCode).toBe(201);
+    expect(relation.json().relationTypes[0].directed).toBe(true);
+    expect(relation.headers.etag).toBe('"4"');
+
+    const deleteInUse = await app.inject({
+      method: 'DELETE',
+      url: '/api/v1/metamodels/alpha/node-types/Person',
+      headers: { 'if-match': '"4"' },
+    });
+    expect(deleteInUse.statusCode).toBe(409);
+    expect(deleteInUse.json().code).toBe('NODE_TYPE_IN_USE');
+
+    // beta n'a pas été modifié
+    const beta = await getDoc('beta');
+    expect(beta.doc.revision).toBe(1);
+    expect(beta.doc.nodeTypes).toEqual([]);
+
+    const deleteRelation = await app.inject({
+      method: 'DELETE',
+      url: '/api/v1/metamodels/alpha/relation-types/Participate',
+      headers: { 'if-match': '"4"' },
+    });
+    expect(deleteRelation.statusCode).toBe(204);
+    expect(deleteRelation.headers.etag).toBe('"5"');
+    const alpha = await getDoc('alpha');
+    expect(alpha.doc.revision).toBe(5);
+    expect(alpha.doc.relationTypes).toEqual([]);
+  });
+
+  it('expose validation, import, export, renommage et suppression avec sauvegarde', async () => {
+    await createModel('alpha');
+    const { doc } = await getDoc('alpha');
+    const exported = await app.inject({
+      method: 'GET',
+      url: '/api/v1/metamodels/alpha/export',
+    });
+    expect(exported.statusCode).toBe(200);
+    expect(exported.headers['content-disposition']).toContain('alpha.json');
+    expect(JSON.parse(exported.body).id).toBe('alpha');
+
+    const valid = await app.inject({
+      method: 'POST',
+      url: '/api/v1/metamodels/validate',
+      payload: doc,
+    });
+    expect(valid.statusCode).toBe(200);
+    expect(valid.json()).toEqual({ valid: true });
+
+    const importedDoc = { ...doc, id: 'copie', name: 'Copie' };
+    const imported = await app.inject({
+      method: 'POST',
+      url: '/api/v1/metamodels/import',
+      payload: importedDoc,
+    });
+    expect(imported.statusCode).toBe(201);
+    expect(imported.headers.etag).toBe('"1"');
+    expect(await fileExists(path.join(dataDir, 'copie.json'))).toBe(true);
+
+    const duplicateImport = await app.inject({
+      method: 'POST',
+      url: '/api/v1/metamodels/import',
+      payload: doc,
+    });
+    expect(duplicateImport.statusCode).toBe(409);
+
+    const renamed = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/metamodels/copie',
+      headers: { 'if-match': '"1"' },
+      payload: { name: 'Copie renommée' },
+    });
+    expect(renamed.statusCode).toBe(200);
+    expect(renamed.json().name).toBe('Copie renommée');
+    expect(renamed.json().revision).toBe(2);
+
+    const deleted = await app.inject({
+      method: 'DELETE',
+      url: '/api/v1/metamodels/copie',
+      headers: { 'if-match': '"2"' },
+    });
+    expect(deleted.statusCode).toBe(204);
+    expect(await fileExists(path.join(dataDir, 'copie.json'))).toBe(false);
+    const backups = await readdir(path.join(backupDir, 'copie'));
+    expect(backups.length).toBe(1);
+  });
+
+  it('signale un fichier invalide dans la liste sans bloquer les autres', async () => {
+    await createModel('bon');
+    await import('node:fs/promises').then(({ writeFile }) =>
+      writeFile(path.join(dataDir, 'mauvais.json'), '{"schemaVersion":1}')
+    );
+    const list = await app.inject({ method: 'GET', url: '/api/v1/metamodels' });
+    expect(list.statusCode).toBe(200);
+    const metamodels = list.json().metamodels as Array<{ id: string; valid: boolean }>;
+    expect(metamodels.find((m) => m.id === 'bon')?.valid).toBe(true);
+    expect(metamodels.find((m) => m.id === 'mauvais')?.valid).toBe(false);
+    const detail = await app.inject({ method: 'GET', url: '/api/v1/metamodels/mauvais' });
+    expect(detail.statusCode).toBe(422);
+  });
+
+  it('accepte le préfixe public d’un reverse proxy (BASE_PATH)', async () => {
+    const proxyApp = await createApp({
+      config: {
+        dataDir,
+        backupDir,
+        seedFile: path.join(root, 'seed.json'),
+        serveStatic: false,
+        basePath: '/proxy/3009',
+      },
+      logger: false,
+    });
+    try {
+      const health = await proxyApp.inject({ method: 'GET', url: '/proxy/3009/health' });
+      expect(health.statusCode).toBe(200);
+      const list = await proxyApp.inject({ method: 'GET', url: '/proxy/3009/api/v1/metamodels' });
+      expect(list.statusCode).toBe(200);
+      const redirect = await proxyApp.inject({ method: 'GET', url: '/proxy/3009' });
+      expect(redirect.statusCode).toBe(308);
+      expect(redirect.headers.location).toBe('/proxy/3009/');
+      const root = await proxyApp.inject({ method: 'GET', url: '/health' });
+      expect(root.statusCode).toBe(200);
+    } finally {
+      await proxyApp.close();
+    }
+  });
+
+  it('sérialise les écritures concurrentes sur un même méta-modèle', async () => {
+    await createModel('alpha');
+    const [a, b] = await Promise.all([
+      app.inject({
+        method: 'POST',
+        url: '/api/v1/metamodels/alpha/node-types',
+        headers: { 'if-match': '"1"' },
+        payload: { id: 'A', label: 'A' },
+      }),
+      app.inject({
+        method: 'POST',
+        url: '/api/v1/metamodels/alpha/node-types',
+        headers: { 'if-match': '"1"' },
+        payload: { id: 'B', label: 'B' },
+      }),
+    ]);
+    const statuses = [a.statusCode, b.statusCode].sort();
+    expect(statuses).toEqual([201, 412]);
+    const { doc } = await getDoc('alpha');
+    expect(doc.revision).toBe(2);
+    expect((doc.nodeTypes as unknown[]).length).toBe(1);
+  });
+});

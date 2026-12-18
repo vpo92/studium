@@ -1,0 +1,6 @@
+node_modules
+web/dist
+data/backups/*
+!data/backups/.gitkeep
+data/metamodels/.tmp-*
+*.log

@@ -1,0 +1,31 @@
+{
+  "name": "daphne-metamodel-editor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Éditeur de méta-modèles DAPHNE (IHM / API / fichiers JSON)",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,green \"node --watch api/server.ts\" \"vite --config web/vite.config.ts\"",
+    "dev:api": "node --watch api/server.ts",
+    "dev:web": "vite --config web/vite.config.ts",
+    "build": "vite build --config web/vite.config.ts",
+    "start": "node api/server.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fastify/static": "^8.3.0",
+    "fastify": "^5.12.10"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "concurrently": "^9.2.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

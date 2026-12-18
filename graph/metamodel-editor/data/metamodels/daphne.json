@@ -1,0 +1,995 @@
+{
+  "schemaVersion": 1,
+  "id": "daphne",
+  "name": "DAPHNE",
+  "description": "Méta-modèle de prosopographie DAPHNE (types de nœuds et types de relations).",
+  "revision": 1,
+  "updatedAt": "2026-12-18T00:00:00.000Z",
+  "nodeTypes": [
+    {
+      "id": "Name",
+      "label": "Name",
+      "description": "Nom complet et identifiants de nom (name_id, completeName).",
+      "group": "Nom",
+      "color": "#7C8A9A",
+      "parentId": null
+    },
+    {
+      "id": "GroupP",
+      "label": "GroupP",
+      "description": "Groupe de personnes (group_id, group_desc).",
+      "group": "Acteur",
+      "color": "#9B51E0",
+      "parentId": null
+    },
+    {
+      "id": "Physical_person",
+      "label": "Physical person",
+      "description": "Personne physique (id, genre, activityPeriod).",
+      "group": "Acteur",
+      "color": "#4A90D9",
+      "parentId": null
+    },
+    {
+      "id": "Person",
+      "label": "Person",
+      "description": "Personne générique (person_id, shortdesc).",
+      "group": "Acteur",
+      "color": "#5B8DEF",
+      "parentId": null
+    },
+    {
+      "id": "Moral_entity",
+      "label": "Moral entity",
+      "description": "Personne morale ou institution.",
+      "group": "Acteur",
+      "color": "#8E6FD8",
+      "parentId": null
+    },
+    {
+      "id": "Role",
+      "label": "Role",
+      "description": "Rôle exercé (role_id, role_description).",
+      "group": "Acteur",
+      "color": "#D97706",
+      "parentId": null
+    },
+    {
+      "id": "Rank",
+      "label": "Rank",
+      "description": "Rang ou dignité (rank_id, rankname).",
+      "group": "Acteur",
+      "color": "#B45309",
+      "parentId": null
+    },
+    {
+      "id": "Domain",
+      "label": "Domain",
+      "description": "Domaine de connaissance (domain_id, name).",
+      "group": "Lieu",
+      "color": "#65A30D",
+      "parentId": null
+    },
+    {
+      "id": "Zone",
+      "label": "Zone",
+      "description": "Zone géographique (zone_id, zone_description).",
+      "group": "Lieu",
+      "color": "#84CC16",
+      "parentId": null
+    },
+    {
+      "id": "Place",
+      "label": "Place",
+      "description": "Lieu précis (place_id, place_description).",
+      "group": "Lieu",
+      "color": "#4D7C0F",
+      "parentId": null
+    },
+    {
+      "id": "DocumentType",
+      "label": "DocumentType",
+      "description": "Type de document (documentType_id, documenttypedescription).",
+      "group": "Document",
+      "color": "#F59E0B",
+      "parentId": null
+    },
+    {
+      "id": "Document",
+      "label": "Document",
+      "description": "Document source (source_id, name, language, réputation).",
+      "group": "Document",
+      "color": "#F2C94C",
+      "parentId": null
+    },
+    {
+      "id": "Edition",
+      "label": "Edition",
+      "description": "Édition d'un document (edition_id, title, notes, problem, publicationdate, editor, pages).",
+      "group": "Document",
+      "color": "#EAB308",
+      "parentId": null
+    },
+    {
+      "id": "Translation",
+      "label": "Translation",
+      "description": "Traduction d'une édition (langage).",
+      "group": "Document",
+      "color": "#CA8A04",
+      "parentId": "Edition"
+    },
+    {
+      "id": "Exemplaire",
+      "label": "Exemplaire",
+      "description": "Exemplaire manuscrit (reference, sheet, archivingLocation, scribeName).",
+      "group": "Document",
+      "color": "#A16207",
+      "parentId": null
+    },
+    {
+      "id": "Incipit",
+      "label": "Incipit",
+      "description": "Incipit d'un exemplaire (text).",
+      "group": "Document",
+      "color": "#92400E",
+      "parentId": null
+    },
+    {
+      "id": "Factoid",
+      "label": "Factoid",
+      "description": "Fait élémentaire (factoid_id, certainty, notes, description, original_text, problem).",
+      "group": "Factoid",
+      "color": "#F2C94C",
+      "parentId": null
+    },
+    {
+      "id": "FactoidType",
+      "label": "FactoidType",
+      "description": "Type de factoid (factoidType_id, description).",
+      "group": "Factoid",
+      "color": "#FBBF24",
+      "parentId": null
+    },
+    {
+      "id": "Object",
+      "label": "Object",
+      "description": "Objet ou valeur (object_id, object_description, value).",
+      "group": "Objet",
+      "color": "#F97316",
+      "parentId": null
+    },
+    {
+      "id": "Object_type",
+      "label": "Object_type",
+      "description": "Type d'objet (type_id, type_description).",
+      "group": "Objet",
+      "color": "#EA580C",
+      "parentId": null
+    },
+    {
+      "id": "PropertyName",
+      "label": "PropertyName",
+      "description": "Nom de propriété (propertyName_id, propertyName_label).",
+      "group": "Objet",
+      "color": "#C2410C",
+      "parentId": null
+    },
+    {
+      "id": "Time",
+      "label": "Time",
+      "description": "Entité temporelle générique (time_id, granularity).",
+      "group": "Temps",
+      "color": "#A78BFA",
+      "parentId": null
+    },
+    {
+      "id": "Instant",
+      "label": "Instant",
+      "description": "Instant ou date ponctuelle (instant_id).",
+      "group": "Temps",
+      "color": "#8B5CF6",
+      "parentId": "Time"
+    },
+    {
+      "id": "TimeInterval",
+      "label": "TimeInterval",
+      "description": "Intervalle temporel (interval_id, begin, finish).",
+      "group": "Temps",
+      "color": "#7C3AED",
+      "parentId": "Time"
+    },
+    {
+      "id": "CompositeTime",
+      "label": "CompositeTime",
+      "description": "Temps composite (comp_time_id).",
+      "group": "Temps",
+      "color": "#6D28D9",
+      "parentId": "Time"
+    },
+    {
+      "id": "MultiInterval",
+      "label": "MultiInterval",
+      "description": "Ensemble d'intervalles (multi_inter_id).",
+      "group": "Temps",
+      "color": "#5B21B6",
+      "parentId": "CompositeTime"
+    },
+    {
+      "id": "MultiInstant",
+      "label": "MultiInstant",
+      "description": "Ensemble d'instants (mult_inst_id).",
+      "group": "Temps",
+      "color": "#4C1D95",
+      "parentId": "CompositeTime"
+    }
+  ],
+  "relationTypes": [
+    {
+      "id": "Subset",
+      "label": "Subset",
+      "description": "Un groupe est un sous-ensemble d'un autre groupe.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "GroupP"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "GroupP"
+        ]
+      }
+    },
+    {
+      "id": "IsLinkedTo",
+      "label": "IsLinkedTo",
+      "description": "Lien entre une entité et une autre ressource.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Physical_person",
+          "GroupP",
+          "Moral_entity"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Physical_person",
+          "GroupP",
+          "Moral_entity"
+        ]
+      }
+    },
+    {
+      "id": "hasRoleIn",
+      "label": "hasRoleIn",
+      "description": "Exercice d'un rôle dans un fait ou une institution.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Physical_person",
+          "Person",
+          "GroupP",
+          "Moral_entity"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Role",
+          "Factoid"
+        ]
+      }
+    },
+    {
+      "id": "hasFunctionIn",
+      "label": "hasFunctionIn",
+      "description": "Fonction exercée au sein d'une institution ou d'un groupe.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Physical_person",
+          "Person"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Role",
+          "GroupP",
+          "Moral_entity"
+        ]
+      }
+    },
+    {
+      "id": "PartOf",
+      "label": "PartOf",
+      "description": "Appartenance d'un lieu ou d'une zone à un ensemble.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Place",
+          "Zone"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Place",
+          "Zone"
+        ]
+      }
+    },
+    {
+      "id": "Address",
+      "label": "Address",
+      "description": "Adresse d'une personne ou d'une institution.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Moral_entity",
+          "Physical_person",
+          "GroupP"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Place",
+          "Zone",
+          "Domain"
+        ]
+      }
+    },
+    {
+      "id": "Main_name",
+      "label": "Main_name",
+      "description": "Nom principal d'une personne physique.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Name"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Physical_person"
+        ]
+      }
+    },
+    {
+      "id": "AttachedTo2",
+      "label": "AttachedTo2",
+      "description": "Rattachement secondaire d'une personne ou d'un groupe.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "GroupP",
+          "Physical_person"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Person",
+          "Moral_entity"
+        ]
+      }
+    },
+    {
+      "id": "AttachedTo",
+      "label": "AttachedTo",
+      "description": "Rattachement d'un document ou d'un fait à un type.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Document",
+          "Edition",
+          "Factoid"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "DocumentType",
+          "Document",
+          "Factoid"
+        ]
+      }
+    },
+    {
+      "id": "BelongsTo",
+      "label": "BelongsTo",
+      "description": "Appartenance d'un document ou d'une édition à un type de document.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Document",
+          "Edition",
+          "Translation",
+          "Exemplaire"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "DocumentType",
+          "Domain"
+        ]
+      }
+    },
+    {
+      "id": "Named",
+      "label": "Named",
+      "description": "Nom associé à une entité.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Name"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Physical_person",
+          "Person",
+          "GroupP",
+          "Moral_entity",
+          "Place",
+          "Object",
+          "Document"
+        ]
+      }
+    },
+    {
+      "id": "PersonGroup",
+      "label": "PersonGroup",
+      "description": "Appartenance d'une personne à un groupe.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Physical_person",
+          "Person"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "GroupP"
+        ]
+      }
+    },
+    {
+      "id": "ConnectedBy",
+      "label": "ConnectedBy",
+      "description": "Lien de parenté ou de proximité entre deux personnes (kinship, certainty).",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Physical_person",
+          "Person"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Physical_person",
+          "Person"
+        ]
+      }
+    },
+    {
+      "id": "composedOf",
+      "label": "composedOf",
+      "description": "Composition d'un groupe ou d'une zone.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "GroupP",
+          "Zone"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Physical_person",
+          "Person",
+          "Place",
+          "Zone"
+        ]
+      }
+    },
+    {
+      "id": "closeTo",
+      "label": "closeTo",
+      "description": "Proximité entre deux lieux ou zones (precision).",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Place",
+          "Zone"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Place",
+          "Zone"
+        ]
+      }
+    },
+    {
+      "id": "belongedTo",
+      "label": "belongedTo",
+      "description": "Appartenance historique d'une personne à un groupe.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Physical_person",
+          "Person"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "GroupP"
+        ]
+      }
+    },
+    {
+      "id": "IssuedBy",
+      "label": "IssuedBy",
+      "description": "Émission d'un document ou d'un fait par un acteur.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Document",
+          "Edition",
+          "Factoid"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Physical_person",
+          "Person",
+          "GroupP",
+          "Moral_entity"
+        ]
+      }
+    },
+    {
+      "id": "TookPlaceAt",
+      "label": "TookPlaceAt",
+      "description": "Lieu précis d'un événement (precision).",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Factoid"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Place"
+        ]
+      }
+    },
+    {
+      "id": "TookPlaceIn",
+      "label": "TookPlaceIn",
+      "description": "Zone ou lieu où s'est déroulé un événement (precision).",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Factoid"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Place",
+          "Zone"
+        ]
+      }
+    },
+    {
+      "id": "Participate",
+      "label": "Participate",
+      "description": "Participation d'un acteur, d'un rôle ou d'un rang à un factoid.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Physical_person",
+          "Person",
+          "GroupP",
+          "Moral_entity",
+          "Role",
+          "Rank"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Factoid"
+        ]
+      }
+    },
+    {
+      "id": "IsLocated",
+      "label": "IsLocated",
+      "description": "Localisation d'un lieu, d'une zone ou d'un objet.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Place",
+          "Zone",
+          "Object"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Place",
+          "Zone"
+        ]
+      }
+    },
+    {
+      "id": "ReferTo",
+      "label": "ReferTo",
+      "description": "Référence d'un factoid à un document ou une édition.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Factoid"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Document",
+          "Edition"
+        ]
+      }
+    },
+    {
+      "id": "produit",
+      "label": "produit",
+      "description": "Production d'un objet ou d'un fait par un document ou une édition.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Document",
+          "Edition",
+          "Factoid"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Factoid",
+          "Object"
+        ]
+      }
+    },
+    {
+      "id": "Implied",
+      "label": "Implied",
+      "description": "Implication d'un factoid par un autre (rôle, certitude).",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Factoid"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Factoid"
+        ]
+      }
+    },
+    {
+      "id": "DefinedIn",
+      "label": "DefinedIn",
+      "description": "Définition d'un type ou d'une propriété dans un document ou une édition.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "FactoidType",
+          "PropertyName",
+          "Role",
+          "Rank",
+          "Domain"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Document",
+          "Edition"
+        ]
+      }
+    },
+    {
+      "id": "IsPartOf",
+      "label": "IsPartOf",
+      "description": "Appartenance d'un document ou d'une édition à un ensemble documentaire.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Document",
+          "Edition"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Document",
+          "DocumentType"
+        ]
+      }
+    },
+    {
+      "id": "witnessed",
+      "label": "witnessed",
+      "description": "Attestation d'un fait ou d'un document par un exemplaire.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Exemplaire"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Document",
+          "Edition",
+          "Factoid"
+        ]
+      }
+    },
+    {
+      "id": "Published",
+      "label": "Published",
+      "description": "Publication d'une édition à partir d'un document.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Edition"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Document"
+        ]
+      }
+    },
+    {
+      "id": "LinkedTo",
+      "label": "LinkedTo",
+      "description": "Lien typé entre deux factoids (link_type, certainty).",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Factoid"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Factoid"
+        ]
+      }
+    },
+    {
+      "id": "HasType",
+      "label": "HasType",
+      "description": "Attribution d'un type à un factoid.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Factoid"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "FactoidType"
+        ]
+      }
+    },
+    {
+      "id": "AsOf",
+      "label": "AsOf",
+      "description": "Datation d'un fait ou d'une propriété.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Factoid",
+          "FactoidType",
+          "PropertyName"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Time"
+        ]
+      }
+    },
+    {
+      "id": "HasProperty",
+      "label": "HasProperty",
+      "description": "Propriété d'un factoid ou d'un objet.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Factoid"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "PropertyName",
+          "Object"
+        ]
+      }
+    },
+    {
+      "id": "IsTypeOf",
+      "label": "IsTypeOf",
+      "description": "Instanciation d'un type de factoid, d'objet ou de document.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Factoid",
+          "Object",
+          "Document",
+          "Edition"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "FactoidType",
+          "Object_type",
+          "DocumentType"
+        ]
+      }
+    },
+    {
+      "id": "OfType",
+      "label": "OfType",
+      "description": "Association d'un élément à un type.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Factoid",
+          "PropertyName",
+          "Object"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "FactoidType",
+          "PropertyName",
+          "Object_type"
+        ]
+      }
+    },
+    {
+      "id": "OccuredAt",
+      "label": "OccuredAt",
+      "description": "Datation d'un factoid (datingType, precision, certainty).",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Factoid"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Time"
+        ]
+      }
+    },
+    {
+      "id": "Impact",
+      "label": "Impact",
+      "description": "Impact d'un fait sur un objet ou un lieu (impact_type, quantity, certainty).",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Factoid"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Object",
+          "Factoid",
+          "Place"
+        ]
+      }
+    },
+    {
+      "id": "Correspond",
+      "label": "Correspond",
+      "description": "Correspondance d'un objet avec son type.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Object"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Object_type"
+        ]
+      }
+    },
+    {
+      "id": "Includes",
+      "label": "Includes",
+      "description": "Inclusion d'un type ou d'une propriété dans un type d'objet.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Object_type"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Object_type",
+          "PropertyName"
+        ]
+      }
+    },
+    {
+      "id": "contains",
+      "label": "contains",
+      "description": "Contenance d'un incipit ou d'un document par un exemplaire.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "Exemplaire"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Incipit",
+          "Document"
+        ]
+      }
+    },
+    {
+      "id": "precedes",
+      "label": "precedes",
+      "description": "Antériorité entre types de factoids ou factoids.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "FactoidType",
+          "Factoid",
+          "TimeInterval"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "FactoidType",
+          "Factoid",
+          "TimeInterval"
+        ]
+      }
+    },
+    {
+      "id": "Comp",
+      "label": "Comp",
+      "description": "Composition d'un intervalle dans un temps composite.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "TimeInterval"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "MultiInterval",
+          "CompositeTime"
+        ]
+      }
+    },
+    {
+      "id": "Composed_of",
+      "label": "Composed_of",
+      "description": "Composition d'un temps composite à partir d'instants ou d'intervalles.",
+      "directed": true,
+      "source": {
+        "nodeTypeIds": [
+          "CompositeTime",
+          "MultiInterval"
+        ]
+      },
+      "target": {
+        "nodeTypeIds": [
+          "Instant",
+          "TimeInterval",
+          "MultiInterval",
+          "MultiInstant"
+        ]
+      }
+    }
+  ]
+}
