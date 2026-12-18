@@ -1,0 +1,443 @@
+{
+  "schemaVersion": 1,
+  "id": "ranks",
+  "metamodelId": "daphne",
+  "nodeTypeId": "Rank",
+  "revision": 5,
+  "updatedAt": "2026-12-18T21:16:35.816Z",
+  "items": [
+    {
+      "id": "etudiant",
+      "label": "étudiant",
+      "description": "",
+      "aliases": [],
+      "parentId": null,
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "suppot",
+      "label": "suppôt",
+      "description": "",
+      "aliases": [],
+      "parentId": null,
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "gradue",
+      "label": "gradué",
+      "description": "",
+      "aliases": [],
+      "parentId": null,
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "bachelier",
+      "label": "bachelier",
+      "description": "",
+      "aliases": [
+        "Baccalarius",
+        "Bacchalarius",
+        "Bacalarius"
+      ],
+      "parentId": null,
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "bachelier-es-arts",
+      "label": "bachelier ès arts",
+      "description": "",
+      "aliases": [],
+      "parentId": "bachelier",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "bachelier-biblique",
+      "label": "bachelier biblique",
+      "description": "",
+      "aliases": [],
+      "parentId": "bachelier",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "bachelier-forme",
+      "label": "bachelier formé",
+      "description": "",
+      "aliases": [],
+      "parentId": "bachelier",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "bachelier-sententiaire",
+      "label": "bachelier sententiaire",
+      "description": "",
+      "aliases": [],
+      "parentId": "bachelier",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "bachelier-curseur",
+      "label": "bachelier curseur",
+      "description": "",
+      "aliases": [],
+      "parentId": "bachelier",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "bachelier-en-theologie",
+      "label": "bachelier en théologie",
+      "description": "",
+      "aliases": [
+        "Baccalarius in theologia"
+      ],
+      "parentId": "bachelier",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "bachelier-en-decret",
+      "label": "bachelier en décret",
+      "description": "",
+      "aliases": [
+        "Baccalarius in decretis",
+        "in jure canonico",
+        "bachelier en droit canon"
+      ],
+      "parentId": "bachelier",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "bachelier-es-lois",
+      "label": "bachelier ès lois",
+      "description": "",
+      "aliases": [
+        "Baccalarius in legibus"
+      ],
+      "parentId": "bachelier",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "bachelier-in-utroque-iure",
+      "label": "bachelier in utroque iure",
+      "description": "",
+      "aliases": [
+        "Baccalarius in utroque jure",
+        "bachelier dans les deux droits"
+      ],
+      "parentId": "bachelier",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "bachelier-en-medecine",
+      "label": "bachelier en médecine",
+      "description": "",
+      "aliases": [
+        "Baccalarius in medicina"
+      ],
+      "parentId": "bachelier",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "licencie",
+      "label": "licencié",
+      "description": "",
+      "aliases": [
+        "Licenciatus"
+      ],
+      "parentId": null,
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "licencie-es-arts",
+      "label": "licencié ès arts",
+      "description": "",
+      "aliases": [],
+      "parentId": "licencie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "licencie-en-theologie",
+      "label": "licencié en théologie",
+      "description": "",
+      "aliases": [
+        "Licenciatus in theologia"
+      ],
+      "parentId": "licencie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "licencie-en-decret",
+      "label": "licencié en décret",
+      "description": "",
+      "aliases": [
+        "Licenciatus in decretis",
+        "in jure canonico",
+        "licencié en droit canon"
+      ],
+      "parentId": "licencie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "licencie-es-lois",
+      "label": "licencié ès lois",
+      "description": "",
+      "aliases": [
+        "Licenciatus in legibus"
+      ],
+      "parentId": "licencie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "licencie-in-utroque-iure",
+      "label": "licencié in utroque iure",
+      "description": "",
+      "aliases": [
+        "Licenciatus in utroque jure",
+        "licencié dans les deux droits"
+      ],
+      "parentId": "licencie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "maitre",
+      "label": "maître",
+      "description": "",
+      "aliases": [
+        "Magister",
+        "maistre",
+        "mestre",
+        "Magister in artibus"
+      ],
+      "parentId": null,
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "maitre-es-arts",
+      "label": "maître ès arts",
+      "description": "",
+      "aliases": [
+        "Magister in artibus"
+      ],
+      "parentId": "maitre",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "maitre-en-theologie",
+      "label": "maître en théologie",
+      "description": "",
+      "aliases": [
+        "Magister in theologia"
+      ],
+      "parentId": "maitre",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "maitre-en-medecine",
+      "label": "maître en médecine",
+      "description": "",
+      "aliases": [
+        "Magister in medicina"
+      ],
+      "parentId": "maitre",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "docteur",
+      "label": "docteur",
+      "description": "",
+      "aliases": [
+        "Doctor"
+      ],
+      "parentId": null,
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "docteur-es-arts",
+      "label": "docteur ès arts",
+      "description": "",
+      "aliases": [],
+      "parentId": "docteur",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "docteur-en-theologie",
+      "label": "docteur en théologie",
+      "description": "",
+      "aliases": [
+        "Doctor in theologia"
+      ],
+      "parentId": "docteur",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "docteur-en-decret",
+      "label": "docteur en décret",
+      "description": "",
+      "aliases": [
+        "Doctor in decretis"
+      ],
+      "parentId": "docteur",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "docteur-regent",
+      "label": "docteur régent",
+      "description": "",
+      "aliases": [],
+      "parentId": "docteur",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "docteur-en-medecine",
+      "label": "docteur en médecine",
+      "description": "",
+      "aliases": [
+        "Doctor in medicina"
+      ],
+      "parentId": "docteur",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "docteur-es-lois",
+      "label": "docteur ès lois",
+      "description": "",
+      "aliases": [],
+      "parentId": "docteur",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "docteur-in-utroque-iure",
+      "label": "docteur in utroque iure",
+      "description": "",
+      "aliases": [],
+      "parentId": "docteur",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    }
+  ]
+}

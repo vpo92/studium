@@ -1,10 +1,10 @@
 # DAPHNE — Éditeur de méta-modèles
 
-Application locale pour créer, modifier et consulter plusieurs méta-modèles DAPHNE (types de nœuds et types de relations).
+Application locale pour créer, modifier et consulter plusieurs méta-modèles DAPHNE (types de nœuds et types de relations) et gérer leurs valeurs de référence (lieux, grades/rangs, personnes morales, rôles, domaines, types de factoids).
 
-- **IHM** : TypeScript + Vite, DOM natif, application monopage, thème clair/sombre (auto par défaut, choix dans l’en-tête).
+- **IHM** : TypeScript + Vite, DOM natif, application monopage, thème clair/sombre (auto par défaut, choix dans l’en-tête), onglet **Référentiels**.
 - **API** : Node.js 26 LTS + Fastify 5, validation JSON Schema + règles métier.
-- **Stockage** : un fichier JSON par méta-modèle dans `data/metamodels/<id>.json` (écriture atomique sur disque, sauvegardes avant suppression/remplacement, contrôle de concurrence par `ETag`/`If-Match`).
+- **Stockage** : un fichier JSON par méta-modèle dans `data/metamodels/<id>.json` et un fichier JSON par référentiel dans `data/references/<metamodelId>/<listId>.json` (écriture atomique sur disque, sauvegardes, contrôle de concurrence par `ETag`/`If-Match`).
 
 Spécification détaillée : [`../SPEC_TECHNIQUE.md`](../SPEC_TECHNIQUE.md).
 
@@ -27,7 +27,9 @@ Derrière un reverse proxy (ex. `https://dev.vincentpoupet.fr/proxy/3009/`), l'I
 HOST=0.0.0.0 PORT=3009 BASE_PATH=/proxy/3009 npm start
 ```
 
-Le méta-modèle DAPHNE initial est fourni dans `data/seed/daphne.json`. Au premier démarrage, si `data/metamodels/` est vide, il est copié sur disque dans `data/metamodels/daphne.json` (27 types de nœuds et 42 types de relations, sans cardinalités).
+Le méta-modèle DAPHNE initial est fourni dans `data/seed/daphne.json` (**schemaVersion 2**, 27 types de nœuds, 42 types de relations, 6 référentiels déclarés dans `referenceLists`). Au premier démarrage, s’il n’existe pas, il est copié sur disque dans `data/metamodels/daphne.json`. Les fichiers de référentiels amorces sont dans `data/seed/references/daphne/` et sont copiés dans `data/references/daphne/` (les référentiels déclarés sans fichier reçoivent un fichier vide). Les anciens fichiers de méta-modèle en `schemaVersion: 1` sont migrés automatiquement en `schemaVersion: 2` avec `referenceLists: []`.
+
+Référentiels DAPHNE fournis : `places` (Place, hiérarchique), `ranks` (Rank), `moral-entities` (Moral_entity, hiérarchique), `roles` (Role), `domains` (Domain), `factoid-types` (FactoidType). Chaque valeur possède un `id` stable, un `label`, et des champs optionnels (`description`, `aliases`, `parentId`, `active`, `externalIds`, `validFrom`, `validTo`, `metadata` JSON libre).
 
 ## Développement
 
@@ -45,8 +47,9 @@ npm run build      # build de l'IHM dans web/dist
 | `PORT` | `3009` | Port HTTP. |
 | `HOST` | `127.0.0.1` | Interface d'écoute (`0.0.0.0` en conteneur). |
 | `METAMODEL_DATA_DIR` | `./data/metamodels` | Répertoire des fichiers JSON (1 méta-modèle = 1 fichier `<id>.json`). |
-| `METAMODEL_SEED_FILE` | `./data/seed/daphne.json` | Seed copié si le répertoire de données est vide. |
-| `METAMODEL_BACKUP_DIR` | `./data/backups` | Sauvegardes horodatées par méta-modèle. |
+| `METAMODEL_REFERENCES_DIR` | `./data/references` | Répertoire des référentiels (1 référentiel = 1 fichier `<metamodelId>/<listId>.json`). |
+| `METAMODEL_SEED_FILE` | `./data/seed/daphne.json` | Seed copié si le répertoire de données est vide. Les seeds de référentiels sont cherchés dans `references/<metamodelId>/` à côté. |
+| `METAMODEL_BACKUP_DIR` | `./data/backups` | Sauvegardes horodatées par méta-modèle et par référentiel. |
 | `METAMODEL_BACKUP_KEEP` | `20` | Nombre de sauvegardes conservées par méta-modèle. |
 | `LOG_LEVEL` | `info` | Niveau de logs Fastify/pino. |
 | `WEB_DIST_DIR` | `./web/dist` | Build statique de l'IHM. |
@@ -59,6 +62,7 @@ npm run build      # build de l'IHM dans web/dist
 docker build -t daphne-metamodel-editor .
 docker run --rm -p 3009:3009 \
   -v "$(pwd)/data/metamodels:/app/data/metamodels" \
+  -v "$(pwd)/data/references:/app/data/references" \
   -v "$(pwd)/data/backups:/app/data/backups" \
   daphne-metamodel-editor
 ```
@@ -83,6 +87,21 @@ Base : `/api/v1`. Toutes les routes sont scopées par `:metamodelId` et écriven
 | GET/PATCH/DELETE | `/metamodels/:id/node-types/:typeId` | Lire / modifier / supprimer un type de nœud |
 | GET/POST | `/metamodels/:id/relation-types` | Lister / créer un type de relation |
 | GET/PATCH/DELETE | `/metamodels/:id/relation-types/:relationId` | Lire / modifier / supprimer un type de relation |
+| GET | `/metamodels/:id/reference-lists` | Lister les référentiels déclarés (révision, compteurs) |
+| GET | `/metamodels/:id/reference-lists/:listId` | Document complet d’un référentiel (`ETag`) |
+| GET | `/metamodels/:id/reference-lists/:listId/items` | Lister les valeurs (`ETag`) |
+| POST | `/metamodels/:id/reference-lists/:listId/items` | Créer une valeur (`If-Match` sur la révision du référentiel) |
+| GET/PATCH/DELETE | `/metamodels/:id/reference-lists/:listId/items/:itemId` | Lire / modifier / supprimer une valeur |
+
+Un référentiel est déclaré dans le méta-modèle :
+
+```json
+"referenceLists": [
+  { "id": "places", "label": "Lieux", "nodeTypeId": "Place", "hierarchical": true }
+]
+```
+
+Le fichier `data/references/<metamodelId>/<listId>.json` contient `schemaVersion`, `id`, `metamodelId`, `nodeTypeId`, `revision`, `updatedAt` et `items`. Les mutations d’une valeur exigent `If-Match: "<revision>"` du référentiel (pas la révision du méta-modèle). Un type de nœud utilisé par un référentiel ne peut pas être supprimé (`NODE_TYPE_IN_USE`). La suppression d’une valeur parente est refusée tant qu’elle a des enfants (`REFERENCE_ITEM_IN_USE`).
 
 Exemple :
 
@@ -100,11 +119,12 @@ curl -X PATCH http://127.0.0.1:3009/api/v1/metamodels/daphne/relation-types/Part
 
 ```text
 metamodel-editor/
-├── shared/          # JSON Schema et types partagés
+├── shared/          # JSON Schemas et types partagés
 ├── data/
-│   ├── seed/        # seed versionné daphne.json
+│   ├── seed/        # seed versionné daphne.json + seed/references/daphne/*.json
 │   ├── metamodels/  # 1 méta-modèle = 1 fichier JSON sur disque
-│   └── backups/     # sauvegardes par méta-modèle
+│   ├── references/  # 1 référentiel = 1 fichier <metamodelId>/<listId>.json
+│   └── backups/     # sauvegardes par méta-modèle et par référentiel
 ├── api/             # Fastify : routes, domaine, stockage fichiers
 ├── web/             # IHM Vite/TypeScript (src, dist)
 └── tests/           # tests Vitest

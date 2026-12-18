@@ -2,13 +2,13 @@
 
 | Élément | Valeur |
 |---|---|
-| Statut | **Brouillon — en attente de validation** |
+| Statut | **Implémenté — MVP + référentiels (`schemaVersion: 2`)** |
 | Date | 2026-12-18 |
 | Périmètre | `graph/metamodel-editor/` |
 | Sources étudiées | `graph/schemaDAPHNE_v2 (2).jpg`, `graph/graphe_fusionAegidiusRomanus (1).png` |
 | Runtime cible | **Node.js 26.x LTS** (version Active LTS au 2026-12-18 : 26.15.1) |
 
-> Ce document décrit uniquement la conception. **Aucun développement n'est réalisé avant validation.**
+> Cette spécification décrit le méta-modèle (types de nœuds et de relations) et les référentiels de valeurs. Les instances du graphe prosopographique restent hors périmètre.
 
 ---
 
@@ -24,6 +24,7 @@ L'objectif est de fournir un outil léger permettant de **définir et maintenir 
 - les **types de nœuds** ;
 - les **types de relations** entre ces nœuds, avec contraintes de types source/cible ;
 - la gestion de **plusieurs méta-modèles indépendants**, chacun stocké dans **son propre fichier JSON écrit sur le disque** (`1 méta-modèle = 1 fichier`) ;
+- la gestion de **valeurs de référence** déclarées par type de nœud (`Place`, `Rank`, `Moral_entity`, `Role`, `Domain`, `FactoidType`…), stockées dans **un fichier JSON par référentiel** (`data/references/<metamodelId>/<listId>.json`) ;
 - une architecture séparée **IHM / API / stockage JSON**.
 
 ---
@@ -36,7 +37,9 @@ L'objectif est de fournir un outil léger permettant de **définir et maintenir 
 - **1 méta-modèle = 1 fichier JSON sur disque** : `data/metamodels/<metamodelId>.json` ; toute création ou modification est immédiatement persistée.
 - CRUD des types de nœuds : identifiant stable, libellé, description, groupe/catégorie, couleur, type parent (héritage simple).
 - CRUD des types de relations : identifiant stable, libellé, description, orientation, types de nœuds source et cible autorisés (multi-types).
-- Validation complète de chaque méta-modèle côté API (références, doublons, cycles d'héritage, cohérence identifiant/fichier).
+- Gestion des **référentiels** : déclarations `referenceLists` dans le méta-modèle (`id`, `label`, `nodeTypeId`, `hierarchical`), CRUD des valeurs (identifiant stable, libellé, alias, parent, statut actif, identifiants externes, période, métadonnées JSON libres), validation des parents/cycles et import/export JSON du document de référentiel. Import/export CSV différé.
+- Validation complète de chaque méta-modèle côté API (références, doublons, cycles d'héritage, cohérence identifiant/fichier) et de chaque référentiel (ids uniques, parents connus, absence de cycle, cohérence type/fichier).
+- Migration des méta-modèles `schemaVersion: 1` vers `schemaVersion: 2` (`referenceLists: []` par défaut).
 - Persistance fichier par fichier, avec écriture atomique et contrôle de concurrence optimiste indépendant par méta-modèle.
 - Import / export du fichier JSON d'un méta-modèle (sauvegarde, partage).
 - IHM simple permettant de choisir un méta-modèle, d'éditer ses deux collections et de visualiser les relations sous forme de tableau et de schéma.
@@ -198,8 +201,39 @@ classDiagram
     +string description
     +int revision
     +string updatedAt
+    +ReferenceListDefinition[] referenceLists
     +NodeType[] nodeTypes
     +RelationType[] relationTypes
+  }
+
+  class ReferenceListDefinition {
+    +string id
+    +string label
+    +string nodeTypeId
+    +bool hierarchical
+  }
+
+  class ReferenceListDocument {
+    +int schemaVersion
+    +string id
+    +string metamodelId
+    +string nodeTypeId
+    +int revision
+    +string updatedAt
+    +ReferenceItem[] items
+  }
+
+  class ReferenceItem {
+    +string id
+    +string label
+    +string description
+    +string[] aliases
+    +string parentId
+    +bool active
+    +map externalIds
+    +string validFrom
+    +string validTo
+    +map metadata
   }
 
   class NodeType {
@@ -224,6 +258,11 @@ classDiagram
 
   MetamodelDocument "1" *-- "0..*" NodeType : nodeTypes
   MetamodelDocument "1" *-- "0..*" RelationType : relationTypes
+  MetamodelDocument "1" *-- "0..*" ReferenceListDefinition : referenceLists
+  ReferenceListDefinition "1" --> "1" NodeType : nodeTypeId
+  ReferenceListDocument "1" *-- "0..*" ReferenceItem : items
+  ReferenceListDocument "1" --> "1" MetamodelDocument : metamodelId
+  ReferenceItem "0..1" --> "0..1" ReferenceItem : parentId
   RelationType "1" *-- "1" RelationEndpoint : source
   RelationType "1" *-- "1" RelationEndpoint : target
   RelationEndpoint "0..*" --> "0..*" NodeType : nodeTypeIds
@@ -236,16 +275,26 @@ classDiagram
 
 | Champ | Type | Obligatoire | Description |
 |---|---|---|---|
-| `schemaVersion` | entier = `1` | oui | Version du format de fichier. |
+| `schemaVersion` | entier = `2` (v1 migré automatiquement) | oui | Version du format de fichier. Un document v1 est migré en v2 avec `referenceLists: []`. |
 | `id` | string | oui | Identifiant stable du méta-modèle, `^[a-z][a-z0-9_-]{0,63}$`, unique, **immuable**. Détermine le nom du fichier : `<id>.json`. |
 | `name` | string | oui | Nom lisible (1 à 80 caractères), modifiable. |
 | `description` | string | non (défaut `""`) | Description (≤ 500 caractères), modifiable. |
 | `revision` | entier ≥ 1 | oui | Incrémenté à chaque écriture ; sert d'`ETag` pour ce méta-modèle. |
 | `updatedAt` | date ISO 8601 UTC | oui | Date de dernière écriture. |
+| `referenceLists` | `ReferenceListDefinition[]` | oui | Référentiels déclarés (ids uniques, un seul référentiel par `nodeTypeId`). |
 | `nodeTypes` | `NodeType[]` | oui | Types de nœuds, IDs uniques. |
 | `relationTypes` | `RelationType[]` | oui | Types de relations, IDs uniques. |
 
-**Correspondance fichier ↔ document** : chaque méta-modèle est stocké dans `data/metamodels/<id>.json`. Le champ `id` du document doit être strictement égal au nom du fichier sans extension. Un fichier est autonome : il contient son identité (`id`, `name`, `description`), sa révision et son contenu. Le créer, le modifier, l'importer, le renommer ou le supprimer se traduit toujours par une opération sur disque.
+#### `ReferenceListDefinition` et `ReferenceListDocument`
+
+| Champ (déclaration) | Type | Obligatoire | Contraintes |
+|---|---|---|---|
+| `id` | string | oui | `^[a-z][a-z0-9_-]{0,63}$`, unique ; nom du fichier `data/references/<metamodelId>/<id>.json`. |
+| `label` | string | oui | 1 à 80 caractères. |
+| `nodeTypeId` | string | oui | Doit exister dans `nodeTypes` ; un seul référentiel par type de nœud. |
+| `hierarchical` | booléen | oui | Indique si la hiérarchie (`parentId`) est pertinente pour ce référentiel. |
+
+Un fichier de référentiel contient `schemaVersion` (= 1), `id`, `metamodelId`, `nodeTypeId`, `revision` (propre au référentiel, sert d'`ETag`), `updatedAt`, `items`. Chaque `ReferenceItem` possède `id` (slug stable), `label`, et les champs optionnels normalisés `description`, `aliases`, `parentId`, `active`, `externalIds`, `validFrom`, `validTo`, `metadata` (objet JSON libre). Les types de champs spécifiques sont volontairement laissés dans `metadata` en première version.
 
 #### `NodeType`
 
@@ -290,9 +339,15 @@ Une relation relie donc uniquement des types de nœuds source autorisés à des 
 | `INHERITANCE_CYCLE` | La chaîne des `parentId` ne forme pas de cycle (auto-référence incluse). |
 | `UNKNOWN_ENDPOINT_TYPE` | Chaque ID de `nodeTypeIds` existe dans `nodeTypes`. |
 | `EMPTY_ENDPOINT_TYPES` | Chaque extrémité référence au moins un type. |
-| `NODE_TYPE_IN_USE` | Suppression d'un `NodeType` refusée s'il est utilisé par une relation ou s'il est parent d'un autre type. |
+| `NODE_TYPE_IN_USE` | Suppression d'un `NodeType` refusée s'il est utilisé par une relation, un référentiel, ou s'il est parent d'un autre type. |
 | `INVALID_COLOR` | `color` au format `#RRGGBB`. |
-| `INVALID_SCHEMA_VERSION` | `schemaVersion` supportée (= 1). |
+| `INVALID_SCHEMA_VERSION` | `schemaVersion` supportée (2, ou 1 pour migration). |
+| `INVALID_REFERENCE_LIST_ID` / `DUPLICATE_REFERENCE_LIST_ID` | Identifiant de référentiel conforme au motif et unique. |
+| `UNKNOWN_NODE_TYPE` / `DUPLICATE_REFERENCE_NODE_TYPE` | `nodeTypeId` d'un référentiel existant et unique parmi les référentiels. |
+| `DUPLICATE_REFERENCE_ITEM_ID` | Unicité des `id` de valeurs dans un référentiel. |
+| `UNKNOWN_REFERENCE_PARENT` / `REFERENCE_ITEM_CYCLE` | `parentId` référence une valeur existante du même référentiel, sans cycle. |
+| `REFERENCE_ITEM_IN_USE` | Suppression d'une valeur parente refusée tant qu'elle a des enfants. |
+| `ID_FILENAME_MISMATCH` / `REFERENCE_METAMODEL_MISMATCH` / `REFERENCE_NODE_TYPE_MISMATCH` | Cohérence de l'enveloppe d'un fichier de référentiel avec son chemin et sa déclaration. |
 
 Les règles sont implémentées dans `api/domain/validation.ts` (fonctions pures) et doublées dans le JSON Schema pour la forme/structure des requêtes. Les invariants inter-entités (cycles, références, unicité) restent la responsabilité du domaine.
 
@@ -302,12 +357,15 @@ Fichier `data/metamodels/daphne.json` :
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "daphne",
   "name": "DAPHNE",
   "description": "Méta-modèle de prosopographie DAPHNE.",
   "revision": 1,
   "updatedAt": "2026-12-18T10:00:00.000Z",
+  "referenceLists": [
+    { "id": "places", "label": "Lieux", "nodeTypeId": "Place", "hierarchical": true }
+  ],
   "nodeTypes": [
     {
       "id": "PhysicalPerson",
@@ -464,6 +522,26 @@ Tous les chemins sont préfixés par `/api/v1/metamodels/:metamodelId`.
 | PATCH | `/relation-types/:id` | Modifier (hors `id`) | Champs partiels + `If-Match` | `200`, `404`, `412`, `422` |
 | DELETE | `/relation-types/:id` | Supprimer | `If-Match` | `204`, `412` |
 
+### 6.2bis Endpoints des référentiels
+
+Tous les chemins sont préfixés par `/api/v1/metamodels/:metamodelId/reference-lists`.
+
+| Méthode | Chemin | Rôle | Corps / En-têtes | Réponses |
+|---|---|---|---|---|
+| GET | `/` | Lister les référentiels déclarés (révision, compteurs actifs/total) | — | `200` |
+| GET | `/:listId` | Document complet du référentiel | — | `200`, `ETag`, `404`, `422` |
+| GET | `/:listId/items` | Lister les valeurs | — | `200`, `ETag` |
+| POST | `/:listId/items` | Créer une valeur | `ReferenceItemInput` + `If-Match` (révision du référentiel) | `201` + `Location`, `ETag`, `412`, `422`, `428` |
+| GET | `/:listId/items/:itemId` | Détail d'une valeur | — | `200`, `404` |
+| PATCH | `/:listId/items/:itemId` | Modifier une valeur (hors `id`) | `ReferenceItemPatch` + `If-Match` | `200`, `ETag`, `404`, `409`, `412`, `422` |
+| DELETE | `/:listId/items/:itemId` | Supprimer une valeur (refus si enfants) | `If-Match` | `204`, `ETag`, `404`, `409`, `412`, `422` |
+
+- L'`ETag` d'un référentiel est sa propre `revision` (indépendante de celle du méta-modèle).
+- Les fichiers de référentiels déclarés mais absents sont matérialisés vides au démarrage (ou au premier accès) ; les seeds de référentiels sont copiés depuis `data/seed/references/<metamodelId>/<listId>.json`.
+- Chaque suppression de valeur sauvegarde le référentiel dans `data/backups/references/<metamodelId>/<listId>/` avant écriture.
+- La suppression d'une valeur parente est refusée (`409 REFERENCE_ITEM_IN_USE`) tant que des valeurs ont `parentId` pointant vers elle.
+- Les types de champs spécifiques (coordonnées, ordre…) sont laissés dans `metadata` (objet JSON libre) en V1 ; import/export CSV différé.
+
 Règles transverses :
 
 - **`ETag`** : `"<revision>"` du méta-modèle ciblé (ex. `"12"`), renvoyé par les `GET` d'un méta-modèle et de ses collections, ainsi que par toutes les écritures réussies sur ce méta-modèle.
@@ -531,6 +609,8 @@ sequenceDiagram
 ### 7.1 Principes
 
 - **1 méta-modèle = 1 fichier** : `data/metamodels/<metamodelId>.json` (répertoire configurable via `METAMODEL_DATA_DIR`).
+- **1 référentiel = 1 fichier** : `data/references/<metamodelId>/<listId>.json` (répertoire configurable via `METAMODEL_REFERENCES_DIR`).
+- Les sauvegardes de référentiels sont stockées dans `data/backups/references/<metamodelId>/<listId>/`.
 - Le nom du fichier est **toujours** `<id>.json` ; l'`id` est validé par le motif `^[a-z][a-z0-9_-]{0,63}$` et immuable. Le contenu du fichier porte le même `id`.
 - Le fichier est **la source de vérité** : aucun état métier n'est conservé uniquement en mémoire. Toute création, modification, renommage, import ou suppression est immédiatement matérialisé sur le disque.
 - Les fichiers temporaires (`.tmp-*`) et les sauvegardes sont hors de `data/metamodels/` pour ne jamais être listés comme des méta-modèles.
@@ -572,12 +652,13 @@ sequenceDiagram
 
 ### 8.1 Écrans et navigation
 
-Application monopage organisée autour du **méta-modèle sélectionné**. Routes par fragment : `#/metamodels` (gestion), `#/metamodels/:id/node-types`, `#/metamodels/:id/relation-types`, `#/metamodels/:id/preview`.
+Application monopage organisée autour du **méta-modèle sélectionné**. Routes par fragment : `#/metamodels` (gestion), `#/metamodels/:id/node-types`, `#/metamodels/:id/relation-types`, `#/metamodels/:id/references`, `#/metamodels/:id/references/:listId`, `#/metamodels/:id/preview`.
 
 1. **En-tête** : titre, **sélecteur de méta-modèle** (liste déroulante des méta-modèles + entrée « Gérer les méta-modèles »), nom et `id` du méta-modèle actif, révision courante, état (`Enregistré` / `Enregistrement…` / `Conflit`), boutons `Importer` (crée un nouveau méta-modèle) et `Exporter` (méta-modèle actif).
 2. **Navigation latérale** :
    - `Méta-modèles` : liste/gestion ;
-   - puis, pour le méta-modèle actif : `Types de nœuds`, `Types de relations`, `Aperçu`.
+   - puis, pour le méta-modèle actif : `Types de nœuds`, `Types de relations`, `Référentiels`, `Aperçu`.
+   - **Référentiels** : vue d'ensemble (référentiels déclarés, type de nœud, compteurs, révision, mise à jour) ; vue détaillée par référentiel (recherche, filtre actif/inactif, hiérarchie par `parentId`, tableau des valeurs, formulaire modal commun avec `metadata` et `externalIds` JSON libres, suppression confirmée).
 3. **Zone principale** :
    - **Méta-modèles** : tableau/cartes (nom, `id`, nombre de types de nœuds/relations, révision, date de mise à jour, actions Ouvrir / Renommer / Exporter / Supprimer) + formulaire de création (`id`, `nom`, `description`) + bouton `Importer un JSON`. Un méta-modèle invalide est affiché en erreur (`valid: false`) avec une action `Voir l'erreur`, sans bloquer les autres.
    - **Types de nœuds** : tableau (couleur, libellé, ID, groupe, parent, actions Modifier/Supprimer) + formulaire latéral ou modal de création/édition. Suppression désactivée avec info-bulle si le type est utilisé.
@@ -629,14 +710,16 @@ Application monopage organisée autour du **méta-modèle sélectionné**. Route
 
 | Variable | Défaut | Rôle |
 |---|---|---|
-| `PORT` | `3000` | Port HTTP de l'API. |
+| `PORT` | `3009` | Port HTTP de l'API. |
 | `HOST` | `127.0.0.1` | Interface d'écoute (`0.0.0.0` en conteneur). |
 | `METAMODEL_DATA_DIR` | `./data/metamodels` | Répertoire des fichiers JSON (1 méta-modèle = 1 fichier `<id>.json`). |
-| `METAMODEL_SEED_FILE` | `./data/seed/daphne.json` | Fichier seed copié dans `METAMODEL_DATA_DIR` si le répertoire est vide au démarrage. |
-| `METAMODEL_BACKUP_DIR` | `./data/backups` | Répertoire des sauvegardes par méta-modèle. |
-| `METAMODEL_BACKUP_KEEP` | `20` | Nombre de sauvegardes conservées par méta-modèle. |
+| `METAMODEL_REFERENCES_DIR` | `./data/references` | Répertoire des référentiels (1 référentiel = 1 fichier `<metamodelId>/<listId>.json`). |
+| `METAMODEL_SEED_FILE` | `./data/seed/daphne.json` | Fichier seed copié dans `METAMODEL_DATA_DIR` si le répertoire est vide au démarrage (seeds de référentiels dans `references/` à côté). |
+| `METAMODEL_BACKUP_DIR` | `./data/backups` | Répertoire des sauvegardes par méta-modèle et par référentiel. |
+| `METAMODEL_BACKUP_KEEP` | `20` | Nombre de sauvegardes conservées par méta-modèle ou référentiel. |
 | `LOG_LEVEL` | `info` | Niveau de logs Fastify (pino). |
 | `WEB_DIST_DIR` | `./web/dist` | Build statique de l'IHM. |
+| `BASE_PATH` | *(vide)* | Préfixe public d'un reverse proxy (ex. `/proxy/3009`). |
 
 ### 9.2 Sécurité
 
@@ -692,6 +775,7 @@ Objectif de couverture : ≥ 85 % sur `api/domain` et `api/storage`.
 | L2 | API Fastify + routes méta-modèles et routes imbriquées + gestion `ETag`/erreurs + tests d'intégration | API fonctionnelle |
 | L3 | IHM (gestion et sélection des méta-modèles, CRUD nœuds/relations, aperçu SVG, import/export) | IHM utilisable |
 | L4 | Dockerfile, README, vérification des critères d'acceptation | MVP livrable |
+| L5 | Référentiels : `schemaVersion: 2` + migration, `referenceLists`, fichiers `data/references/`, API CRUD, validation parent/cycles, IHM onglet Référentiels, seed DAPHNE (6 référentiels), tests | Référentiels livrés |
 
 ---
 

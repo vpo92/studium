@@ -8,6 +8,7 @@ import type { AppConfig } from './config.ts';
 import { loadConfig } from './config.ts';
 import { AppError } from './domain/errors.ts';
 import { MetamodelService } from './domain/metamodel-service.ts';
+import { ReferenceService } from './domain/reference-service.ts';
 import {
   JsonDirectoryRepository,
   type RepositoryConfig,
@@ -15,6 +16,7 @@ import {
 import { registerHealthRoutes } from './routes/health.ts';
 import { registerMetamodelRoutes } from './routes/metamodels.ts';
 import { registerNodeTypeRoutes } from './routes/node-types.ts';
+import { registerReferenceRoutes } from './routes/reference-lists.ts';
 import { registerRelationTypeRoutes } from './routes/relation-types.ts';
 
 export interface CreateAppOptions {
@@ -22,6 +24,7 @@ export interface CreateAppOptions {
   repositoryConfig?: Partial<RepositoryConfig>;
   repository?: JsonDirectoryRepository;
   service?: MetamodelService;
+  referenceService?: ReferenceService;
   logger?: boolean | { level: string };
 }
 
@@ -30,6 +33,12 @@ const schemaPath = path.resolve(
   '..',
   'shared',
   'metamodel.schema.json'
+);
+const referenceSchemaPath = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+  'shared',
+  'reference.schema.json'
 );
 
 function makeRewriteUrl(basePath: string): ((req: IncomingMessage) => string) | undefined {
@@ -66,6 +75,13 @@ function problemBody(
 export async function createApp(options: CreateAppOptions = {}): Promise<FastifyInstance> {
   const baseConfig = loadConfig();
   const config: AppConfig = { ...baseConfig, ...options.config };
+  if (
+    options.config?.dataDir &&
+    options.config.referencesDir === undefined &&
+    options.repositoryConfig?.referencesDir === undefined
+  ) {
+    config.referencesDir = path.join(path.dirname(options.config.dataDir), 'references');
+  }
   const logger =
     options.logger === undefined ? { level: config.logLevel } : options.logger;
 
@@ -78,18 +94,26 @@ export async function createApp(options: CreateAppOptions = {}): Promise<Fastify
 
   const schema = JSON.parse(readFileSync(schemaPath, 'utf8')) as Record<string, unknown>;
   app.addSchema(schema);
+  const referenceSchema = JSON.parse(readFileSync(referenceSchemaPath, 'utf8')) as Record<
+    string,
+    unknown
+  >;
+  app.addSchema(referenceSchema);
 
   const repository =
     options.repository ??
     new JsonDirectoryRepository({
       dataDir: config.dataDir,
       backupDir: config.backupDir,
+      referencesDir: config.referencesDir,
       seedFile: config.seedFile,
       backupKeep: config.backupKeep,
       ...options.repositoryConfig,
     });
   const service = options.service ?? new MetamodelService(repository);
   await service.initialize();
+  const referenceService =
+    options.referenceService ?? new ReferenceService(repository, service);
 
   // Reverse proxy : le préfixe est retiré par rewriteUrl ; on redirige
   // l'URL nue « /proxy/3009 » vers « /proxy/3009/ » pour les assets relatifs.
@@ -182,6 +206,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<Fastify
   registerMetamodelRoutes(app, service);
   registerNodeTypeRoutes(app, service);
   registerRelationTypeRoutes(app, service);
+  registerReferenceRoutes(app, referenceService);
 
   if (config.serveStatic && existsSync(config.webDistDir)) {
     await app.register(fastifyStatic, {

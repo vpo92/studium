@@ -1,10 +1,48 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "daphne",
   "name": "DAPHNE",
   "description": "Méta-modèle de prosopographie DAPHNE (types de nœuds et types de relations).",
   "revision": 1,
   "updatedAt": "2026-12-18T00:00:00.000Z",
+  "referenceLists": [
+    {
+      "id": "places",
+      "label": "Lieux",
+      "nodeTypeId": "Place",
+      "hierarchical": true
+    },
+    {
+      "id": "ranks",
+      "label": "Grades et rangs",
+      "nodeTypeId": "Rank",
+      "hierarchical": true
+    },
+    {
+      "id": "moral-entities",
+      "label": "Personnes morales",
+      "nodeTypeId": "Moral_entity",
+      "hierarchical": true
+    },
+    {
+      "id": "roles",
+      "label": "Rôles",
+      "nodeTypeId": "Role",
+      "hierarchical": false
+    },
+    {
+      "id": "domains",
+      "label": "Domaines",
+      "nodeTypeId": "Domain",
+      "hierarchical": false
+    },
+    {
+      "id": "factoid-types",
+      "label": "Types de factoids",
+      "nodeTypeId": "FactoidType",
+      "hierarchical": false
+    }
+  ],
   "nodeTypes": [
     {
       "id": "Name",

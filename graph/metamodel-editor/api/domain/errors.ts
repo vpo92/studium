@@ -25,8 +25,12 @@ export class AppError extends Error {
 }
 
 export class ValidationError extends AppError {
-  constructor(message: string, errors: ValidationIssue[] = []) {
-    super(422, 'VALIDATION', 'Méta-modèle invalide', message, {
+  constructor(
+    message: string,
+    errors: ValidationIssue[] = [],
+    title = 'Méta-modèle invalide'
+  ) {
+    super(422, 'VALIDATION', title, message, {
       type: 'https://daphne.local/problems/validation',
       errors,
     });

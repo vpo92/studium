@@ -15,7 +15,7 @@
     "relationTypes"
   ],
   "properties": {
-    "schemaVersion": { "const": 1 },
+    "schemaVersion": { "enum": [1, 2] },
     "id": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_-]{0,63}$"
@@ -24,6 +24,10 @@
     "description": { "type": "string", "maxLength": 500 },
     "revision": { "type": "integer", "minimum": 1 },
     "updatedAt": { "type": "string", "format": "date-time" },
+    "referenceLists": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/ReferenceListDefinition" }
+    },
     "nodeTypes": {
       "type": "array",
       "items": { "$ref": "#/definitions/NodeType" }
@@ -43,6 +47,21 @@
     "Color": {
       "type": "string",
       "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "ReferenceListId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+    },
+    "ReferenceListDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "nodeTypeId", "hierarchical"],
+      "properties": {
+        "id": { "$ref": "#/definitions/ReferenceListId" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "nodeTypeId": { "$ref": "#/definitions/Id" },
+        "hierarchical": { "type": "boolean" }
+      }
     },
     "NodeType": {
       "type": "object",

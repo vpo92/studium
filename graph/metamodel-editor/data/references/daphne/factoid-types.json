@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "id": "factoid-types",
+  "metamodelId": "daphne",
+  "nodeTypeId": "FactoidType",
+  "revision": 1,
+  "updatedAt": "2026-12-18T00:00:00.000Z",
+  "items": [
+    {
+      "id": "naissance",
+      "label": "Naissance",
+      "description": "",
+      "aliases": [],
+      "parentId": null,
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "deces",
+      "label": "Décès",
+      "description": "",
+      "aliases": [],
+      "parentId": null,
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "enseignement",
+      "label": "Enseignement",
+      "description": "",
+      "aliases": [],
+      "parentId": null,
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "etude",
+      "label": "Étude",
+      "description": "",
+      "aliases": [],
+      "parentId": null,
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "diplomation",
+      "label": "Diplomation",
+      "description": "",
+      "aliases": [],
+      "parentId": null,
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    }
+  ]
+}

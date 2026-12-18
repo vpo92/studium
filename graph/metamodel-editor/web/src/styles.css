@@ -493,6 +493,11 @@ h3 {
   color: var(--danger-text);
 }
 
+.badge.success {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
 .error-inline {
   color: var(--danger-strong);
   font-size: 12px;
@@ -710,6 +715,80 @@ h3 {
   align-items: end;
 }
 
+.form-row.two {
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+}
+
+.field textarea.code-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+/* Référentiels */
+.reference-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.reference-toolbar input,
+.reference-toolbar select {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.reference-toolbar input {
+  min-width: 240px;
+  flex: 1 1 240px;
+  max-width: 420px;
+}
+
+.ref-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tree-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tree-toggle:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.tree-toggle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.tree-toggle-spacer {
+  display: inline-block;
+  width: 20px;
+  flex: 0 0 20px;
+}
+
 .form-actions {
   display: flex;
   justify-content: flex-end;
@@ -815,7 +894,8 @@ h3 {
   .view {
     padding: 14px;
   }
-  .form-row {
+  .form-row,
+  .form-row.two {
     grid-template-columns: 1fr;
   }
   .header-center {

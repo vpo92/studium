@@ -4,6 +4,12 @@ import type {
   NodeType,
   NodeTypeInput,
   NodeTypePatch,
+  ReferenceItem,
+  ReferenceItemInput,
+  ReferenceItemPatch,
+  ReferenceListDefinition,
+  ReferenceListDocument,
+  ReferenceListSummary,
   RelationType,
   RelationTypeInput,
   RelationTypePatch,
@@ -70,6 +76,9 @@ function formatDate(value: string): string {
 
 let summaries: MetamodelSummary[] = [];
 let doc: MetamodelDocument | null = null;
+let referenceSummaries: ReferenceListSummary[] = [];
+let referenceDoc: ReferenceListDocument | null = null;
+const collapsedReferenceItems = new Set<string>();
 let route: Route = parseHash(window.location.hash);
 let busy = false;
 let conflict = false;
@@ -96,12 +105,28 @@ async function refreshSummaries(): Promise<void> {
   summaries = await api.listMetamodels();
 }
 
+async function loadReferenceData(): Promise<void> {
+  referenceSummaries = [];
+  referenceDoc = null;
+  if (!doc || route.name !== 'metamodel' || route.tab !== 'references' || route.id !== doc.id) {
+    return;
+  }
+  const [summariesList, current] = await Promise.all([
+    api.listReferenceLists(doc.id),
+    route.listId ? api.getReferenceList(doc.id, route.listId) : Promise.resolve(null),
+  ]);
+  referenceSummaries = summariesList;
+  referenceDoc = current;
+}
+
 async function reloadCurrent(): Promise<void> {
   conflict = false;
   errorMessage = '';
   route = parseHash(window.location.hash);
   if (route.name === 'metamodels') {
     doc = null;
+    referenceSummaries = [];
+    referenceDoc = null;
     await refreshSummaries();
     renderApp();
     return;
@@ -114,14 +139,50 @@ async function reloadCurrent(): Promise<void> {
     summaries = list;
     doc = loaded;
     localStorage.setItem('daphne.lastMetamodel', loaded.id);
+    if (route.tab === 'references') {
+      try {
+        await loadReferenceData();
+      } catch (error) {
+        setError(error);
+      }
+    } else {
+      referenceSummaries = [];
+      referenceDoc = null;
+    }
   } catch (error) {
     doc = null;
+    referenceSummaries = [];
+    referenceDoc = null;
     setError(error);
     try {
       await refreshSummaries();
     } catch {
       // message déjà positionné
     }
+  }
+  renderApp();
+}
+
+async function reloadReferenceData(): Promise<void> {
+  try {
+    await loadReferenceData();
+  } catch (error) {
+    setError(error);
+  }
+}
+
+async function afterReferenceMutation(
+  updated: ReferenceListDocument,
+  message: string
+): Promise<void> {
+  referenceDoc = updated;
+  conflict = false;
+  errorMessage = '';
+  notice = message;
+  try {
+    referenceSummaries = await api.listReferenceLists(updated.metamodelId);
+  } catch (error) {
+    setError(error);
   }
   renderApp();
 }
@@ -576,6 +637,244 @@ function openDeleteRelationModal(relation: RelationType): void {
   );
 }
 
+function parseJsonObjectField(raw: string, label: string): Record<string, unknown> {
+  const text = raw.trim();
+  let value: unknown;
+  try {
+    value = text === '' ? {} : JSON.parse(text);
+  } catch (error) {
+    throw new Error(`${label} : JSON invalide (${error instanceof Error ? error.message : 'erreur'}).`);
+  }
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new Error(`${label} doit être un objet JSON.`);
+  }
+  return value as Record<string, unknown>;
+}
+
+function parseExternalIdsField(raw: string): Record<string, string> {
+  const value = parseJsonObjectField(raw, 'Identifiants externes');
+  for (const [key, entry] of Object.entries(value)) {
+    if (typeof entry !== 'string') {
+      throw new Error(`Identifiant externe « ${key} » : une chaîne de caractères est attendue.`);
+    }
+  }
+  return value as Record<string, string>;
+}
+
+function descendantIds(items: ReferenceItem[], rootId: string): Set<string> {
+  const result = new Set<string>([rootId]);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const item of items) {
+      if (item.parentId && result.has(item.parentId) && !result.has(item.id)) {
+        result.add(item.id);
+        changed = true;
+      }
+    }
+  }
+  return result;
+}
+
+function openReferenceItemModal(list: ReferenceListDefinition, item?: ReferenceItem): void {
+  if (!doc || !referenceDoc) return;
+  const editing = Boolean(item);
+  const errorBox = h('div', { class: 'form-errors', hidden: true });
+  const idInput = h('input', {
+    type: 'text',
+    name: 'id',
+    required: true,
+    pattern: '[a-z0-9][a-z0-9_-]{0,63}',
+    placeholder: 'ex. paris',
+    value: item?.id ?? '',
+    disabled: editing,
+  });
+  const labelInput = h('input', {
+    type: 'text',
+    name: 'label',
+    required: true,
+    maxlength: 120,
+    value: item?.label ?? '',
+  });
+  const descInput = h('textarea', { name: 'description', rows: 2, maxlength: 500 });
+  descInput.value = item?.description ?? '';
+  const aliasesInput = h('textarea', {
+    name: 'aliases',
+    rows: 2,
+    placeholder: 'Un alias par ligne',
+  });
+  aliasesInput.value = (item?.aliases ?? []).join('\n');
+
+  const excluded = editing ? descendantIds(referenceDoc.items, item!.id) : new Set<string>();
+  const parentSelect = h('select', { name: 'parentId' });
+  parentSelect.append(h('option', { value: '' }, '— Aucun —'));
+  const candidates = [...referenceDoc.items].sort((a, b) =>
+    a.label.localeCompare(b.label, 'fr')
+  );
+  for (const candidate of candidates) {
+    if (excluded.has(candidate.id)) continue;
+    const option = h('option', { value: candidate.id }, `${candidate.label} (${candidate.id})`);
+    if (item?.parentId === candidate.id) option.selected = true;
+    parentSelect.append(option);
+  }
+
+  const activeInput = h('input', {
+    type: 'checkbox',
+    name: 'active',
+    checked: item?.active ?? true,
+  });
+  const validFromInput = h('input', {
+    type: 'text',
+    name: 'validFrom',
+    maxlength: 80,
+    placeholder: 'ex. 1185',
+    value: item?.validFrom ?? '',
+  });
+  const validToInput = h('input', {
+    type: 'text',
+    name: 'validTo',
+    maxlength: 80,
+    placeholder: 'ex. 1200',
+    value: item?.validTo ?? '',
+  });
+  const externalIdsInput = h('textarea', {
+    name: 'externalIds',
+    rows: 2,
+    class: 'code-input',
+    placeholder: '{"geonames":"2988507"}',
+  });
+  externalIdsInput.value = JSON.stringify(item?.externalIds ?? {}, null, 2);
+  const metadataInput = h('textarea', {
+    name: 'metadata',
+    rows: 3,
+    class: 'code-input',
+    placeholder: '{"type":"ville"}',
+  });
+  metadataInput.value = JSON.stringify(item?.metadata ?? {}, null, 2);
+
+  const form = h(
+    'form',
+    { class: 'form' },
+    errorBox,
+    field(
+      'Identifiant (id)',
+      idInput,
+      editing
+        ? 'Identifiant immuable.'
+        : 'Minuscules, chiffres, _ ou - ; immuable après création.'
+    ),
+    field('Libellé', labelInput),
+    field('Description', descInput),
+    field('Alias', aliasesInput, 'Un alias par ligne.'),
+    field(
+      'Valeur parente',
+      parentSelect,
+      list.hierarchical ? 'Hiérarchie du référentiel.' : 'Parenté libre, optionnelle.'
+    ),
+    h('label', { class: 'check-inline' }, activeInput, h('span', { text: 'Valeur active' })),
+    h(
+      'div',
+      { class: 'form-row two' },
+      field('Valide depuis', validFromInput, 'Texte libre (ex. 1185).'),
+      field('Valide jusqu’à', validToInput, 'Texte libre (ex. 1200).')
+    ),
+    field(
+      'Identifiants externes (JSON)',
+      externalIdsInput,
+      'Objet clé/valeur de chaînes, ex. {"geonames":"2988507"}.'
+    ),
+    field(
+      'Métadonnées libres (JSON)',
+      metadataInput,
+      'Objet JSON libre propre à ce référentiel.'
+    )
+  );
+  appendActions(form, editing ? 'Enregistrer' : 'Créer la valeur');
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+      const externalIds = parseExternalIdsField(externalIdsInput.value);
+      const metadata = parseJsonObjectField(metadataInput.value, 'Métadonnées');
+      const aliases = aliasesInput.value
+        .split(/\r?\n/)
+        .map((alias) => alias.trim())
+        .filter(Boolean);
+      const validFrom = validFromInput.value.trim() || null;
+      const validTo = validToInput.value.trim() || null;
+      const parentId = parentSelect.value || null;
+      const label = labelInput.value.trim();
+      if (!editing) {
+        const payload: ReferenceItemInput = {
+          id: idInput.value.trim(),
+          label,
+          description: descInput.value,
+          aliases,
+          parentId,
+          active: activeInput.checked,
+          externalIds,
+          validFrom,
+          validTo,
+          metadata,
+        };
+        const updated = await api.createReferenceItem(
+          doc!.id,
+          list.id,
+          payload,
+          referenceDoc!.revision
+        );
+        closeModal();
+        await afterReferenceMutation(updated, `Valeur ${label} créée dans ${list.label}.`);
+      } else {
+        const patch: ReferenceItemPatch = {
+          label,
+          description: descInput.value,
+          aliases,
+          parentId,
+          active: activeInput.checked,
+          externalIds,
+          validFrom,
+          validTo,
+          metadata,
+        };
+        const updated = await api.updateReferenceItem(
+          doc!.id,
+          list.id,
+          item!.id,
+          patch,
+          referenceDoc!.revision
+        );
+        closeModal();
+        await afterReferenceMutation(updated, `Valeur ${label} modifiée.`);
+      }
+    } catch (error) {
+      showFormError(errorBox, error);
+    }
+  });
+
+  openModal(editing ? `Modifier ${item!.label}` : `Nouvelle valeur — ${list.label}`, form);
+  (editing ? labelInput : idInput).focus();
+}
+
+function openDeleteReferenceItemModal(
+  list: ReferenceListDefinition,
+  item: ReferenceItem
+): void {
+  if (!doc || !referenceDoc) return;
+  openConfirmModal(
+    'Supprimer la valeur de référence',
+    `Supprimer définitivement « ${item.label} » (${item.id}) du référentiel ${list.label} ? Une sauvegarde du référentiel est conservée avant écriture.`,
+    'Supprimer',
+    async () => {
+      await api.deleteReferenceItem(doc!.id, list.id, item.id, referenceDoc!.revision);
+      closeModal();
+      notice = `Valeur ${item.label} supprimée.`;
+      await reloadReferenceData();
+      renderApp();
+    }
+  );
+}
+
 function openImportConfirmModal(parsed: unknown): void {
   const candidate = parsed as Partial<MetamodelDocument>;
   const errorBox = h('div', { class: 'form-errors', hidden: true });
@@ -722,6 +1021,7 @@ function renderSidebar(): HTMLElement {
     const tabs: Array<{ tab: Tab; label: string }> = [
       { tab: 'node-types', label: 'Types de nœuds' },
       { tab: 'relation-types', label: 'Types de relations' },
+      { tab: 'references', label: 'Référentiels' },
       { tab: 'preview', label: 'Aperçu' },
     ];
     nav.append(h('div', { class: 'sidebar-section', text: 'Méta-modèle actif' }));
@@ -752,7 +1052,7 @@ function renderBanners(): HTMLElement | null {
     return h(
       'div',
       { class: 'banner danger', role: 'alert' },
-      h('span', { text: 'Ce méta-modèle a été modifié ailleurs (révision obsolète).' }),
+      h('span', { text: 'Ce contenu a été modifié ailleurs (révision obsolète).' }),
       h(
         'button',
         {
@@ -1098,6 +1398,497 @@ function renderRelationTypesView(): HTMLElement {
   return container;
 }
 
+function sortReferenceItems(
+  items: ReferenceItem[]
+): Array<{ item: ReferenceItem; depth: number; hasChildren: boolean; ancestors: string[] }> {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const children = new Map<string, ReferenceItem[]>();
+  const roots: ReferenceItem[] = [];
+  for (const item of items) {
+    if (item.parentId && byId.has(item.parentId) && item.parentId !== item.id) {
+      const bucket = children.get(item.parentId) ?? [];
+      bucket.push(item);
+      children.set(item.parentId, bucket);
+    } else {
+      roots.push(item);
+    }
+  }
+  const byLabel = (a: ReferenceItem, b: ReferenceItem) => a.label.localeCompare(b.label, 'fr');
+  roots.sort(byLabel);
+  const result: Array<{
+    item: ReferenceItem;
+    depth: number;
+    hasChildren: boolean;
+    ancestors: string[];
+  }> = [];
+  const visited = new Set<string>();
+  const visit = (item: ReferenceItem, depth: number, ancestors: string[]) => {
+    if (visited.has(item.id)) return;
+    visited.add(item.id);
+    const childList = (children.get(item.id) ?? []).sort(byLabel);
+    result.push({ item, depth, hasChildren: childList.length > 0, ancestors });
+    for (const child of childList) visit(child, depth + 1, [...ancestors, item.id]);
+  };
+  for (const root of roots) visit(root, 0, []);
+  for (const item of [...items].sort(byLabel)) visit(item, 0, []);
+  return result;
+}
+
+function renderReferencesView(): HTMLElement {
+  if (!doc) return h('div');
+  const container = h('section', { class: 'view' });
+  const listId = route.name === 'metamodel' ? route.listId : undefined;
+
+  if (!listId) {
+    container.append(
+      h(
+        'div',
+        { class: 'view-header' },
+        h(
+          'div',
+          {},
+          h('h1', { text: `Référentiels — ${doc.name}` }),
+          h(
+            'p',
+            {
+              class: 'muted',
+              text: `${doc.referenceLists.length} référentiel(s) déclaré(s) · un fichier JSON par référentiel dans data/references/${doc.id}/`,
+            }
+          )
+        )
+      )
+    );
+    if (doc.referenceLists.length === 0) {
+      container.append(
+        h(
+          'div',
+          { class: 'empty-state' },
+          h('h2', { text: 'Aucun référentiel déclaré' }),
+          h('p', {
+            text: 'Déclarez des entrées referenceLists dans le méta-modèle (ex. places → Place) pour gérer des valeurs de référence.',
+          })
+        )
+      );
+      return container;
+    }
+    const table = h('table', { class: 'data-table' });
+    table.append(
+      h(
+        'thead',
+        {},
+        h(
+          'tr',
+          {},
+          h('th', { text: 'Référentiel' }),
+          h('th', { text: 'Type de nœud' }),
+          h('th', { text: 'Hiérarchique' }),
+          h('th', { text: 'Valeurs' }),
+          h('th', { text: 'Révision' }),
+          h('th', { text: 'Mise à jour' }),
+          h('th', { text: 'Actions' })
+        )
+      )
+    );
+    const tbody = h('tbody');
+    for (const definition of doc.referenceLists) {
+      const summary = referenceSummaries.find((item) => item.id === definition.id);
+      const nodeType = doc.nodeTypes.find((node) => node.id === definition.nodeTypeId);
+      tbody.append(
+        h(
+          'tr',
+          {},
+          h(
+            'td',
+            {},
+            h('strong', { text: summary?.label ?? definition.label }),
+            h('div', {}, h('code', { text: definition.id }))
+          ),
+          h(
+            'td',
+            {},
+            h('span', { text: nodeType?.label ?? definition.nodeTypeId }),
+            h('div', {}, h('code', { text: definition.nodeTypeId }))
+          ),
+          h('td', { text: definition.hierarchical ? 'Oui' : 'Non' }),
+          h(
+            'td',
+            {
+              text: summary
+                ? `${summary.activeCount} actif(s) / ${summary.itemCount}`
+                : '—',
+            }
+          ),
+          h('td', { text: summary ? String(summary.revision) : '—' }),
+          h('td', { text: summary ? formatDate(summary.updatedAt) : '—' }),
+          h(
+            'td',
+            { class: 'actions-cell' },
+            h(
+              'a',
+              {
+                class: 'btn small',
+                href: hashFor(doc.id, 'references', definition.id),
+              },
+              'Ouvrir'
+            )
+          )
+        )
+      );
+    }
+    table.append(tbody);
+    container.append(h('div', { class: 'table-wrap' }, table));
+    return container;
+  }
+
+  const definition = doc.referenceLists.find((item) => item.id === listId);
+  const backLink = h(
+    'a',
+    { class: 'btn ghost', href: hashFor(doc.id, 'references') },
+    '← Tous les référentiels'
+  );
+  if (!definition) {
+    container.append(
+      h(
+        'div',
+        { class: 'view-header' },
+        h(
+          'div',
+          {},
+          h('h1', { text: 'Référentiel introuvable' }),
+          h('p', { class: 'muted', text: `Le référentiel « ${listId} » n'est pas déclaré dans ce méta-modèle.` })
+        ),
+        h('div', { class: 'view-actions' }, backLink)
+      )
+    );
+    return container;
+  }
+
+  const summary = referenceSummaries.find((item) => item.id === definition.id);
+  const nodeTypeLabel =
+    doc.nodeTypes.find((node) => node.id === definition.nodeTypeId)?.label ??
+    definition.nodeTypeId;
+  const itemCount = referenceDoc?.items.length ?? summary?.itemCount ?? 0;
+  container.append(
+    h(
+      'div',
+      { class: 'view-header' },
+      h(
+        'div',
+        {},
+        h('h1', { text: `${summary?.label ?? definition.label} — ${doc.name}` }),
+        h(
+          'p',
+          {
+            class: 'muted',
+            text: `${itemCount} valeur(s) · type ${nodeTypeLabel} (${definition.nodeTypeId}) · fichier data/references/${doc.id}/${definition.id}.json`,
+          }
+        )
+      ),
+      h(
+        'div',
+        { class: 'view-actions' },
+        backLink,
+        referenceDoc
+          ? h(
+              'button',
+              {
+                class: 'btn primary',
+                type: 'button',
+                onClick: () => openReferenceItemModal(definition),
+              },
+              '+ Nouvelle valeur'
+            )
+          : null
+      )
+    )
+  );
+
+  if (!referenceDoc) {
+    container.append(
+      h(
+        'div',
+        { class: 'empty-state' },
+        h('p', {
+          text: 'Impossible de charger ce référentiel. Vérifiez le message d’erreur ci-dessus ou le fichier JSON sur disque.',
+        })
+      )
+    );
+    return container;
+  }
+
+  if (referenceDoc.items.length === 0) {
+    container.append(
+      h(
+        'div',
+        { class: 'empty-state' },
+        h('h2', { text: 'Référentiel vide' }),
+        h('p', { text: 'Ajoutez une première valeur de référence pour ce type de nœud.' }),
+        h(
+          'button',
+          {
+            class: 'btn primary',
+            type: 'button',
+            onClick: () => openReferenceItemModal(definition),
+          },
+          'Créer une valeur'
+        )
+      )
+    );
+    return container;
+  }
+
+  const searchInput = h('input', {
+    type: 'search',
+    placeholder: 'Rechercher (libellé, id, alias…)',
+    'aria-label': 'Rechercher une valeur de référence',
+  });
+  const statusSelect = h('select', { 'aria-label': 'Filtrer par statut' });
+  statusSelect.append(
+    h('option', { value: 'all' }, 'Tous les statuts'),
+    h('option', { value: 'active' }, 'Actifs'),
+    h('option', { value: 'inactive' }, 'Inactifs')
+  );
+  const visibleCount = h('span', { class: 'muted' });
+  const toolbar = h(
+    'div',
+    { class: 'reference-toolbar' },
+    searchInput,
+    statusSelect,
+    visibleCount
+  );
+  container.append(toolbar);
+
+  const parentLabel = (id: string): string => {
+    const parent = referenceDoc!.items.find((item) => item.id === id);
+    return parent ? `${parent.label} (${parent.id})` : id;
+  };
+  const hierarchical = definition.hierarchical;
+  const sorted = sortReferenceItems(referenceDoc.items);
+  const collapseKey = (itemId: string) => `${doc!.id}/${definition.id}/${itemId}`;
+  const toggleButtons = new Map<string, HTMLButtonElement>();
+  const syncToggle = (itemId: string) => {
+    const button = toggleButtons.get(itemId);
+    if (!button) return;
+    const collapsed = collapsedReferenceItems.has(collapseKey(itemId));
+    const label = button.dataset.label ?? itemId;
+    button.textContent = collapsed ? '▸' : '▾';
+    button.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    const ariaLabel = collapsed
+      ? `Déplier les sous-valeurs de ${label}`
+      : `Replier les sous-valeurs de ${label}`;
+    button.setAttribute('aria-label', ariaLabel);
+    button.title = ariaLabel;
+  };
+  if (hierarchical && sorted.some((entry) => entry.hasChildren)) {
+    const collapseAll = h(
+      'button',
+      {
+        class: 'btn small ghost',
+        type: 'button',
+        onClick: () => {
+          for (const itemId of toggleButtons.keys()) {
+            collapsedReferenceItems.add(collapseKey(itemId));
+            syncToggle(itemId);
+          }
+          applyFilters();
+        },
+      },
+      'Tout replier'
+    );
+    const expandAll = h(
+      'button',
+      {
+        class: 'btn small ghost',
+        type: 'button',
+        onClick: () => {
+          for (const itemId of toggleButtons.keys()) {
+            collapsedReferenceItems.delete(collapseKey(itemId));
+            syncToggle(itemId);
+          }
+          applyFilters();
+        },
+      },
+      'Tout déplier'
+    );
+    toolbar.append(collapseAll, expandAll);
+  }
+  const rows: Array<{
+    row: HTMLTableRowElement;
+    searchText: string;
+    active: boolean;
+    ancestors: string[];
+  }> = [];
+  const table = h('table', { class: 'data-table' });
+  table.append(
+    h(
+      'thead',
+      {},
+      h(
+        'tr',
+        {},
+        h('th', { text: 'Libellé / identifiant' }),
+        h('th', { text: 'Parent' }),
+        h('th', { text: 'Alias' }),
+        h('th', { text: 'Statut' }),
+        h('th', { text: 'Description / métadonnées' }),
+        h('th', { text: 'Actions' })
+      )
+    )
+  );
+  const tbody = h('tbody');
+  for (const { item, depth, hasChildren, ancestors } of sorted) {
+    const labelRow = h('div', {
+      class: 'ref-label',
+      style: depth > 0 ? `padding-left:${depth * 16}px` : undefined,
+    });
+    if (hierarchical) {
+      if (hasChildren) {
+        const collapsed = collapsedReferenceItems.has(collapseKey(item.id));
+        const toggle = h(
+          'button',
+          {
+            class: 'tree-toggle',
+            type: 'button',
+            'data-label': item.label,
+            'aria-expanded': collapsed ? 'false' : 'true',
+            'aria-label': collapsed
+              ? `Déplier les sous-valeurs de ${item.label}`
+              : `Replier les sous-valeurs de ${item.label}`,
+            title: collapsed
+              ? `Déplier les sous-valeurs de ${item.label}`
+              : `Replier les sous-valeurs de ${item.label}`,
+          },
+          collapsed ? '▸' : '▾'
+        );
+        toggle.addEventListener('click', () => {
+          const key = collapseKey(item.id);
+          if (collapsedReferenceItems.has(key)) collapsedReferenceItems.delete(key);
+          else collapsedReferenceItems.add(key);
+          syncToggle(item.id);
+          applyFilters();
+        });
+        toggleButtons.set(item.id, toggle);
+        labelRow.append(toggle);
+      } else {
+        labelRow.append(h('span', { class: 'tree-toggle-spacer', 'aria-hidden': 'true' }));
+      }
+    } else if (depth > 0) {
+      labelRow.append(h('span', { class: 'muted', text: '↳ ' }));
+    }
+    labelRow.append(h('strong', { text: item.label }));
+    const labelCell = h(
+      'td',
+      {},
+      labelRow,
+      h('div', {}, h('code', { text: item.id }))
+    );
+    const parentText = item.parentId ? parentLabel(item.parentId) : '—';
+    const aliasCell = h('td', {});
+    if (item.aliases.length > 0) {
+      aliasCell.append(
+        h(
+          'div',
+          { class: 'chips' },
+          ...item.aliases.map((alias) => h('span', { class: 'chip', text: alias }))
+        )
+      );
+    } else {
+      aliasCell.append('—');
+    }
+    const metaKeys = Object.keys(item.metadata).length;
+    const descriptionCell = h(
+      'td',
+      { class: 'description-cell' },
+      h('div', { text: item.description || '—' }),
+      metaKeys > 0
+        ? h(
+            'div',
+            { class: 'description-cell small' },
+            h('code', { text: JSON.stringify(item.metadata) })
+          )
+        : null
+    );
+    const row = h(
+      'tr',
+      {},
+      labelCell,
+      h('td', { text: parentText }),
+      aliasCell,
+      h(
+        'td',
+        {},
+        h('span', {
+          class: `badge ${item.active ? 'success' : ''}`,
+          text: item.active ? 'Actif' : 'Inactif',
+        })
+      ),
+      descriptionCell,
+      h(
+        'td',
+        { class: 'actions-cell' },
+        h(
+          'button',
+          {
+            class: 'btn small ghost',
+            type: 'button',
+            onClick: () => openReferenceItemModal(definition, item),
+          },
+          'Modifier'
+        ),
+        h(
+          'button',
+          {
+            class: 'btn small danger',
+            type: 'button',
+            onClick: () => openDeleteReferenceItemModal(definition, item),
+          },
+          'Supprimer'
+        )
+      )
+    );
+    const searchText = [
+      item.label,
+      item.id,
+      item.description,
+      ...item.aliases,
+      item.parentId ? parentText : '',
+      JSON.stringify(item.metadata),
+    ]
+      .join(' ')
+      .toLowerCase();
+    rows.push({ row, searchText, active: item.active, ancestors });
+    tbody.append(row);
+  }
+  table.append(tbody);
+
+  const applyFilters = () => {
+    const query = searchInput.value.trim().toLowerCase();
+    const status = statusSelect.value;
+    let visible = 0;
+    for (const entry of rows) {
+      const matchesQuery = query === '' || entry.searchText.includes(query);
+      const matchesStatus =
+        status === 'all' ||
+        (status === 'active' && entry.active) ||
+        (status === 'inactive' && !entry.active);
+      const hiddenByCollapse =
+        hierarchical &&
+        entry.ancestors.some((ancestorId) =>
+          collapsedReferenceItems.has(collapseKey(ancestorId))
+        );
+      entry.row.hidden = !(matchesQuery && matchesStatus) || hiddenByCollapse;
+      if (!entry.row.hidden) visible += 1;
+    }
+    visibleCount.textContent = `${visible} / ${rows.length} valeur(s) affichée(s)`;
+  };
+  searchInput.addEventListener('input', applyFilters);
+  statusSelect.addEventListener('change', applyFilters);
+  applyFilters();
+
+  container.append(h('div', { class: 'table-wrap' }, table));
+  return container;
+}
+
 function renderPreviewView(): HTMLElement {
   if (!doc) return h('div');
   const container = h('section', { class: 'view' });
@@ -1318,6 +2109,7 @@ function renderMain(): HTMLElement {
   }
   if (route.tab === 'node-types') return renderNodeTypesView();
   if (route.tab === 'relation-types') return renderRelationTypesView();
+  if (route.tab === 'references') return renderReferencesView();
   return renderPreviewView();
 }
 

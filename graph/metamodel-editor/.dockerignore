@@ -1,6 +1,7 @@
 node_modules
 web/dist
 data/metamodels
+data/references
 data/backups
 tests
 *.log

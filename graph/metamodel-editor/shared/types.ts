@@ -48,13 +48,66 @@ export interface RelationTypePatch {
   target?: RelationEndpoint;
 }
 
-export interface MetamodelDocument {
+export interface ReferenceListDefinition {
+  id: string;
+  label: string;
+  nodeTypeId: string;
+  hierarchical: boolean;
+}
+
+export interface ReferenceListSummary extends ReferenceListDefinition {
+  revision: number;
+  updatedAt: string;
+  itemCount: number;
+  activeCount: number;
+}
+
+export interface ReferenceItem {
+  id: string;
+  label: string;
+  description: string;
+  aliases: string[];
+  parentId: string | null;
+  active: boolean;
+  externalIds: Record<string, string>;
+  validFrom: string | null;
+  validTo: string | null;
+  metadata: Record<string, unknown>;
+}
+
+export interface ReferenceItemInput {
+  id: string;
+  label: string;
+  description?: string;
+  aliases?: string[];
+  parentId?: string | null;
+  active?: boolean;
+  externalIds?: Record<string, string>;
+  validFrom?: string | null;
+  validTo?: string | null;
+  metadata?: Record<string, unknown>;
+}
+
+export type ReferenceItemPatch = Partial<Omit<ReferenceItem, 'id'>>;
+
+export interface ReferenceListDocument {
   schemaVersion: 1;
+  id: string;
+  metamodelId: string;
+  nodeTypeId: string;
+  revision: number;
+  updatedAt: string;
+  items: ReferenceItem[];
+}
+
+export interface MetamodelDocument {
+  schemaVersion: 2;
   id: string;
   name: string;
   description: string;
   revision: number;
   updatedAt: string;
+  referenceLists: ReferenceListDefinition[];
   nodeTypes: NodeType[];
   relationTypes: RelationType[];
 }

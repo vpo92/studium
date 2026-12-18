@@ -18,16 +18,19 @@ describe('API méta-modèles', () => {
   let root: string;
   let dataDir: string;
   let backupDir: string;
+  let referencesDir: string;
   let app: FastifyInstance;
 
   beforeEach(async () => {
     root = await mkdtemp(path.join(os.tmpdir(), 'daphne-api-'));
     dataDir = path.join(root, 'metamodels');
     backupDir = path.join(root, 'backups');
+    referencesDir = path.join(root, 'references');
     app = await createApp({
       config: {
         dataDir,
         backupDir,
+        referencesDir,
         seedFile: path.join(root, 'seed.json'),
         serveStatic: false,
       },
@@ -293,6 +296,7 @@ describe('API méta-modèles', () => {
       config: {
         dataDir,
         backupDir,
+        referencesDir,
         seedFile: path.join(root, 'seed.json'),
         serveStatic: false,
         basePath: '/proxy/3009',
@@ -312,6 +316,232 @@ describe('API méta-modèles', () => {
     } finally {
       await proxyApp.close();
     }
+  });
+
+  it('migre un méta-modèle v1 importé ou validé vers schemaVersion 2', async () => {
+    const v1 = {
+      schemaVersion: 1,
+      id: 'legacy',
+      name: 'Legacy',
+      description: '',
+      revision: 1,
+      updatedAt: '2026-12-18T00:00:00.000Z',
+      nodeTypes: [],
+      relationTypes: [],
+    };
+    const validated = await app.inject({
+      method: 'POST',
+      url: '/api/v1/metamodels/validate',
+      payload: v1,
+    });
+    expect(validated.statusCode).toBe(200);
+    const imported = await app.inject({
+      method: 'POST',
+      url: '/api/v1/metamodels/import',
+      payload: v1,
+    });
+    expect(imported.statusCode).toBe(201);
+    expect(imported.json().schemaVersion).toBe(2);
+    expect(imported.json().referenceLists).toEqual([]);
+    const onDisk = JSON.parse(await readFile(path.join(dataDir, 'legacy.json'), 'utf8'));
+    expect(onDisk.schemaVersion).toBe(2);
+    expect(onDisk.referenceLists).toEqual([]);
+  });
+
+  it('gère les valeurs de référence (CRUD, validation, cycles, sauvegardes, conflits)', async () => {
+    await createModel('alpha');
+    const { doc } = await getDoc('alpha');
+    const prepared = {
+      ...doc,
+      nodeTypes: [
+        {
+          id: 'Place',
+          label: 'Place',
+          description: '',
+          group: 'Lieu',
+          color: '#4D7C0F',
+          parentId: null,
+        },
+      ],
+      referenceLists: [
+        { id: 'places', label: 'Lieux', nodeTypeId: 'Place', hierarchical: true },
+      ],
+    };
+    const updatedMeta = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/metamodels/alpha',
+      headers: { 'if-match': '"1"' },
+      payload: prepared,
+    });
+    expect(updatedMeta.statusCode).toBe(200);
+    expect(updatedMeta.json().revision).toBe(2);
+
+    const lists = await app.inject({
+      method: 'GET',
+      url: '/api/v1/metamodels/alpha/reference-lists',
+    });
+    expect(lists.statusCode).toBe(200);
+    expect(lists.json().referenceLists).toEqual([
+      {
+        id: 'places',
+        label: 'Lieux',
+        nodeTypeId: 'Place',
+        hierarchical: true,
+        revision: 1,
+        updatedAt: expect.any(String),
+        itemCount: 0,
+        activeCount: 0,
+      },
+    ]);
+    expect(await fileExists(path.join(referencesDir, 'alpha', 'places.json'))).toBe(true);
+
+    const listDoc = await app.inject({
+      method: 'GET',
+      url: '/api/v1/metamodels/alpha/reference-lists/places',
+    });
+    expect(listDoc.statusCode).toBe(200);
+    expect(listDoc.headers.etag).toBe('"1"');
+    expect(listDoc.json().items).toEqual([]);
+
+    const noHeader = await app.inject({
+      method: 'POST',
+      url: '/api/v1/metamodels/alpha/reference-lists/places/items',
+      payload: { id: 'paris', label: 'Paris' },
+    });
+    expect(noHeader.statusCode).toBe(428);
+
+    const paris = await app.inject({
+      method: 'POST',
+      url: '/api/v1/metamodels/alpha/reference-lists/places/items',
+      headers: { 'if-match': '"1"' },
+      payload: {
+        id: 'paris',
+        label: 'Paris',
+        description: 'Ville de Paris',
+        aliases: ['Lutetia'],
+        externalIds: { geonames: '2988507' },
+        metadata: { type: 'ville' },
+      },
+    });
+    expect(paris.statusCode).toBe(201);
+    expect(paris.headers.etag).toBe('"2"');
+    expect(paris.headers.location).toBe(
+      '/api/v1/metamodels/alpha/reference-lists/places/items/paris'
+    );
+    expect(paris.json().items[0]).toMatchObject({
+      id: 'paris',
+      label: 'Paris',
+      active: true,
+      parentId: null,
+      validFrom: null,
+      metadata: { type: 'ville' },
+    });
+    const onDisk = JSON.parse(
+      await readFile(path.join(referencesDir, 'alpha', 'places.json'), 'utf8')
+    );
+    expect(onDisk.revision).toBe(2);
+    expect(onDisk.items[0].label).toBe('Paris');
+
+    const duplicate = await app.inject({
+      method: 'POST',
+      url: '/api/v1/metamodels/alpha/reference-lists/places/items',
+      headers: { 'if-match': '"2"' },
+      payload: { id: 'paris', label: 'Doublon' },
+    });
+    expect(duplicate.statusCode).toBe(422);
+    expect(duplicate.json().errors.map((e: { code: string }) => e.code)).toContain(
+      'DUPLICATE_REFERENCE_ITEM_ID'
+    );
+
+    const child = await app.inject({
+      method: 'POST',
+      url: '/api/v1/metamodels/alpha/reference-lists/places/items',
+      headers: { 'if-match': '"2"' },
+      payload: { id: 'ile-de-france', label: 'Île-de-France', parentId: 'paris' },
+    });
+    expect(child.statusCode).toBe(201);
+    expect(child.headers.etag).toBe('"3"');
+
+    const cycle = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/metamodels/alpha/reference-lists/places/items/paris',
+      headers: { 'if-match': '"3"' },
+      payload: { parentId: 'ile-de-france' },
+    });
+    expect(cycle.statusCode).toBe(422);
+    expect(cycle.json().errors.map((e: { code: string }) => e.code)).toContain(
+      'REFERENCE_ITEM_CYCLE'
+    );
+
+    const stale = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/metamodels/alpha/reference-lists/places/items/paris',
+      headers: { 'if-match': '"1"' },
+      payload: { label: 'Paris (obsolète)' },
+    });
+    expect(stale.statusCode).toBe(412);
+
+    const updatedItem = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/metamodels/alpha/reference-lists/places/items/ile-de-france',
+      headers: { 'if-match': '"3"' },
+      payload: { active: false, validTo: '1789' },
+    });
+    expect(updatedItem.statusCode).toBe(200);
+    expect(updatedItem.headers.etag).toBe('"4"');
+    expect(updatedItem.json().items[1]).toMatchObject({
+      id: 'ile-de-france',
+      active: false,
+      validTo: '1789',
+    });
+
+    const single = await app.inject({
+      method: 'GET',
+      url: '/api/v1/metamodels/alpha/reference-lists/places/items/paris',
+    });
+    expect(single.statusCode).toBe(200);
+    expect(single.json().label).toBe('Paris');
+
+    const deleteParent = await app.inject({
+      method: 'DELETE',
+      url: '/api/v1/metamodels/alpha/reference-lists/places/items/paris',
+      headers: { 'if-match': '"4"' },
+    });
+    expect(deleteParent.statusCode).toBe(409);
+    expect(deleteParent.json().code).toBe('REFERENCE_ITEM_IN_USE');
+
+    const deleteChild = await app.inject({
+      method: 'DELETE',
+      url: '/api/v1/metamodels/alpha/reference-lists/places/items/ile-de-france',
+      headers: { 'if-match': '"4"' },
+    });
+    expect(deleteChild.statusCode).toBe(204);
+    expect(deleteChild.headers.etag).toBe('"5"');
+
+    const deleteParis = await app.inject({
+      method: 'DELETE',
+      url: '/api/v1/metamodels/alpha/reference-lists/places/items/paris',
+      headers: { 'if-match': '"5"' },
+    });
+    expect(deleteParis.statusCode).toBe(204);
+    expect(deleteParis.headers.etag).toBe('"6"');
+    const backups = await readdir(path.join(backupDir, 'references', 'alpha', 'places'));
+    expect(backups.length).toBeGreaterThanOrEqual(1);
+
+    const deleteNodeType = await app.inject({
+      method: 'DELETE',
+      url: '/api/v1/metamodels/alpha/node-types/Place',
+      headers: { 'if-match': '"2"' },
+    });
+    expect(deleteNodeType.statusCode).toBe(409);
+    expect(deleteNodeType.json().code).toBe('NODE_TYPE_IN_USE');
+    expect(deleteNodeType.json().detail).toContain('référentiels');
+
+    const missingList = await app.inject({
+      method: 'GET',
+      url: '/api/v1/metamodels/alpha/reference-lists/inconnu',
+    });
+    expect(missingList.statusCode).toBe(404);
   });
 
   it('sérialise les écritures concurrentes sur un même méta-modèle', async () => {

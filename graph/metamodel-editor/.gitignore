@@ -3,4 +3,5 @@ web/dist
 data/backups/*
 !data/backups/.gitkeep
 data/metamodels/.tmp-*
+data/references/*/.tmp-*
 *.log

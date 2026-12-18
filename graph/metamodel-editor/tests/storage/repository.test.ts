@@ -8,12 +8,13 @@ import { InvalidFileError, NotFoundError } from '../../api/domain/errors.ts';
 
 function sampleDoc(id: string): MetamodelDocument {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     id,
     name: id,
     description: '',
     revision: 1,
     updatedAt: '2026-12-18T00:00:00.000Z',
+    referenceLists: [],
     nodeTypes: [
       {
         id: 'Person',
@@ -116,5 +117,84 @@ describe('JsonDirectoryRepository', () => {
     await repository.remove('alpha');
     expect(await repository.exists('alpha')).toBe(false);
     await expect(repository.remove('alpha')).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it('initialise les référentiels déclarés (seed ou fichier vide) et les persiste', async () => {
+    const seedDoc = sampleDoc('daphne');
+    seedDoc.nodeTypes.push({
+      id: 'Place',
+      label: 'Place',
+      description: '',
+      group: '',
+      color: '#4D7C0F',
+      parentId: null,
+    });
+    seedDoc.nodeTypes.push({
+      id: 'Rank',
+      label: 'Rank',
+      description: '',
+      group: '',
+      color: '#B45309',
+      parentId: null,
+    });
+    seedDoc.referenceLists = [
+      { id: 'places', label: 'Lieux', nodeTypeId: 'Place', hierarchical: true },
+      { id: 'ranks', label: 'Rangs', nodeTypeId: 'Rank', hierarchical: false },
+    ];
+    const { mkdir } = await import('node:fs/promises');
+    await mkdir(path.dirname(seedFile), { recursive: true });
+    await writeFile(seedFile, JSON.stringify(seedDoc));
+    const seedRefDir = path.join(path.dirname(seedFile), 'references', 'daphne');
+    await mkdir(seedRefDir, { recursive: true });
+    const seedReference = {
+      schemaVersion: 1,
+      id: 'places',
+      metamodelId: 'daphne',
+      nodeTypeId: 'Place',
+      revision: 1,
+      updatedAt: '2026-12-18T00:00:00.000Z',
+      items: [
+        {
+          id: 'paris',
+          label: 'Paris',
+          description: '',
+          aliases: [],
+          parentId: null,
+          active: true,
+          externalIds: {},
+          validFrom: null,
+          validTo: null,
+          metadata: {},
+        },
+      ],
+    };
+    await writeFile(path.join(seedRefDir, 'places.json'), JSON.stringify(seedReference));
+
+    const repository = repo(2);
+    await repository.initialize();
+    const places = await repository.readReference('daphne', 'places', 'Place');
+    expect(places.items[0].label).toBe('Paris');
+    const ranks = await repository.readReference('daphne', 'ranks', 'Rank');
+    expect(ranks.items).toEqual([]);
+    expect(await repository.existsReference('daphne', 'inconnu')).toBe(false);
+
+    const updated = {
+      ...places,
+      revision: 2,
+      items: [...places.items, { ...places.items[0], id: 'lyon', label: 'Lyon' }],
+    };
+    await repository.writeReference(updated);
+    expect((await repository.readReference('daphne', 'places', 'Place')).revision).toBe(2);
+
+    await repository.backupReference('daphne', 'places');
+    const backups = await readdir(path.join(backupDir, 'references', 'daphne', 'places'));
+    expect(backups.length).toBe(1);
+
+    await expect(repository.readReference('daphne', 'places', 'Role')).rejects.toThrow(
+      InvalidFileError
+    );
+    await expect(repository.readReference('daphne', 'absente', 'Place')).rejects.toBeInstanceOf(
+      NotFoundError
+    );
   });
 });

@@ -12,6 +12,7 @@ export interface AppConfig {
   webDistDir: string;
   serveStatic: boolean;
   basePath: string;
+  referencesDir: string;
 }
 
 function normalizeBasePath(value: string | undefined): string {
@@ -40,5 +41,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     webDistDir: resolveFromRoot(env.WEB_DIST_DIR, path.join(appRoot, 'web', 'dist')),
     serveStatic: env.SERVE_STATIC !== 'false',
     basePath: normalizeBasePath(env.BASE_PATH),
+    referencesDir: resolveFromRoot(
+      env.METAMODEL_REFERENCES_DIR,
+      path.join(appRoot, 'data', 'references')
+    ),
   };
 }

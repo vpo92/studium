@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "moral-entities",
+  "metamodelId": "daphne",
+  "nodeTypeId": "Moral_entity",
+  "revision": 1,
+  "updatedAt": "2026-12-18T00:00:00.000Z",
+  "items": [
+    {
+      "id": "universite-paris",
+      "label": "Université de Paris",
+      "description": "Université médiévale de Paris",
+      "aliases": [
+        "Studium Parisiense"
+      ],
+      "parentId": null,
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    }
+  ]
+}

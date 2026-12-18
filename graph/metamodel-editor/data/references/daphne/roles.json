@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "roles",
+  "metamodelId": "daphne",
+  "nodeTypeId": "Role",
+  "revision": 2,
+  "updatedAt": "2026-12-18T21:01:58.414Z",
+  "items": []
+}

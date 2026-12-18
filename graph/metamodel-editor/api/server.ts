@@ -7,7 +7,11 @@ try {
   const app = await createApp({ config });
   await app.listen({ port: config.port, host: config.host });
   app.log.info(
-    { dataDir: config.dataDir, webDistDir: config.webDistDir },
+    {
+      dataDir: config.dataDir,
+      referencesDir: config.referencesDir,
+      webDistDir: config.webDistDir,
+    },
     'Éditeur de méta-modèles DAPHNE démarré'
   );
 

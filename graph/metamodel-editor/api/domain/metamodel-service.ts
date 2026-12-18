@@ -156,12 +156,13 @@ export class MetamodelService {
     const id = input?.id;
     this.assertMetamodelId(id);
     const doc: MetamodelDocument = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       id,
       name: typeof input.name === 'string' ? input.name.trim() : (input.name as string),
       description: typeof input.description === 'string' ? input.description : '',
       revision: 1,
       updatedAt: this.now().toISOString(),
+      referenceLists: [],
       nodeTypes: [],
       relationTypes: [],
     };
@@ -226,7 +227,7 @@ export class MetamodelService {
       const updated: MetamodelDocument = {
         ...validated,
         id,
-        schemaVersion: 1,
+        schemaVersion: 2,
         revision: current.revision + 1,
         updatedAt: this.now().toISOString(),
       };
@@ -248,7 +249,7 @@ export class MetamodelService {
       }
       const imported: MetamodelDocument = {
         ...validated,
-        schemaVersion: 1,
+        schemaVersion: 2,
         revision: 1,
         updatedAt: this.now().toISOString(),
       };
@@ -354,13 +355,19 @@ export class MetamodelService {
           relation.target.nodeTypeIds.includes(typeId)
       );
       const children = doc.nodeTypes.filter((node) => node.parentId === typeId);
-      if (blockingRelations.length > 0 || children.length > 0) {
+      const referenceLists = (doc.referenceLists ?? []).filter(
+        (list) => list.nodeTypeId === typeId
+      );
+      if (blockingRelations.length > 0 || children.length > 0 || referenceLists.length > 0) {
         const parts: string[] = [];
         if (blockingRelations.length > 0) {
           parts.push(`relations : ${blockingRelations.map((r) => r.id).join(', ')}`);
         }
         if (children.length > 0) {
           parts.push(`types enfants : ${children.map((n) => n.id).join(', ')}`);
+        }
+        if (referenceLists.length > 0) {
+          parts.push(`référentiels : ${referenceLists.map((l) => l.id).join(', ')}`);
         }
         throw new ConflictError(
           'NODE_TYPE_IN_USE',

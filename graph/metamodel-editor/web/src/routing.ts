@@ -1,10 +1,10 @@
-export type Tab = 'node-types' | 'relation-types' | 'preview';
+export type Tab = 'node-types' | 'relation-types' | 'references' | 'preview';
 
 export type Route =
   | { name: 'metamodels' }
-  | { name: 'metamodel'; id: string; tab: Tab };
+  | { name: 'metamodel'; id: string; tab: Tab; listId?: string };
 
-const TABS: Tab[] = ['node-types', 'relation-types', 'preview'];
+const TABS: Tab[] = ['node-types', 'relation-types', 'references', 'preview'];
 
 export function parseHash(hash: string): Route {
   const cleaned = hash.replace(/^#\/?/, '');
@@ -13,11 +13,19 @@ export function parseHash(hash: string): Route {
     const id = decodeURIComponent(parts[1]);
     const candidate = parts[2] as Tab | undefined;
     const tab: Tab = candidate && TABS.includes(candidate) ? candidate : 'node-types';
-    return { name: 'metamodel', id, tab };
+    const listId =
+      tab === 'references' && parts[3] ? decodeURIComponent(parts[3]) : undefined;
+    return listId
+      ? { name: 'metamodel', id, tab, listId }
+      : { name: 'metamodel', id, tab };
   }
   return { name: 'metamodels' };
 }
 
-export function hashFor(id: string, tab: Tab = 'node-types'): string {
-  return `#/metamodels/${encodeURIComponent(id)}/${tab}`;
+export function hashFor(id: string, tab: Tab = 'node-types', listId?: string): string {
+  const base = `#/metamodels/${encodeURIComponent(id)}/${tab}`;
+  if (tab === 'references' && listId) {
+    return `${base}/${encodeURIComponent(listId)}`;
+  }
+  return base;
 }

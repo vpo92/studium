@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "domains",
+  "metamodelId": "daphne",
+  "nodeTypeId": "Domain",
+  "revision": 1,
+  "updatedAt": "2026-12-18T00:00:00.000Z",
+  "items": [
+    {
+      "id": "arts",
+      "label": "Arts",
+      "description": "Domaine des arts (arts libéraux)",
+      "aliases": [],
+      "parentId": null,
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    }
+  ]
+}

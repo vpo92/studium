@@ -5,6 +5,10 @@ import type {
   MetamodelSummary,
   NodeTypeInput,
   NodeTypePatch,
+  ReferenceItemInput,
+  ReferenceItemPatch,
+  ReferenceListDocument,
+  ReferenceListSummary,
   RelationTypeInput,
   RelationTypePatch,
 } from '../../shared/types.ts';
@@ -268,4 +272,71 @@ export const api = {
     );
     return data;
   },
+
+  async listReferenceLists(metamodelId: string): Promise<ReferenceListSummary[]> {
+    const { data } = await request<{ referenceLists: ReferenceListSummary[] }>(
+      `/api/v1/metamodels/${encodeURIComponent(metamodelId)}/reference-lists`
+    );
+    return data.referenceLists;
+  },
+
+  async getReferenceList(
+    metamodelId: string,
+    listId: string
+  ): Promise<ReferenceListDocument> {
+    const { data } = await request<ReferenceListDocument>(
+      `/api/v1/metamodels/${encodeURIComponent(metamodelId)}/reference-lists/${encodeURIComponent(listId)}`
+    );
+    return data;
+  },
+
+  async createReferenceItem(
+    metamodelId: string,
+    listId: string,
+    input: ReferenceItemInput,
+    revision: number
+  ): Promise<ReferenceListDocument> {
+    const { data } = await request<ReferenceListDocument>(
+      `/api/v1/metamodels/${encodeURIComponent(metamodelId)}/reference-lists/${encodeURIComponent(listId)}/items`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...mutationHeaders(revision) },
+        body: JSON.stringify(input),
+      }
+    );
+    return data;
+  },
+
+  async updateReferenceItem(
+    metamodelId: string,
+    listId: string,
+    itemId: string,
+    patch: ReferenceItemPatch,
+    revision: number
+  ): Promise<ReferenceListDocument> {
+    const { data } = await request<ReferenceListDocument>(
+      `/api/v1/metamodels/${encodeURIComponent(metamodelId)}/reference-lists/${encodeURIComponent(listId)}/items/${encodeURIComponent(itemId)}`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', ...mutationHeaders(revision) },
+        body: JSON.stringify(patch),
+      }
+    );
+    return data;
+  },
+
+  async deleteReferenceItem(
+    metamodelId: string,
+    listId: string,
+    itemId: string,
+    revision: number
+  ): Promise<void> {
+    await request<void>(
+      `/api/v1/metamodels/${encodeURIComponent(metamodelId)}/reference-lists/${encodeURIComponent(listId)}/items/${encodeURIComponent(itemId)}`,
+      {
+        method: 'DELETE',
+        headers: mutationHeaders(revision),
+      }
+    );
+  }
 };

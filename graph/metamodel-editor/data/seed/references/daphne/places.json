@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "places",
+  "metamodelId": "daphne",
+  "nodeTypeId": "Place",
+  "revision": 1,
+  "updatedAt": "2026-12-18T00:00:00.000Z",
+  "items": [
+    {
+      "id": "paris",
+      "label": "Paris",
+      "description": "Ville de Paris",
+      "aliases": [
+        "Lutetia"
+      ],
+      "parentId": null,
+      "active": true,
+      "externalIds": {
+        "geonames": "2988507"
+      },
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    }
+  ]
+}

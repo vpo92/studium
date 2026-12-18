@@ -16,8 +16,8 @@ COPY --from=build /app/api ./api
 COPY --from=build /app/shared ./shared
 COPY --from=build /app/web/dist ./web/dist
 COPY --from=build /app/data/seed ./data/seed
-RUN mkdir -p /app/data/metamodels /app/data/backups && chown -R node:node /app
+RUN mkdir -p /app/data/metamodels /app/data/references /app/data/backups && chown -R node:node /app
 USER node
 EXPOSE 3009
-VOLUME ["/app/data/metamodels", "/app/data/backups"]
+VOLUME ["/app/data/metamodels", "/app/data/references", "/app/data/backups"]
 CMD ["node", "api/server.ts"]

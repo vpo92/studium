@@ -24,4 +24,22 @@ describe('routing IHM', () => {
     expect(hashFor('mon-modele', 'preview')).toBe('#/metamodels/mon-modele/preview');
     expect(parseHash(hashFor('mon-modele', 'preview')).name).toBe('metamodel');
   });
+
+  it('route les référentiels et leur liste active', () => {
+    expect(parseHash('#/metamodels/daphne/references')).toEqual({
+      name: 'metamodel',
+      id: 'daphne',
+      tab: 'references',
+    });
+    const detail = parseHash('#/metamodels/daphne/references/places');
+    expect(detail).toEqual({
+      name: 'metamodel',
+      id: 'daphne',
+      tab: 'references',
+      listId: 'places',
+    });
+    expect(hashFor('daphne', 'references', 'places')).toBe(
+      '#/metamodels/daphne/references/places'
+    );
+  });
 });

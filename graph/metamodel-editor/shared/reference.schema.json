@@ -1,0 +1,150 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://daphne.local/schemas/reference.schema.json",
+  "title": "ReferenceListDocument",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "metamodelId",
+    "nodeTypeId",
+    "revision",
+    "updatedAt",
+    "items"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "$ref": "#/definitions/ReferenceListId" },
+    "metamodelId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+    },
+    "nodeTypeId": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+    },
+    "revision": { "type": "integer", "minimum": 1 },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "items": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/ReferenceItem" }
+    }
+  },
+  "definitions": {
+    "ReferenceListId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+    },
+    "ReferenceItemId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
+    "NullableText": {
+      "anyOf": [
+        { "type": "null" },
+        { "type": "string", "maxLength": 80 }
+      ]
+    },
+    "ReferenceItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "description",
+        "aliases",
+        "parentId",
+        "active",
+        "externalIds",
+        "validFrom",
+        "validTo",
+        "metadata"
+      ],
+      "properties": {
+        "id": { "$ref": "#/definitions/ReferenceItemId" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 500 },
+        "aliases": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 100,
+          "items": { "type": "string", "minLength": 1, "maxLength": 120 }
+        },
+        "parentId": {
+          "anyOf": [
+            { "type": "null" },
+            { "$ref": "#/definitions/ReferenceItemId" }
+          ]
+        },
+        "active": { "type": "boolean" },
+        "externalIds": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "maxLength": 200 }
+        },
+        "validFrom": { "$ref": "#/definitions/NullableText" },
+        "validTo": { "$ref": "#/definitions/NullableText" },
+        "metadata": { "type": "object" }
+      }
+    },
+    "ReferenceItemInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label"],
+      "properties": {
+        "id": { "$ref": "#/definitions/ReferenceItemId" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 500 },
+        "aliases": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 100,
+          "items": { "type": "string", "minLength": 1, "maxLength": 120 }
+        },
+        "parentId": {
+          "anyOf": [
+            { "type": "null" },
+            { "$ref": "#/definitions/ReferenceItemId" }
+          ]
+        },
+        "active": { "type": "boolean" },
+        "externalIds": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "maxLength": 200 }
+        },
+        "validFrom": { "$ref": "#/definitions/NullableText" },
+        "validTo": { "$ref": "#/definitions/NullableText" },
+        "metadata": { "type": "object" }
+      }
+    },
+    "ReferenceItemPatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 500 },
+        "aliases": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 100,
+          "items": { "type": "string", "minLength": 1, "maxLength": 120 }
+        },
+        "parentId": {
+          "anyOf": [
+            { "type": "null" },
+            { "$ref": "#/definitions/ReferenceItemId" }
+          ]
+        },
+        "active": { "type": "boolean" },
+        "externalIds": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "maxLength": 200 }
+        },
+        "validFrom": { "$ref": "#/definitions/NullableText" },
+        "validTo": { "$ref": "#/definitions/NullableText" },
+        "metadata": { "type": "object" }
+      }
+    }
+  }
+}
