@@ -117,6 +117,17 @@
         "metadata": { "type": "object" }
       }
     },
+    "ReferenceListReplace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["items"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/ReferenceItem" }
+        }
+      }
+    },
     "ReferenceItemPatch": {
       "type": "object",
       "additionalProperties": false,

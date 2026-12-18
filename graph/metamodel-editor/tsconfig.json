@@ -15,6 +15,7 @@
   },
   "include": [
     "api/**/*.ts",
+    "scripts/**/*.ts",
     "shared/**/*.ts",
     "web/src/**/*.ts",
     "tests/**/*.ts",

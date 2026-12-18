@@ -544,6 +544,191 @@ describe('API méta-modèles', () => {
     expect(missingList.statusCode).toBe(404);
   });
 
+  it('remplace un référentiel via PUT avec If-Match, validation et sauvegarde', async () => {
+    await createModel('alpha');
+    const { doc } = await getDoc('alpha');
+    const prepared = {
+      ...doc,
+      nodeTypes: [
+        {
+          id: 'Place',
+          label: 'Place',
+          description: '',
+          group: 'Lieu',
+          color: '#4D7C0F',
+          parentId: null,
+        },
+      ],
+      referenceLists: [
+        { id: 'places', label: 'Lieux', nodeTypeId: 'Place', hierarchical: true },
+      ],
+    };
+    const updatedMeta = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/metamodels/alpha',
+      headers: { 'if-match': '"1"' },
+      payload: prepared,
+    });
+    expect(updatedMeta.statusCode).toBe(200);
+
+    const initial = await app.inject({
+      method: 'GET',
+      url: '/api/v1/metamodels/alpha/reference-lists/places',
+    });
+    expect(initial.statusCode).toBe(200);
+    expect(initial.headers.etag).toBe('"1"');
+
+    const item = {
+      id: 'paris',
+      label: 'Paris',
+      description: '',
+      aliases: ['Lutetia'],
+      parentId: null,
+      active: true,
+      externalIds: {},
+      validFrom: null,
+      validTo: null,
+      metadata: {
+        extraction: {
+          version: 1,
+          source: 'mongodb:studium.prosopography',
+          occurrences: 12,
+          fields: { 'origin.birthPlace': 7 },
+          sampleReferences: ['1', '2'],
+          extractedAt: '2026-12-18T00:00:00.000Z',
+        },
+      },
+    };
+
+    const missingHeader = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/metamodels/alpha/reference-lists/places',
+      payload: { items: [item] },
+    });
+    expect(missingHeader.statusCode).toBe(428);
+
+    const stale = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/metamodels/alpha/reference-lists/places',
+      headers: { 'if-match': '"0"' },
+      payload: { items: [item] },
+    });
+    expect(stale.statusCode).toBe(412);
+
+    const replaced = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/metamodels/alpha/reference-lists/places',
+      headers: { 'if-match': '"1"' },
+      payload: { items: [item, { ...item, id: 'lyon', label: 'Lyon' }] },
+    });
+    expect(replaced.statusCode).toBe(200);
+    expect(replaced.headers.etag).toBe('"2"');
+    expect(replaced.json().items).toHaveLength(2);
+    expect(replaced.json().items[0].metadata.extraction.occurrences).toBe(12);
+
+    const onDisk = JSON.parse(
+      await readFile(path.join(referencesDir, 'alpha', 'places.json'), 'utf8')
+    );
+    expect(onDisk.revision).toBe(2);
+    expect(onDisk.items.map((entry: { id: string }) => entry.id)).toEqual(['paris', 'lyon']);
+    const backups = await readdir(path.join(backupDir, 'references', 'alpha', 'places'));
+    expect(backups.length).toBeGreaterThanOrEqual(1);
+
+    const invalid = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/metamodels/alpha/reference-lists/places',
+      headers: { 'if-match': '"2"' },
+      payload: {
+        items: [item, { ...item }],
+      },
+    });
+    expect(invalid.statusCode).toBe(422);
+    expect(invalid.json().errors.map((e: { code: string }) => e.code)).toContain(
+      'DUPLICATE_REFERENCE_ITEM_ID'
+    );
+
+    const unknownParent = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/metamodels/alpha/reference-lists/places',
+      headers: { 'if-match': '"2"' },
+      payload: {
+        items: [{ ...item, parentId: 'inconnu' }],
+      },
+    });
+    expect(unknownParent.statusCode).toBe(422);
+    expect(unknownParent.json().errors.map((e: { code: string }) => e.code)).toContain(
+      'UNKNOWN_REFERENCE_PARENT'
+    );
+  });
+
+  it('accepte un remplacement de référentiel volumineux via la limite dédiée', async () => {
+    await createModel('alpha');
+    const { doc } = await getDoc('alpha');
+    const prepared = {
+      ...doc,
+      nodeTypes: [
+        {
+          id: 'Place',
+          label: 'Place',
+          description: '',
+          group: 'Lieu',
+          color: '#4D7C0F',
+          parentId: null,
+        },
+      ],
+      referenceLists: [
+        { id: 'places', label: 'Lieux', nodeTypeId: 'Place', hierarchical: true },
+      ],
+    };
+    await app.inject({
+      method: 'PUT',
+      url: '/api/v1/metamodels/alpha',
+      headers: { 'if-match': '"1"' },
+      payload: prepared,
+    });
+
+    const largeItem = {
+      id: 'paris',
+      label: 'Paris',
+      description: '',
+      aliases: [],
+      parentId: null,
+      active: true,
+      externalIds: {},
+      validFrom: null,
+      validTo: null,
+      metadata: {
+        extraction: { occurrences: 1, fields: {}, extractedAt: '2026-12-18T00:00:00.000Z' },
+        padding: 'x'.repeat(1_200_000),
+      },
+    };
+    const payload = JSON.stringify({ items: [largeItem] });
+    expect(payload.length).toBeGreaterThan(1024 * 1024);
+
+    const replaced = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/metamodels/alpha/reference-lists/places',
+      headers: { 'content-type': 'application/json', 'if-match': '"1"' },
+      payload,
+    });
+    expect(replaced.statusCode).toBe(200);
+    expect(replaced.headers.etag).toBe('"2"');
+    expect(replaced.json().items).toHaveLength(1);
+
+    const tooLarge = await app.inject({
+      method: 'POST',
+      url: '/api/v1/metamodels/alpha/node-types',
+      headers: { 'content-type': 'application/json', 'if-match': '"2"' },
+      payload: JSON.stringify({
+        id: 'Person',
+        label: 'Person',
+        description: 'x'.repeat(1_100_000),
+      }),
+    });
+    expect(tooLarge.statusCode).toBe(413);
+    expect(tooLarge.json().title).toBe('Requête trop volumineuse');
+  });
+
   it('sérialise les écritures concurrentes sur un même méta-modèle', async () => {
     await createModel('alpha');
     const [a, b] = await Promise.all([

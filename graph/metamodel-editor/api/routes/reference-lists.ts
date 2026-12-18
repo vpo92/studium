@@ -1,9 +1,16 @@
 import type { FastifyInstance } from 'fastify';
-import type { ReferenceItemInput, ReferenceItemPatch } from '../../shared/types.ts';
+import type {
+  ReferenceItem,
+  ReferenceItemInput,
+  ReferenceItemPatch,
+  ReferenceListDocument,
+} from '../../shared/types.ts';
 import type { ReferenceService } from '../domain/reference-service.ts';
 import { parseIfMatch, setEtag } from './helpers.ts';
 
 const SCHEMA_BASE = 'https://daphne.local/schemas/reference.schema.json';
+/** Limite dédiée au remplacement en lot d'un référentiel (le bodyLimit global reste 1 Mo). */
+export const REFERENCE_REPLACE_BODY_LIMIT = 16 * 1024 * 1024;
 
 export function registerReferenceRoutes(
   app: FastifyInstance,
@@ -31,6 +38,26 @@ export function registerReferenceRoutes(
       const doc = await service.getReferenceList(request.params.metamodelId, request.params.listId);
       setEtag(reply, doc.revision);
       return { listId: doc.id, revision: doc.revision, items: doc.items };
+    }
+  );
+
+  app.put<{ Params: { metamodelId: string; listId: string }; Body: { items: ReferenceItem[] } }>(
+    '/api/v1/metamodels/:metamodelId/reference-lists/:listId',
+    {
+      bodyLimit: REFERENCE_REPLACE_BODY_LIMIT,
+      schema: {
+        body: { $ref: `${SCHEMA_BASE}#/definitions/ReferenceListReplace` },
+      },
+    },
+    async (request, reply) => {
+      const doc = await service.replaceReferenceItems(
+        request.params.metamodelId,
+        request.params.listId,
+        request.body.items,
+        parseIfMatch(request.headers['if-match'])
+      );
+      setEtag(reply, doc.revision);
+      return doc;
     }
   );
 

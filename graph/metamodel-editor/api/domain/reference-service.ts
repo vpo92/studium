@@ -157,6 +157,43 @@ export class ReferenceService {
     return this.ensureReference(metamodelId, list);
   }
 
+  /**
+   * Remplace l'ensemble des valeurs d'un référentiel (synchronisation en lot).
+   * Contrôle optimiste sur la révision du référentiel, sauvegarde puis écriture atomique.
+   */
+  async replaceReferenceItems(
+    metamodelId: string,
+    listId: string,
+    items: ReferenceItem[],
+    expectedRevision: number | undefined
+  ): Promise<ReferenceListDocument> {
+    const { list } = await this.resolve(metamodelId, listId);
+    const expected = this.expectation(metamodelId, list);
+    return this.withLock(this.key(metamodelId, listId), async () => {
+      const exists = await this.repo.existsReference(metamodelId, listId);
+      const current = exists
+        ? await this.repo.readReference(metamodelId, listId, list.nodeTypeId)
+        : assertValidReferenceDocument(
+            this.emptyDocument(metamodelId, list, this.now().toISOString()),
+            expected
+          );
+      this.checkRevision(current, expectedRevision);
+      const normalizedItems = items.map((item) =>
+        normalizeReferenceItemInput(item as unknown as Record<string, unknown>)
+      );
+      const candidate: ReferenceListDocument = {
+        ...current,
+        revision: current.revision + 1,
+        updatedAt: this.now().toISOString(),
+        items: normalizedItems,
+      };
+      const validated = this.validateCandidate(candidate, expected);
+      if (exists) await this.repo.backupReference(metamodelId, listId);
+      await this.repo.writeReference(validated);
+      return validated;
+    });
+  }
+
   async getReferenceItem(
     metamodelId: string,
     listId: string,

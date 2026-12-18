@@ -530,6 +530,7 @@ Tous les chemins sont préfixés par `/api/v1/metamodels/:metamodelId/reference-
 |---|---|---|---|---|
 | GET | `/` | Lister les référentiels déclarés (révision, compteurs actifs/total) | — | `200` |
 | GET | `/:listId` | Document complet du référentiel | — | `200`, `ETag`, `404`, `422` |
+| PUT | `/:listId` | Remplacer toutes les valeurs du référentiel (synchronisation en lot) | `{items: ReferenceItem[]}` + `If-Match` (révision du référentiel) | `200`, `ETag`, `404`, `412`, `413`, `422`, `428` |
 | GET | `/:listId/items` | Lister les valeurs | — | `200`, `ETag` |
 | POST | `/:listId/items` | Créer une valeur | `ReferenceItemInput` + `If-Match` (révision du référentiel) | `201` + `Location`, `ETag`, `412`, `422`, `428` |
 | GET | `/:listId/items/:itemId` | Détail d'une valeur | — | `200`, `404` |
@@ -541,6 +542,7 @@ Tous les chemins sont préfixés par `/api/v1/metamodels/:metamodelId/reference-
 - Chaque suppression de valeur sauvegarde le référentiel dans `data/backups/references/<metamodelId>/<listId>/` avant écriture.
 - La suppression d'une valeur parente est refusée (`409 REFERENCE_ITEM_IN_USE`) tant que des valeurs ont `parentId` pointant vers elle.
 - Les types de champs spécifiques (coordonnées, ordre…) sont laissés dans `metadata` (objet JSON libre) en V1 ; import/export CSV différé.
+- Le script `scripts/extract-reference-lists.ts` (`npm run refs:extract`, dry-run par défaut ; `--apply` via l'API) alimente `places` et `moral-entities` depuis la collection MongoDB `prosopography` (lecture seule) : extraction de `origin.birthPlace`, `origin.diocese`, `*.meta.places` et `*.meta.institutions`, normalisation/regroupement des variantes, fusion idempotente préservant les champs manuels. Les nouveaux items sont créés à plat (`parentId: null`) ; les rapports JSON/Markdown sont écrits dans `data/reports/`.
 
 Règles transverses :
 
@@ -724,7 +726,7 @@ Application monopage organisée autour du **méta-modèle sélectionné**. Route
 ### 9.2 Sécurité
 
 - Écriture limitée au répertoire `METAMODEL_DATA_DIR` : `:metamodelId` est validé par `^[a-z][a-z0-9_-]{0,63}$`, le chemin résolu est vérifié comme étant bien un enfant direct de `METAMODEL_DATA_DIR` (protection contre la traversée de chemin `../` et les séparateurs). Aucun chemin de fichier n'est accepté depuis le client.
-- Taille maximale du corps JSON : 1 Mo (`bodyLimit` Fastify).
+- Taille maximale du corps JSON : 1 Mo par défaut (`bodyLimit` Fastify), sauf `PUT /api/v1/metamodels/:id/reference-lists/:listId` limité à 16 Mo pour les synchronisations en lot volumineuses (référentiels complets).
 - Validation stricte : schémas avec `additionalProperties: false` pour les corps de requête.
 - En-têtes de sécurité de base (`Content-Security-Policy` restreinte sans CDN, `X-Content-Type-Options: nosniff`, `Referrer-Policy`).
 - Pas d'authentification intégrée en V1 ; recommandation de déployer derrière un reverse proxy authentifié (SSO/basic auth) si exposé hors localhost. Ce point est à confirmer.

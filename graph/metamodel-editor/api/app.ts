@@ -170,6 +170,14 @@ export async function createApp(options: CreateAppOptions = {}): Promise<Fastify
     const status = error.statusCode ?? 500;
     if (status >= 500) request.log.error({ err: error }, 'Erreur non gérée');
     const isBadJson = error.code === 'FST_ERR_CTP_INVALID_JSON_BODY';
+    const title =
+      status === 400
+        ? 'Requête malformée'
+        : status === 413
+          ? 'Requête trop volumineuse'
+          : status >= 500
+            ? 'Erreur interne'
+            : 'Requête invalide';
     reply
       .code(status)
       .type('application/problem+json')
@@ -177,7 +185,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<Fastify
         problemBody(
           status,
           isBadJson ? 'INVALID_JSON' : error.code ?? 'INTERNAL_ERROR',
-          status === 400 ? 'Requête malformée' : 'Erreur interne',
+          title,
           status >= 500 ? 'Une erreur interne est survenue.' : error.message,
           `https://daphne.local/problems/${(error.code ?? 'error').toLowerCase()}`
         )

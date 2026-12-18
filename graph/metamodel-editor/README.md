@@ -40,6 +40,33 @@ npm run typecheck  # vérification TypeScript
 npm run build      # build de l'IHM dans web/dist
 ```
 
+## Extraction des référentiels depuis MongoDB
+
+Le script `scripts/extract-reference-lists.ts` parcourt la collection `prosopography` (lecture seule, projection sans `raw`), extrait les lieux (`places`) et les personnes morales (`moral-entities`), normalise/dédoublonne les variantes, puis fusionne le résultat dans les référentiels DAPHNE **via l’API HTTP** (`PUT /api/v1/metamodels/daphne/reference-lists/:listId`) :
+
+- lieux : `origin.birthPlace`, `origin.diocese` et tous les `*.meta.places` ;
+- personnes morales : tous les `*.meta.institutions` (le nettoyage éditorial des candidats bruités se fait ensuite dans l’IHM) ;
+- libellés d’affichage les plus fréquents, autres variantes en `aliases`, ids slugs ASCII stables ;
+- nouveaux items à plat (`parentId: null`), items existants conservés, champs manuels (`label`, `description`, `active`, `parentId`, `externalIds`, `validFrom`, `validTo`) préservés ;
+- aucun item supprimé si absent de MongoDB ; ré-exécution idempotente (le timestamp `extractedAt` n’entraîne pas de nouvelle révision si rien d’autre ne change) ;
+- métadonnées d’extraction dans `metadata.extraction` (source, occurrences, champs, échantillon de références, date).
+
+Le mode par défaut est un **dry-run** (aucun `PUT`) avec écriture d’un rapport JSON + Markdown dans `data/reports/` (ignoré par git). L’API doit être démarrée pour les deux modes (lecture des référentiels et écriture en mode `--apply`).
+
+```bash
+# Dry-run (rapport uniquement)
+npm run refs:extract
+
+# Application réelle via l'API (sauvegarde + incrément de révision)
+npm run refs:extract:apply -- --metamodel daphne
+
+# Options utiles
+npm run refs:extract -- --lists places,moral-entities --limit 100
+npm run refs:extract -- --mongo-uri mongodb://studium_mongo:27017/studium --db studium --api-url http://127.0.0.1:3009
+```
+
+Variables d’environnement : `MONGODB_CONNECTION_STRING` (prioritaire, comme l’API), `MONGO_URL`, ou `MONGODB_URI` — lus dans l’environnement puis dans `api/.env` / `.env` à la racine / `.env` courant comme le fait l’API. Sans URL configurée, le script détecte automatiquement l’instance accessible parmi les URLs de la stack : `mongodb://studium_mongo:27017/studium` (racine `docker-compose.yml`), `mongodb://mongodb:27017/studium` (`api/docker-compose.yml`), puis `mongodb://localhost:27017/studium` (`api/.env.example` / batch). Autres variables : `MONGODB_DB` (défaut : base de l’URI ou `studium`), `DAPHNE_API_URL` (défaut : `http://127.0.0.1:${PORT:-3009}`), `PROSOPOGRAPHY_COLLECTION` (défaut `prosopography`), `REFERENCE_REPORT_DIR` (défaut `data/reports`). Voir `npm run refs:extract -- --help`. En cas de conflit de révision (`412`), le script relit le référentiel et retente la fusion jusqu’à 3 fois.
+
 ## Configuration
 
 | Variable | Défaut | Rôle |
@@ -89,6 +116,7 @@ Base : `/api/v1`. Toutes les routes sont scopées par `:metamodelId` et écriven
 | GET/PATCH/DELETE | `/metamodels/:id/relation-types/:relationId` | Lire / modifier / supprimer un type de relation |
 | GET | `/metamodels/:id/reference-lists` | Lister les référentiels déclarés (révision, compteurs) |
 | GET | `/metamodels/:id/reference-lists/:listId` | Document complet d’un référentiel (`ETag`) |
+| PUT | `/metamodels/:id/reference-lists/:listId` | Remplacer toutes les valeurs d’un référentiel (`If-Match` sur la révision du référentiel, corps jusqu’à 16 Mo) |
 | GET | `/metamodels/:id/reference-lists/:listId/items` | Lister les valeurs (`ETag`) |
 | POST | `/metamodels/:id/reference-lists/:listId/items` | Créer une valeur (`If-Match` sur la révision du référentiel) |
 | GET/PATCH/DELETE | `/metamodels/:id/reference-lists/:listId/items/:itemId` | Lire / modifier / supprimer une valeur |
@@ -120,11 +148,13 @@ curl -X PATCH http://127.0.0.1:3009/api/v1/metamodels/daphne/relation-types/Part
 ```text
 metamodel-editor/
 ├── shared/          # JSON Schemas et types partagés
+├── scripts/         # Extraction des référentiels depuis MongoDB (npm run refs:extract)
 ├── data/
 │   ├── seed/        # seed versionné daphne.json + seed/references/daphne/*.json
 │   ├── metamodels/  # 1 méta-modèle = 1 fichier JSON sur disque
 │   ├── references/  # 1 référentiel = 1 fichier <metamodelId>/<listId>.json
-│   └── backups/     # sauvegardes par méta-modèle et par référentiel
+│   ├── backups/     # sauvegardes par méta-modèle et par référentiel
+│   └── reports/     # rapports d'extraction (ignorés par git)
 ├── api/             # Fastify : routes, domaine, stockage fichiers
 ├── web/             # IHM Vite/TypeScript (src, dist)
 └── tests/           # tests Vitest
