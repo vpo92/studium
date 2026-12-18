@@ -1,7 +1,7 @@
 *.DS_STORE*
 node_modules
 
-# Secrets locaux (identifiants Neo4j, etc.)
+# Secrets locaux (identifiants, etc.)
 .env
 api/.env
 

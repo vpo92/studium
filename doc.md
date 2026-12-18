@@ -160,7 +160,6 @@ graph TB
         PROSO -->|"GET /:reference"| findByRef
         PROSO -->|"DELETE /:reference"| remove
         PROSO -->|"POST /parse-text"| convertFromText
-        PROSO -->|"POST /initGraph"| initGraph
     end
 
     subgraph "Auth Routes"
@@ -183,7 +182,6 @@ classDiagram
         +remove(reference)
         +convertFromText(text)
         +convertSearchRequestToMongoRequest(request)
-        +initGraph()
         +backupAll()
         +initReferenceSeq()
         +updateGeoMS(prosopography)
@@ -610,14 +608,12 @@ flowchart LR
 | **Prosopography** | `GET` | `/prosopography` | Liste toutes les fiches |
 | | `POST` | `/prosopography` | Crée une fiche |
 | | `GET` | `/prosopography/:reference` | Récupère une fiche |
-| | `GET` | `/prosopography/:reference/graph` | Graphe Neo4j de la personne (profondeur 1, `?depth=` optionnel) |
 | | `DELETE` | `/prosopography/:reference` | Supprime une fiche |
 | | `GET` | `/prosopography/search/:text` | Recherche textuelle |
 | | `POST` | `/prosopography/search/advanced` | Recherche avancée |
 | | `GET` | `/prosopography/index/:letter` | Index alphabétique |
 | | `GET` | `/prosopography/all-ids` | Tous les IDs |
 | | `POST` | `/prosopography/parse-text` | Parse un texte brut |
-| | `POST` | `/prosopography/initGraph` | Agrégation graphe |
 | | `POST` | `/prosopography/seq/init` | Init séquence |
 | | `GET` | `/prosopography/seq/current` | Séquence courante |
 | **Auth** | `POST` | `/auth/login` | Authentification |

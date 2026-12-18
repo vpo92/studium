@@ -55,10 +55,6 @@ function isFeatureEnabled($name, $default = false){
     return $parsed === null ? $default : $parsed;
 }
 
-function isGraphEnabled(){
-    return isFeatureEnabled("GRAPH");
-}
-
 function getFieldFromForm($name, $default = null){
     return isset($_POST[$name])?$_POST[$name]:(isset($_GET[$name])?$_GET[$name]:$default);
 }

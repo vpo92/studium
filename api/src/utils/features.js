@@ -23,7 +23,7 @@ function loadEnvironment() {
   envLoaded = true;
   try {
     // Réutilise le chargeur `.env` existant (api/.env, .env racine, ...).
-    require('../services/graph/config').loadDefaultEnv();
+    require('./env').loadDefaultEnv();
   } catch (err) {
     // Les variables d'environnement du processus restent utilisables.
   }
@@ -55,15 +55,7 @@ function isFeatureEnabled(featureName, defaultValue = false) {
   return parseBoolean(process.env[envName], defaultValue);
 }
 
-/**
- * Active ou désactive les endpoints de graphe (`FEAT_GRAPH`).
- */
-function isGraphEnabled() {
-  return isFeatureEnabled('GRAPH');
-}
-
 module.exports = {
   parseBoolean,
   isFeatureEnabled,
-  isGraphEnabled,
 };
