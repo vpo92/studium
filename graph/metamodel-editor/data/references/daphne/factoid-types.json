@@ -3,8 +3,8 @@
   "id": "factoid-types",
   "metamodelId": "daphne",
   "nodeTypeId": "FactoidType",
-  "revision": 1,
-  "updatedAt": "2026-12-18T00:00:00.000Z",
+  "revision": 5,
+  "updatedAt": "2026-12-18T22:35:58.803Z",
   "items": [
     {
       "id": "naissance",
@@ -60,6 +60,42 @@
       "description": "",
       "aliases": [],
       "parentId": null,
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "carriere",
+      "label": "Carrière",
+      "description": "",
+      "aliases": [],
+      "parentId": null,
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "carriere_professionnelle",
+      "label": "Carrière Professionnelle",
+      "description": "",
+      "aliases": [],
+      "parentId": "carriere",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {}
+    },
+    {
+      "id": "carriere_ecclesiastique",
+      "label": "Carrière Ecclésiastique",
+      "description": "",
+      "aliases": [],
+      "parentId": "carriere",
       "active": true,
       "externalIds": {},
       "validFrom": null,
