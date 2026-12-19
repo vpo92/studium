@@ -3,6 +3,7 @@ web/dist
 data/metamodels
 data/references
 data/backups
+data/reports
 tests
 *.log
 .git

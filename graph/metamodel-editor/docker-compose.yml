@@ -1,0 +1,21 @@
+services:
+  metamodel_editor:
+    image: ${METAMODEL_EDITOR_IMAGE:-ghcr.io/vpo92/studium/metamodel-editor:latest}
+    container_name: "studium_metamodel_editor"
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-3009}:3009"
+    environment:
+      - NODE_ENV=production
+      - HOST=0.0.0.0
+      - PORT=3009
+      # Préfixe public du reverse proxy (ex. /proxy/3009). Vide = service à la racine.
+      - BASE_PATH=${BASE_PATH:-/proxy/3009}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - METAMODEL_BACKUP_KEEP=${METAMODEL_BACKUP_KEEP:-20}
+    volumes:
+      # Données persistantes de l'éditeur (fichiers JSON lisibles sur l'hôte).
+      # Les répertoires sont créés et seedés au premier démarrage s'ils sont vides.
+      - ./data/metamodels:/app/data/metamodels
+      - ./data/references:/app/data/references
+      - ./data/backups:/app/data/backups

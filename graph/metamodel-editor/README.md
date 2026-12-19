@@ -85,6 +85,27 @@ Variables d’environnement : `MONGODB_CONNECTION_STRING` (prioritaire, comme l�
 
 ## Docker
 
+### Compose (recommandé)
+
+Images publiées par les actions CI : `ghcr.io/vpo92/studium/metamodel-editor:latest` (GitHub) et `ci.vincentpoupet.fr/vincent/studium/metamodel-editor:latest` (Gitea).
+
+```bash
+cd graph/metamodel-editor
+docker compose up -d
+```
+
+Le service expose le port `3009` et monte les données du dépôt (`./data/metamodels`, `./data/references`, `./data/backups`). Variables utiles (fichier `.env` à côté du compose ou environnement) :
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `HOST_PORT` | `3009` | Port publié sur l'hôte. |
+| `BASE_PATH` | `/proxy/3009` | Préfixe public du reverse proxy (vide pour servi à la racine). |
+| `METAMODEL_EDITOR_IMAGE` | `ghcr.io/vpo92/studium/metamodel-editor:latest` | Image utilisée (ex. registre Gitea). |
+| `METAMODEL_BACKUP_KEEP` | `20` | Nombre de sauvegardes conservées. |
+| `LOG_LEVEL` | `info` | Niveau de logs. |
+
+### Build local
+
 ```bash
 docker build -t daphne-metamodel-editor .
 docker run --rm -p 3009:3009 \
