@@ -8,6 +8,7 @@ import {
   findConflicts,
   mergeCandidatesIntoItems,
   normalizeKey,
+  organizeMoralEntityItems,
   slugifyCandidate,
 } from '../../scripts/lib/reference-extraction.ts';
 
@@ -98,7 +99,7 @@ describe('extraction des référentiels depuis les fiches prosopographiques', ()
 
     const extraction = finalizeExtraction(state);
     expect(extraction.documentsScanned).toBe(2);
-    expect(extraction.rejectedCount).toBe(0);
+    expect(extraction.rejectedCount).toBe(3);
 
     const places = extraction.candidates.place;
     expect(places[0].label).toBe('Paris');
@@ -127,17 +128,35 @@ describe('extraction des référentiels depuis les fiches prosopographiques', ()
 
     const moralEntities = extraction.candidates['moral-entity'];
     expect(moralEntities.map((candidate) => candidate.label).sort()).toEqual([
-      'Sainte-Geneviève',
-      'Théologie',
+      'Diocèse de Rome',
+      'Faculté de Théologie',
+      'Université de Paris',
     ]);
-    const theologie = moralEntities.find((candidate) => candidate.label === 'Théologie');
-    expect(theologie).toMatchObject({
+    const diocese = moralEntities.find((candidate) => candidate.label === 'Diocèse de Rome');
+    expect(diocese).toMatchObject({
+      institutionType: 'diocese',
+      typeSource: 'text-pattern',
+      occurrences: 1,
+      references: ['22945'],
+    });
+    const faculte = moralEntities.find((candidate) => candidate.label === 'Faculté de Théologie');
+    expect(faculte).toMatchObject({
+      institutionType: 'faculte',
+      typeSource: 'text-pattern',
+      occurrences: 1,
+      references: ['22945'],
+    });
+    const universite = moralEntities.find((candidate) => candidate.label === 'Université de Paris');
+    expect(universite).toMatchObject({
+      institutionType: 'universite',
+      typeSource: 'field',
       occurrences: 2,
       referenceCount: 2,
       references: ['10091', '22945'],
     });
+    expect(universite?.fields).toEqual({ 'curriculum.university': 2 });
 
-    expect(findConflicts(places, moralEntities)).toEqual([]);
+    expect(findConflicts(places, moralEntities)).toEqual(['Diocèse de Rome']);
   });
 
   it('signale les candidats présents à la fois dans les deux familles et les rejets', () => {
@@ -148,14 +167,109 @@ describe('extraction des référentiels depuis les fiches prosopographiques', ()
       b: { value: 'y', meta: { places: ['a'.repeat(121)] } },
     });
     const extraction = finalizeExtraction(state);
-    expect(extraction.rejectedCount).toBe(2);
+    expect(extraction.rejectedCount).toBe(3);
     expect(extraction.rejected.map((rejected) => rejected.reason)).toEqual([
       'EMPTY',
       'TOO_LONG',
+      'PLACE_CONFLICT',
     ]);
+    expect(extraction.candidates['moral-entity']).toEqual([]);
     expect(
       findConflicts(extraction.candidates.place, extraction.candidates['moral-entity'])
-    ).toEqual(['Rome']);
+    ).toEqual([]);
+  });
+
+  it('type les institutions depuis leur champ et le contexte textuel, et ignore les jetons nus', () => {
+    const state = createAccumulator();
+    extractFromDocument(state, {
+      reference: '500',
+      origin: {
+        diocese: { value: 'Diocèse de Chartres.', meta: { institutions: ['Chartres.'] } },
+      },
+      curriculum: {
+        university: {
+          value: 'Paris (Nation de France ) %1403%.',
+          meta: { places: ['Paris'], institutions: ['France'] },
+        },
+        universityCollege: {
+          value: 'Boursier grammairien au collège de Navarre à Paris en %1315% ;',
+          meta: { places: ['Paris'], institutions: ['Navarre'] },
+        },
+      },
+      ecclesiasticalCareer: {
+        regularOrder: {
+          value: "O.S.B. : moine bénédictin de l'abbaye de Marmoutier au diocèse de Tours en %1403% ;",
+          meta: { institutions: ['Marmoutier', 'Tours)'] },
+        },
+        secularPosition: {
+          value: 'Curé de Paris (Saint-Jacques de la Boucherie) %1407-1417% ;',
+          meta: { institutions: ['Paris'] },
+        },
+      },
+      professionalCareer: {
+        universityFunction: {
+          value: 'Paris (Faculté de Décret : lecteur des Décrétales (L. I) en %1415%) ;',
+          meta: { places: ['Paris'], institutions: ['Décret', 'Décrétales'] },
+        },
+      },
+    });
+    extractFromDocument(state, {
+      reference: '501',
+      origin: { diocese: { value: 'Diocèse de X', meta: { institutions: ['Le=Mans'] } } },
+      curriculum: {
+        universityCollege: {
+          value: 'Couvent (franciscain) de Paris (Cordeliers) ;',
+          meta: { places: ['Cordeliers'], institutions: ['Paris'] },
+        },
+      },
+      bibliography: { otherBases: { value: '17', meta: { institutions: ['17', '4', '46-2214144'] } } },
+      travels: {
+        travels: {
+          value: 'Voyage (motif universitaire) à Paris',
+          meta: { places: ['Paris'], institutions: ['France'] },
+        },
+      },
+    });
+
+    const extraction = finalizeExtraction(state);
+    const labels = extraction.candidates['moral-entity'].map((candidate) => candidate.label).sort();
+    expect(labels).toEqual([
+      'Abbaye de Marmoutier',
+      'Collège de Navarre',
+      'Couvent des Cordeliers',
+      'Diocèse de Chartres',
+      'Diocèse de Tours',
+      'Diocèse du Mans',
+      'Faculté de Décret',
+      'Nation de France',
+      'Ordre de Saint-Benoît',
+      'Ordre des Frères mineurs',
+      'Paroisse de Saint-Jacques de la Boucherie',
+      'Université de Paris',
+    ]);
+    const byLabel = new Map(
+      extraction.candidates['moral-entity'].map((candidate) => [candidate.label, candidate])
+    );
+    expect(byLabel.get('Diocèse de Chartres')).toMatchObject({
+      institutionType: 'diocese',
+      aliases: ['Chartres'],
+    });
+    expect(byLabel.get('Diocèse du Mans')).toMatchObject({
+      institutionType: 'diocese',
+      aliases: ['Le Mans'],
+    });
+    expect(byLabel.get('Collège de Navarre')).toMatchObject({ institutionType: 'college' });
+    expect(byLabel.get('Couvent des Cordeliers')).toMatchObject({ institutionType: 'couvent' });
+    expect(byLabel.get('Paroisse de Saint-Jacques de la Boucherie')).toMatchObject({
+      institutionType: 'paroisse',
+    });
+    expect(byLabel.get('Faculté de Décret')).toMatchObject({ institutionType: 'faculte' });
+    expect(byLabel.get('Université de Paris')).toMatchObject({ institutionType: 'universite' });
+    expect(byLabel.has('Décret')).toBe(false);
+    expect(byLabel.has('Décrétales')).toBe(false);
+    expect(byLabel.has('France')).toBe(false);
+    expect(byLabel.has('17')).toBe(false);
+    expect(extraction.rejected.every((rejected) => rejected.reason !== 'FIELD_EXCLUDED')).toBe(true);
   });
 });
 
@@ -245,8 +359,10 @@ describe('fusion dans les référentiels existants', () => {
       externalIds: {},
       validFrom: null,
       validTo: null,
+      metadata: { institutionType: 'universite' },
     });
     expect(universite?.metadata.extraction).toMatchObject({
+      version: 2,
       source: sourceLabel,
       occurrences: 3,
       sampleReferences: ['10', '11', '12'],
@@ -338,6 +454,54 @@ describe('fusion dans les référentiels existants', () => {
       extractedAt: '2026-12-19T12:00:00.000Z',
     });
     expect(third.items).toEqual(second.items);
+  });
+
+  it('regroupe les personnes morales typées sous des catégories sans écraser une hiérarchie manuelle', () => {
+    const state = createAccumulator();
+    extractFromDocument(state, {
+      reference: '1',
+      origin: { diocese: { value: 'Diocèse de Chartres' } },
+      curriculum: {
+        university: {
+          value: 'Université de Paris',
+          meta: { places: ['Paris'] },
+        },
+      },
+    });
+    const extraction = finalizeExtraction(state);
+    const merged = mergeCandidatesIntoItems(
+      [],
+      extraction.candidates['moral-entity'],
+      { sourceLabel, extractedAt: '2026-12-18T10:00:00.000Z' }
+    );
+    const manual = existingItem({
+      id: 'institution-manuelle',
+      label: 'Institution manuelle',
+      metadata: { institutionType: 'college' },
+      parentId: 'parent-manuel',
+    });
+    const items = organizeMoralEntityItems([...merged.items, manual]);
+    const groups = items.filter((item) => item.metadata.grouping === true);
+    expect(groups.map((group) => group.id)).toEqual([
+      'groupe-universites-facultes',
+      'groupe-dioceses',
+    ]);
+    const diocese = items.find((item) => item.label === 'Diocèse de Chartres');
+    const universite = items.find((item) => item.label === 'Université de Paris');
+    expect(diocese).toMatchObject({
+      id: 'diocese-de-chartres',
+      parentId: 'groupe-dioceses',
+      metadata: { institutionType: 'diocese' },
+    });
+    expect(universite).toMatchObject({
+      id: 'universite-de-paris',
+      parentId: 'groupe-universites-facultes',
+      metadata: { institutionType: 'universite' },
+    });
+    expect(items.find((item) => item.id === 'institution-manuelle')?.parentId).toBe(
+      'parent-manuel'
+    );
+    expect(organizeMoralEntityItems(items)).toEqual(items);
   });
 
   it('gère les rapprochements et les collisions de slug', () => {

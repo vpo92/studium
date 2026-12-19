@@ -18,6 +18,7 @@ import {
   finalizeExtraction,
   findConflicts,
   mergeCandidatesIntoItems,
+  organizeMoralEntityItems,
 } from './lib/reference-extraction.ts';
 
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -494,15 +495,19 @@ async function main(): Promise<void> {
       sourceLabel,
       extractedAt,
     });
+    let mergedItems = kind === 'moral-entity' ? organizeMoralEntityItems(merge.items) : merge.items;
     let applied = false;
+    const needsWrite = (): boolean =>
+      merge.stats.added + merge.stats.updated > 0 ||
+      JSON.stringify(currentDoc.items) !== JSON.stringify(mergedItems);
 
-    if (resolved.apply && merge.stats.added + merge.stats.updated > 0) {
+    if (resolved.apply && needsWrite()) {
       for (let attempt = 1; attempt <= 3; attempt += 1) {
         const result = await replaceReferenceList(
           resolved.apiUrl,
           resolved.metamodelId,
           listId,
-          merge.items,
+          mergedItems,
           currentEtag
         );
         if (result.conflict) {
@@ -520,7 +525,9 @@ async function main(): Promise<void> {
             sourceLabel,
             extractedAt,
           });
-          if (merge.stats.added + merge.stats.updated === 0) break;
+          mergedItems =
+            kind === 'moral-entity' ? organizeMoralEntityItems(merge.items) : merge.items;
+          if (!needsWrite()) break;
           continue;
         }
         applied = true;
@@ -528,7 +535,7 @@ async function main(): Promise<void> {
         currentEtag = result.etag;
         break;
       }
-      if (!applied && merge.stats.added + merge.stats.updated > 0) {
+      if (!applied && needsWrite()) {
         throw new Error(`${listId} : échec après 3 tentatives (conflit de révision persistant)`);
       }
     }
@@ -539,7 +546,7 @@ async function main(): Promise<void> {
       candidateCount: candidates.length,
       occurrences: candidates.reduce((sum, candidate) => sum + candidate.occurrences, 0),
       itemCountBefore: initial.doc.items.length,
-      itemCountAfter: applied ? currentDoc.items.length : merge.items.length,
+      itemCountAfter: applied ? currentDoc.items.length : mergedItems.length,
       applied,
       stats: merge.stats,
       candidates,
