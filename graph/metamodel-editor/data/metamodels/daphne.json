@@ -3,8 +3,8 @@
   "id": "daphne",
   "name": "DAPHNE",
   "description": "Méta-modèle de prosopographie DAPHNE (types de nœuds et types de relations).",
-  "revision": 2,
-  "updatedAt": "2026-12-18T21:16:35.818Z",
+  "revision": 3,
+  "updatedAt": "2026-12-19T06:39:39.553Z",
   "referenceLists": [
     {
       "id": "places",
@@ -28,7 +28,7 @@
       "id": "roles",
       "label": "Rôles",
       "nodeTypeId": "Role",
-      "hierarchical": false
+      "hierarchical": true
     },
     {
       "id": "domains",

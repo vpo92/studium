@@ -5,5 +5,5590 @@
   "nodeTypeId": "Role",
   "revision": 1,
   "updatedAt": "2026-12-18T00:00:00.000Z",
-  "items": []
+  "items": [
+    {
+      "id": "eglise",
+      "label": "Église",
+      "description": "",
+      "aliases": [],
+      "parentId": null,
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "clerge-seculier",
+      "label": "Clergé séculier",
+      "description": "",
+      "aliases": [],
+      "parentId": "eglise",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "ordres-et-degres-d-ordination",
+      "label": "Ordres et degrés d'ordination",
+      "description": "",
+      "aliases": [],
+      "parentId": "clerge-seculier",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "non-constitue-dans-les-ordres",
+      "label": "non constitué dans les ordres",
+      "description": "",
+      "aliases": [
+        "Non constitutus in sacris ordinibus"
+      ],
+      "parentId": "ordres-et-degres-d-ordination",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.1"
+      }
+    },
+    {
+      "id": "tonsure",
+      "label": "tonsuré",
+      "description": "",
+      "aliases": [],
+      "parentId": "ordres-et-degres-d-ordination",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.1"
+      }
+    },
+    {
+      "id": "clerc",
+      "label": "clerc",
+      "description": "",
+      "aliases": [
+        "Clericus"
+      ],
+      "parentId": "ordres-et-degres-d-ordination",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.1"
+      }
+    },
+    {
+      "id": "clerc-du-chantre",
+      "label": "clerc du chantre",
+      "description": "",
+      "aliases": [
+        "Clericus cantoris",
+        "tabulaire",
+        "Tabularius"
+      ],
+      "parentId": "clerc",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.1"
+      }
+    },
+    {
+      "id": "clerc-d-office",
+      "label": "clerc d'office",
+      "description": "",
+      "aliases": [
+        "Clericus officii"
+      ],
+      "parentId": "clerc",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.1"
+      }
+    },
+    {
+      "id": "acolyte",
+      "label": "acolyte",
+      "description": "",
+      "aliases": [
+        "Acolitus"
+      ],
+      "parentId": "ordres-et-degres-d-ordination",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.1"
+      }
+    },
+    {
+      "id": "sous-diacre",
+      "label": "sous-diacre",
+      "description": "",
+      "aliases": [
+        "Subdiaconus"
+      ],
+      "parentId": "ordres-et-degres-d-ordination",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.1"
+      }
+    },
+    {
+      "id": "diacre",
+      "label": "diacre",
+      "description": "",
+      "aliases": [
+        "Diaconus"
+      ],
+      "parentId": "ordres-et-degres-d-ordination",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.1"
+      }
+    },
+    {
+      "id": "pretre",
+      "label": "prêtre",
+      "description": "",
+      "aliases": [
+        "Presbyter",
+        "Sacerdos"
+      ],
+      "parentId": "ordres-et-degres-d-ordination",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.1"
+      }
+    },
+    {
+      "id": "cure-d-ames-et-benefices",
+      "label": "Cure d'âmes et bénéfices",
+      "description": "",
+      "aliases": [],
+      "parentId": "clerge-seculier",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "cure",
+      "label": "curé",
+      "description": "",
+      "aliases": [
+        "Curatus"
+      ],
+      "parentId": "cure-d-ames-et-benefices",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.2"
+      }
+    },
+    {
+      "id": "cure-de-saint-christophe-en-la-cite",
+      "label": "curé de Saint-Christophe en la Cité",
+      "description": "",
+      "aliases": [
+        "Curatus Sancti Christophori in Civitate"
+      ],
+      "parentId": "cure",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.2"
+      }
+    },
+    {
+      "id": "cure-de-saint-medard-paroisse-saint-marcel",
+      "label": "curé de Saint-Médard (paroisse Saint-Marcel)",
+      "description": "",
+      "aliases": [
+        "Curatus Sancti Medardi de Sancto Marcello"
+      ],
+      "parentId": "cure",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.2"
+      }
+    },
+    {
+      "id": "vicaire",
+      "label": "vicaire",
+      "description": "",
+      "aliases": [
+        "Vicarius"
+      ],
+      "parentId": "cure-d-ames-et-benefices",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.2"
+      }
+    },
+    {
+      "id": "vicaire-de-saint-aignan",
+      "label": "vicaire de Saint-Aignan",
+      "description": "",
+      "aliases": [
+        "Vicarius Sancti Aniani"
+      ],
+      "parentId": "vicaire",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.2"
+      }
+    },
+    {
+      "id": "vicaire-de-l-eveque-de-paris",
+      "label": "vicaire de l'évêque de Paris",
+      "description": "",
+      "aliases": [
+        "Vicarius episcopi Parisiensis"
+      ],
+      "parentId": "vicaire",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.2"
+      }
+    },
+    {
+      "id": "grand-vicaire",
+      "label": "grand vicaire",
+      "description": "",
+      "aliases": [
+        "Magnus vicarius"
+      ],
+      "parentId": "vicaire",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.2"
+      }
+    },
+    {
+      "id": "vicaire-general",
+      "label": "vicaire général",
+      "description": "",
+      "aliases": [],
+      "parentId": "cure-d-ames-et-benefices",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.2"
+      }
+    },
+    {
+      "id": "chapelain",
+      "label": "chapelain",
+      "description": "",
+      "aliases": [
+        "Capellanus ecclesie Parisiensis"
+      ],
+      "parentId": "cure-d-ames-et-benefices",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.2"
+      }
+    },
+    {
+      "id": "beneficier",
+      "label": "bénéficier",
+      "description": "",
+      "aliases": [
+        "Beneficiatus"
+      ],
+      "parentId": "cure-d-ames-et-benefices",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.2"
+      }
+    },
+    {
+      "id": "hebdomadier",
+      "label": "hebdomadier",
+      "description": "",
+      "aliases": [
+        "Ebdomadarius"
+      ],
+      "parentId": "cure-d-ames-et-benefices",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.2"
+      }
+    },
+    {
+      "id": "ministeres-spirituels",
+      "label": "Ministères spirituels",
+      "description": "",
+      "aliases": [],
+      "parentId": "clerge-seculier",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.3",
+        "grouping": true
+      }
+    },
+    {
+      "id": "confesseur",
+      "label": "confesseur",
+      "description": "",
+      "aliases": [
+        "Confessor"
+      ],
+      "parentId": "ministeres-spirituels",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.3"
+      }
+    },
+    {
+      "id": "penitencier",
+      "label": "pénitencier",
+      "description": "",
+      "aliases": [
+        "Penitenciarius"
+      ],
+      "parentId": "ministeres-spirituels",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.3"
+      }
+    },
+    {
+      "id": "sous-penitencier",
+      "label": "sous-pénitencier",
+      "description": "",
+      "aliases": [
+        "Subpenitenciarius"
+      ],
+      "parentId": "penitencier",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.3"
+      }
+    },
+    {
+      "id": "predicateur",
+      "label": "prédicateur",
+      "description": "",
+      "aliases": [],
+      "parentId": "ministeres-spirituels",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.3"
+      }
+    },
+    {
+      "id": "aumonier",
+      "label": "aumônier",
+      "description": "",
+      "aliases": [
+        "Elemosinarius"
+      ],
+      "parentId": "ministeres-spirituels",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.3"
+      }
+    },
+    {
+      "id": "sous-aumonier",
+      "label": "sous-aumônier",
+      "description": "",
+      "aliases": [
+        "Subelemosinarius"
+      ],
+      "parentId": "aumonier",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.1.3"
+      }
+    },
+    {
+      "id": "chapitres-et-cathedrales",
+      "label": "Chapitres et cathédrales",
+      "description": "",
+      "aliases": [],
+      "parentId": "eglise",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "dignites-capitulaires",
+      "label": "Dignités capitulaires",
+      "description": "",
+      "aliases": [],
+      "parentId": "chapitres-et-cathedrales",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "doyen",
+      "label": "doyen",
+      "description": "",
+      "aliases": [
+        "Decanus"
+      ],
+      "parentId": "dignites-capitulaires",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.1"
+      }
+    },
+    {
+      "id": "chantre",
+      "label": "chantre",
+      "description": "",
+      "aliases": [
+        "Cantor"
+      ],
+      "parentId": "dignites-capitulaires",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.1"
+      }
+    },
+    {
+      "id": "sous-chantre",
+      "label": "sous-chantre",
+      "description": "",
+      "aliases": [
+        "Succentor"
+      ],
+      "parentId": "dignites-capitulaires",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.1"
+      }
+    },
+    {
+      "id": "prechantre",
+      "label": "préchantre",
+      "description": "",
+      "aliases": [],
+      "parentId": "dignites-capitulaires",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.1"
+      }
+    },
+    {
+      "id": "archidiacre",
+      "label": "archidiacre",
+      "description": "",
+      "aliases": [
+        "Archidiaconus"
+      ],
+      "parentId": "dignites-capitulaires",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.1"
+      }
+    },
+    {
+      "id": "archidiacre-de-paris-grand-archidiacre",
+      "label": "archidiacre de Paris (grand archidiacre)",
+      "description": "",
+      "aliases": [
+        "Archidiaconus Parisiensis seu major"
+      ],
+      "parentId": "archidiacre",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.1"
+      }
+    },
+    {
+      "id": "archidiacre-de-josas-de-l-eglise",
+      "label": "archidiacre de Josas (de l'Église)",
+      "description": "",
+      "aliases": [
+        "Archidiaconus Ecclesie seu de Josayo"
+      ],
+      "parentId": "archidiacre",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.1"
+      }
+    },
+    {
+      "id": "archidiacre-de-brie",
+      "label": "archidiacre de Brie",
+      "description": "",
+      "aliases": [
+        "Archidiaconus Brie"
+      ],
+      "parentId": "archidiacre",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.1"
+      }
+    },
+    {
+      "id": "tresorier",
+      "label": "trésorier",
+      "description": "",
+      "aliases": [
+        "Thesaurarius"
+      ],
+      "parentId": "dignites-capitulaires",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.1"
+      }
+    },
+    {
+      "id": "chevecier",
+      "label": "chevecier",
+      "description": "",
+      "aliases": [
+        "Capicerius"
+      ],
+      "parentId": "dignites-capitulaires",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.1"
+      }
+    },
+    {
+      "id": "sous-chevecier",
+      "label": "sous-chevecier",
+      "description": "",
+      "aliases": [
+        "Subcapicerius"
+      ],
+      "parentId": "chevecier",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.1"
+      }
+    },
+    {
+      "id": "camerier",
+      "label": "camérier",
+      "description": "",
+      "aliases": [
+        "Camerarius",
+        "chambrier"
+      ],
+      "parentId": "dignites-capitulaires",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.1"
+      }
+    },
+    {
+      "id": "chambrier-clerc",
+      "label": "chambrier-clerc",
+      "description": "",
+      "aliases": [
+        "Camerarius clericus"
+      ],
+      "parentId": "camerier",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.1"
+      }
+    },
+    {
+      "id": "chambrier-lai",
+      "label": "chambrier-lai",
+      "description": "",
+      "aliases": [
+        "Camerarius laicus"
+      ],
+      "parentId": "camerier",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.1"
+      }
+    },
+    {
+      "id": "theologal",
+      "label": "théologal",
+      "description": "",
+      "aliases": [
+        "Theologalis"
+      ],
+      "parentId": "dignites-capitulaires",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.1"
+      }
+    },
+    {
+      "id": "dignitaire",
+      "label": "dignitaire",
+      "description": "",
+      "aliases": [
+        "Dignitarius"
+      ],
+      "parentId": "dignites-capitulaires",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.1"
+      }
+    },
+    {
+      "id": "personat",
+      "label": "personat",
+      "description": "",
+      "aliases": [
+        "Personatus"
+      ],
+      "parentId": "dignites-capitulaires",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.1"
+      }
+    },
+    {
+      "id": "chanoines-et-prebendes",
+      "label": "Chanoines et prébendes",
+      "description": "",
+      "aliases": [],
+      "parentId": "chapitres-et-cathedrales",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "chanoines-seculiers",
+      "label": "Chanoines séculiers",
+      "description": "",
+      "aliases": [],
+      "parentId": "chanoines-et-prebendes",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.2.1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "chanoine",
+      "label": "chanoine",
+      "description": "",
+      "aliases": [
+        "Canonicus"
+      ],
+      "parentId": "chanoines-seculiers",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.2.1"
+      }
+    },
+    {
+      "id": "chanoine-prebende",
+      "label": "chanoine prébendé",
+      "description": "",
+      "aliases": [],
+      "parentId": "chanoines-seculiers",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.2.1"
+      }
+    },
+    {
+      "id": "prebendier",
+      "label": "prébendier",
+      "description": "",
+      "aliases": [
+        "Prebendarius"
+      ],
+      "parentId": "chanoines-seculiers",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.2.1"
+      }
+    },
+    {
+      "id": "chanoines-reguliers",
+      "label": "Chanoines réguliers",
+      "description": "",
+      "aliases": [],
+      "parentId": "chanoines-et-prebendes",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.2.2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "chanoine-regulier",
+      "label": "chanoine régulier",
+      "description": "",
+      "aliases": [],
+      "parentId": "chanoines-reguliers",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.2.2"
+      }
+    },
+    {
+      "id": "chanoine-augustin",
+      "label": "chanoine augustin",
+      "description": "",
+      "aliases": [],
+      "parentId": "chanoines-reguliers",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.2.2"
+      }
+    },
+    {
+      "id": "choeur-et-musique",
+      "label": "Chœur et musique",
+      "description": "",
+      "aliases": [],
+      "parentId": "chapitres-et-cathedrales",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.3",
+        "grouping": true
+      }
+    },
+    {
+      "id": "chantres-et-choristes",
+      "label": "Chantres et choristes",
+      "description": "",
+      "aliases": [],
+      "parentId": "choeur-et-musique",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.3.1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "enfant-de-choeur",
+      "label": "enfant de chœur",
+      "description": "",
+      "aliases": [
+        "Puer chori"
+      ],
+      "parentId": "chantres-et-choristes",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.3.1"
+      }
+    },
+    {
+      "id": "spe",
+      "label": "spé",
+      "description": "",
+      "aliases": [],
+      "parentId": "enfant-de-choeur",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.3.1"
+      }
+    },
+    {
+      "id": "premier-spe",
+      "label": "premier spé",
+      "description": "",
+      "aliases": [
+        "Primus spé"
+      ],
+      "parentId": "enfant-de-choeur",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.3.1"
+      }
+    },
+    {
+      "id": "second-spe",
+      "label": "second spé",
+      "description": "",
+      "aliases": [
+        "Secundus spé"
+      ],
+      "parentId": "enfant-de-choeur",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.3.1"
+      }
+    },
+    {
+      "id": "machicot",
+      "label": "machicot",
+      "description": "",
+      "aliases": [
+        "Macicotus"
+      ],
+      "parentId": "chantres-et-choristes",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.3.1"
+      }
+    },
+    {
+      "id": "tenor",
+      "label": "ténor",
+      "description": "",
+      "aliases": [
+        "Tenorista"
+      ],
+      "parentId": "chantres-et-choristes",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.3.1"
+      }
+    },
+    {
+      "id": "clerc-des-matines",
+      "label": "clerc des matines",
+      "description": "",
+      "aliases": [
+        "Clericus matutinarum"
+      ],
+      "parentId": "chantres-et-choristes",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.3.1"
+      }
+    },
+    {
+      "id": "compagnon-du-choeur",
+      "label": "compagnon du chœur",
+      "description": "",
+      "aliases": [
+        "Socius chori"
+      ],
+      "parentId": "chantres-et-choristes",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.3.1"
+      }
+    },
+    {
+      "id": "maitres-et-organistes",
+      "label": "Maîtres et organistes",
+      "description": "",
+      "aliases": [],
+      "parentId": "choeur-et-musique",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.3.2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "maitre-des-enfants-de-choeur",
+      "label": "maître des enfants de chœur",
+      "description": "",
+      "aliases": [
+        "Magister puerorum chori"
+      ],
+      "parentId": "maitres-et-organistes",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.3.2"
+      }
+    },
+    {
+      "id": "maitre-de-chant",
+      "label": "maître de chant",
+      "description": "",
+      "aliases": [
+        "Magister cantus"
+      ],
+      "parentId": "maitres-et-organistes",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.3.2"
+      }
+    },
+    {
+      "id": "maitre-de-musique",
+      "label": "maître de musique",
+      "description": "",
+      "aliases": [
+        "Magister musice"
+      ],
+      "parentId": "maitres-et-organistes",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.3.2"
+      }
+    },
+    {
+      "id": "organiste",
+      "label": "organiste",
+      "description": "",
+      "aliases": [
+        "Organista",
+        "Organizator",
+        "magister organorum"
+      ],
+      "parentId": "maitres-et-organistes",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.3.2"
+      }
+    },
+    {
+      "id": "fabrique-eglise-et-cloitre",
+      "label": "Fabrique, église et cloître",
+      "description": "",
+      "aliases": [],
+      "parentId": "chapitres-et-cathedrales",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.4",
+        "grouping": true
+      }
+    },
+    {
+      "id": "fabrique-et-sonnerie",
+      "label": "Fabrique et sonnerie",
+      "description": "",
+      "aliases": [],
+      "parentId": "fabrique-eglise-et-cloitre",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.4.1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "marguillier",
+      "label": "marguillier",
+      "description": "",
+      "aliases": [
+        "Matricularius"
+      ],
+      "parentId": "fabrique-et-sonnerie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.4.1"
+      }
+    },
+    {
+      "id": "sonneur-de-cloches",
+      "label": "sonneur de cloches",
+      "description": "",
+      "aliases": [
+        "Pulsator campanarum"
+      ],
+      "parentId": "fabrique-et-sonnerie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.4.1"
+      }
+    },
+    {
+      "id": "clerc-de-la-fabrique",
+      "label": "clerc de la fabrique",
+      "description": "",
+      "aliases": [
+        "Clericus fabrice"
+      ],
+      "parentId": "fabrique-et-sonnerie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.4.1"
+      }
+    },
+    {
+      "id": "valet-de-la-fabrique",
+      "label": "valet de la fabrique",
+      "description": "",
+      "aliases": [
+        "Famulus fabrice"
+      ],
+      "parentId": "fabrique-et-sonnerie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.4.1"
+      }
+    },
+    {
+      "id": "garde-et-service-de-l-eglise",
+      "label": "Garde et service de l'église",
+      "description": "",
+      "aliases": [],
+      "parentId": "fabrique-eglise-et-cloitre",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.4.2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "sacriste",
+      "label": "sacriste",
+      "description": "",
+      "aliases": [],
+      "parentId": "garde-et-service-de-l-eglise",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.4.2"
+      }
+    },
+    {
+      "id": "bedeau",
+      "label": "bedeau",
+      "description": "",
+      "aliases": [],
+      "parentId": "garde-et-service-de-l-eglise",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.4.2"
+      }
+    },
+    {
+      "id": "portier-du-cloitre",
+      "label": "portier du cloître",
+      "description": "",
+      "aliases": [
+        "Portarius claustri"
+      ],
+      "parentId": "garde-et-service-de-l-eglise",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.4.2"
+      }
+    },
+    {
+      "id": "administration-du-chapitre",
+      "label": "Administration du chapitre",
+      "description": "",
+      "aliases": [],
+      "parentId": "chapitres-et-cathedrales",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.5",
+        "grouping": true
+      }
+    },
+    {
+      "id": "officier-du-chapitre",
+      "label": "officier du chapitre",
+      "description": "",
+      "aliases": [
+        "Officiarius"
+      ],
+      "parentId": "administration-du-chapitre",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.5"
+      }
+    },
+    {
+      "id": "distributeur",
+      "label": "distributeur",
+      "description": "",
+      "aliases": [
+        "Distributor",
+        "distributeur de pain",
+        "Porterius"
+      ],
+      "parentId": "administration-du-chapitre",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.5"
+      }
+    },
+    {
+      "id": "pointeur-du-pain-du-chapitre",
+      "label": "pointeur du pain du chapitre",
+      "description": "",
+      "aliases": [
+        "Punctuator panis capituli"
+      ],
+      "parentId": "administration-du-chapitre",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.5"
+      }
+    },
+    {
+      "id": "positionnaire",
+      "label": "positionnaire",
+      "description": "",
+      "aliases": [
+        "Posicionarius",
+        "Positionarius"
+      ],
+      "parentId": "administration-du-chapitre",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.2.5"
+      }
+    },
+    {
+      "id": "episcopat-et-curie",
+      "label": "Épiscopat et curie",
+      "description": "",
+      "aliases": [],
+      "parentId": "eglise",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3",
+        "grouping": true
+      }
+    },
+    {
+      "id": "papaute-et-curie-romaine",
+      "label": "Papauté et curie romaine",
+      "description": "",
+      "aliases": [],
+      "parentId": "episcopat-et-curie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "pape",
+      "label": "pape",
+      "description": "",
+      "aliases": [
+        "Papa"
+      ],
+      "parentId": "papaute-et-curie-romaine",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.1"
+      }
+    },
+    {
+      "id": "cardinal",
+      "label": "cardinal",
+      "description": "",
+      "aliases": [
+        "Cardinalis"
+      ],
+      "parentId": "papaute-et-curie-romaine",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.1"
+      }
+    },
+    {
+      "id": "cardinal-pretre",
+      "label": "cardinal-prêtre",
+      "description": "",
+      "aliases": [],
+      "parentId": "cardinal",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.1"
+      }
+    },
+    {
+      "id": "cardinal-eveque",
+      "label": "cardinal-évêque",
+      "description": "",
+      "aliases": [],
+      "parentId": "cardinal",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.1"
+      }
+    },
+    {
+      "id": "cardinal-diacre",
+      "label": "cardinal-diacre",
+      "description": "",
+      "aliases": [],
+      "parentId": "cardinal",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.1"
+      }
+    },
+    {
+      "id": "legat",
+      "label": "légat",
+      "description": "",
+      "aliases": [
+        "Legatus"
+      ],
+      "parentId": "papaute-et-curie-romaine",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.1"
+      }
+    },
+    {
+      "id": "legat-du-pape",
+      "label": "légat du pape",
+      "description": "",
+      "aliases": [
+        "Legatus pape"
+      ],
+      "parentId": "legat",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.1"
+      }
+    },
+    {
+      "id": "nonce",
+      "label": "nonce",
+      "description": "",
+      "aliases": [],
+      "parentId": "papaute-et-curie-romaine",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.1"
+      }
+    },
+    {
+      "id": "protonotaire",
+      "label": "protonotaire",
+      "description": "",
+      "aliases": [],
+      "parentId": "papaute-et-curie-romaine",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.1"
+      }
+    },
+    {
+      "id": "abreviateur",
+      "label": "abréviateur",
+      "description": "",
+      "aliases": [],
+      "parentId": "papaute-et-curie-romaine",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.1"
+      }
+    },
+    {
+      "id": "collecteur",
+      "label": "collecteur",
+      "description": "",
+      "aliases": [
+        "Collector"
+      ],
+      "parentId": "papaute-et-curie-romaine",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.1"
+      }
+    },
+    {
+      "id": "sous-collecteur",
+      "label": "sous-collecteur",
+      "description": "",
+      "aliases": [],
+      "parentId": "papaute-et-curie-romaine",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.1"
+      }
+    },
+    {
+      "id": "hierarchie-episcopale",
+      "label": "Hiérarchie épiscopale",
+      "description": "",
+      "aliases": [],
+      "parentId": "episcopat-et-curie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "patriarche",
+      "label": "patriarche",
+      "description": "",
+      "aliases": [
+        "Patriarcha"
+      ],
+      "parentId": "hierarchie-episcopale",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.2"
+      }
+    },
+    {
+      "id": "archeveque",
+      "label": "archevêque",
+      "description": "",
+      "aliases": [
+        "Archiepiscopus"
+      ],
+      "parentId": "hierarchie-episcopale",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.2"
+      }
+    },
+    {
+      "id": "eveque",
+      "label": "évêque",
+      "description": "",
+      "aliases": [
+        "Episcopus"
+      ],
+      "parentId": "hierarchie-episcopale",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.2"
+      }
+    },
+    {
+      "id": "eveque-de-paris",
+      "label": "évêque de Paris",
+      "description": "",
+      "aliases": [
+        "Episcopus Parisiensis"
+      ],
+      "parentId": "eveque",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.2"
+      }
+    },
+    {
+      "id": "eveque-elu",
+      "label": "évêque élu",
+      "description": "",
+      "aliases": [
+        "Episcopus electus"
+      ],
+      "parentId": "eveque",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.2"
+      }
+    },
+    {
+      "id": "prelat",
+      "label": "prélat",
+      "description": "",
+      "aliases": [
+        "Prelatus"
+      ],
+      "parentId": "hierarchie-episcopale",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.2"
+      }
+    },
+    {
+      "id": "coadjuteur",
+      "label": "coadjuteur",
+      "description": "",
+      "aliases": [
+        "Coadjutor"
+      ],
+      "parentId": "hierarchie-episcopale",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.2"
+      }
+    },
+    {
+      "id": "administration-diocesaine",
+      "label": "Administration diocésaine",
+      "description": "",
+      "aliases": [],
+      "parentId": "episcopat-et-curie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.3",
+        "grouping": true
+      }
+    },
+    {
+      "id": "archipretre",
+      "label": "archiprêtre",
+      "description": "",
+      "aliases": [],
+      "parentId": "administration-diocesaine",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.3"
+      }
+    },
+    {
+      "id": "doyen-rural",
+      "label": "doyen rural",
+      "description": "",
+      "aliases": [],
+      "parentId": "administration-diocesaine",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.3"
+      }
+    },
+    {
+      "id": "curie-episcopale-et-officialite",
+      "label": "Curie épiscopale et officialité",
+      "description": "",
+      "aliases": [],
+      "parentId": "episcopat-et-curie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.4",
+        "grouping": true
+      }
+    },
+    {
+      "id": "official",
+      "label": "official",
+      "description": "",
+      "aliases": [
+        "Officialis"
+      ],
+      "parentId": "curie-episcopale-et-officialite",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.4"
+      }
+    },
+    {
+      "id": "official-de-paris",
+      "label": "official de Paris",
+      "description": "",
+      "aliases": [
+        "Officialis Parisiensis"
+      ],
+      "parentId": "official",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.4"
+      }
+    },
+    {
+      "id": "official-de-l-eveque-de-paris",
+      "label": "official de l'évêque de Paris",
+      "description": "",
+      "aliases": [
+        "Officialis episcopi Parisiensis"
+      ],
+      "parentId": "official",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.4"
+      }
+    },
+    {
+      "id": "official-du-chapitre",
+      "label": "official du chapitre",
+      "description": "",
+      "aliases": [
+        "Officialis capituli"
+      ],
+      "parentId": "official",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.4"
+      }
+    },
+    {
+      "id": "official-de-l-archidiacre",
+      "label": "official de l'archidiacre",
+      "description": "",
+      "aliases": [
+        "Officialis archidiaconi"
+      ],
+      "parentId": "official",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.4"
+      }
+    },
+    {
+      "id": "scelleur",
+      "label": "scelleur",
+      "description": "",
+      "aliases": [
+        "Sigillifer"
+      ],
+      "parentId": "curie-episcopale-et-officialite",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.4"
+      }
+    },
+    {
+      "id": "sous-scelleur",
+      "label": "sous-scelleur",
+      "description": "",
+      "aliases": [
+        "Subsigillifer"
+      ],
+      "parentId": "scelleur",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.4"
+      }
+    },
+    {
+      "id": "familier",
+      "label": "familier",
+      "description": "",
+      "aliases": [
+        "Familiaris"
+      ],
+      "parentId": "curie-episcopale-et-officialite",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.4"
+      }
+    },
+    {
+      "id": "familier-de-l-eveque-de-paris",
+      "label": "familier de l'évêque de Paris",
+      "description": "",
+      "aliases": [
+        "Familiaris episcopi Parisiensis"
+      ],
+      "parentId": "familier",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.4"
+      }
+    },
+    {
+      "id": "gardien-du-registre-des-excommunies",
+      "label": "gardien du registre des excommuniés",
+      "description": "",
+      "aliases": [
+        "Custos registri excommunicatorum"
+      ],
+      "parentId": "curie-episcopale-et-officialite",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.3.4"
+      }
+    },
+    {
+      "id": "clerge-regulier",
+      "label": "Clergé régulier",
+      "description": "",
+      "aliases": [],
+      "parentId": "eglise",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4",
+        "grouping": true
+      }
+    },
+    {
+      "id": "religieux-et-religieuses",
+      "label": "Religieux et religieuses",
+      "description": "",
+      "aliases": [],
+      "parentId": "clerge-regulier",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "freres-et-moines",
+      "label": "Frères et moines",
+      "description": "",
+      "aliases": [],
+      "parentId": "religieux-et-religieuses",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.1.1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "frere",
+      "label": "frère",
+      "description": "",
+      "aliases": [
+        "Frater"
+      ],
+      "parentId": "freres-et-moines",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.1.1"
+      }
+    },
+    {
+      "id": "frere-dominicain",
+      "label": "frère dominicain",
+      "description": "",
+      "aliases": [],
+      "parentId": "frere",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.1.1"
+      }
+    },
+    {
+      "id": "frere-franciscain",
+      "label": "frère franciscain",
+      "description": "",
+      "aliases": [],
+      "parentId": "frere",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.1.1"
+      }
+    },
+    {
+      "id": "frere-augustin",
+      "label": "frère augustin",
+      "description": "",
+      "aliases": [],
+      "parentId": "frere",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.1.1"
+      }
+    },
+    {
+      "id": "frere-carme",
+      "label": "frère carme",
+      "description": "",
+      "aliases": [],
+      "parentId": "frere",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.1.1"
+      }
+    },
+    {
+      "id": "moine",
+      "label": "moine",
+      "description": "",
+      "aliases": [
+        "Monacus"
+      ],
+      "parentId": "freres-et-moines",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.1.1"
+      }
+    },
+    {
+      "id": "moine-benedictin",
+      "label": "moine bénédictin",
+      "description": "",
+      "aliases": [],
+      "parentId": "moine",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.1.1"
+      }
+    },
+    {
+      "id": "moine-clunisien",
+      "label": "moine clunisien",
+      "description": "",
+      "aliases": [],
+      "parentId": "moine",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.1.1"
+      }
+    },
+    {
+      "id": "moine-cistercien",
+      "label": "moine cistercien",
+      "description": "",
+      "aliases": [],
+      "parentId": "moine",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.1.1"
+      }
+    },
+    {
+      "id": "religieux",
+      "label": "religieux",
+      "description": "",
+      "aliases": [
+        "Religiosus"
+      ],
+      "parentId": "freres-et-moines",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.1.1"
+      }
+    },
+    {
+      "id": "convers",
+      "label": "convers",
+      "description": "",
+      "aliases": [],
+      "parentId": "freres-et-moines",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.1.1"
+      }
+    },
+    {
+      "id": "confrere",
+      "label": "confrère",
+      "description": "",
+      "aliases": [
+        "Confrater"
+      ],
+      "parentId": "freres-et-moines",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.1.1"
+      }
+    },
+    {
+      "id": "soeurs-et-moniales",
+      "label": "Sœurs et moniales",
+      "description": "",
+      "aliases": [],
+      "parentId": "religieux-et-religieuses",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.1.2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "soeur",
+      "label": "sœur",
+      "description": "",
+      "aliases": [
+        "Soror"
+      ],
+      "parentId": "soeurs-et-moniales",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.1.2"
+      }
+    },
+    {
+      "id": "moniale",
+      "label": "moniale",
+      "description": "",
+      "aliases": [
+        "Monialis"
+      ],
+      "parentId": "soeurs-et-moniales",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.1.2"
+      }
+    },
+    {
+      "id": "religieuse",
+      "label": "religieuse",
+      "description": "",
+      "aliases": [
+        "Religiosa"
+      ],
+      "parentId": "soeurs-et-moniales",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.1.2"
+      }
+    },
+    {
+      "id": "superieurs-et-officiers",
+      "label": "Supérieurs et officiers",
+      "description": "",
+      "aliases": [],
+      "parentId": "clerge-regulier",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "gouvernement-de-maison",
+      "label": "Gouvernement de maison",
+      "description": "",
+      "aliases": [],
+      "parentId": "superieurs-et-officiers",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.2.1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "abbe",
+      "label": "abbé",
+      "description": "",
+      "aliases": [
+        "Abbas"
+      ],
+      "parentId": "gouvernement-de-maison",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.2.1"
+      }
+    },
+    {
+      "id": "abbesse",
+      "label": "abbesse",
+      "description": "",
+      "aliases": [
+        "Abbatissa",
+        "abesse"
+      ],
+      "parentId": "gouvernement-de-maison",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.2.1"
+      }
+    },
+    {
+      "id": "prieur",
+      "label": "prieur",
+      "description": "",
+      "aliases": [
+        "Prior"
+      ],
+      "parentId": "gouvernement-de-maison",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.2.1"
+      }
+    },
+    {
+      "id": "prieur-provincial",
+      "label": "prieur provincial",
+      "description": "",
+      "aliases": [],
+      "parentId": "prieur",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.2.1"
+      }
+    },
+    {
+      "id": "prieur-general",
+      "label": "prieur général",
+      "description": "",
+      "aliases": [],
+      "parentId": "prieur",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.2.1"
+      }
+    },
+    {
+      "id": "grand-prieur",
+      "label": "grand-prieur",
+      "description": "",
+      "aliases": [],
+      "parentId": "prieur",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.2.1"
+      }
+    },
+    {
+      "id": "sous-prieur",
+      "label": "sous-prieur",
+      "description": "",
+      "aliases": [],
+      "parentId": "prieur",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.2.1"
+      }
+    },
+    {
+      "id": "prieure",
+      "label": "prieure",
+      "description": "",
+      "aliases": [
+        "Priorissa"
+      ],
+      "parentId": "gouvernement-de-maison",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.2.1"
+      }
+    },
+    {
+      "id": "gardien",
+      "label": "gardien",
+      "description": "",
+      "aliases": [],
+      "parentId": "gouvernement-de-maison",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.2.1"
+      }
+    },
+    {
+      "id": "custode",
+      "label": "custode",
+      "description": "",
+      "aliases": [],
+      "parentId": "gouvernement-de-maison",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.2.1"
+      }
+    },
+    {
+      "id": "gouvernement-d-ordre-et-de-province",
+      "label": "Gouvernement d'ordre et de province",
+      "description": "",
+      "aliases": [],
+      "parentId": "superieurs-et-officiers",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.2.2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "provincial",
+      "label": "provincial",
+      "description": "",
+      "aliases": [],
+      "parentId": "gouvernement-d-ordre-et-de-province",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.2.2"
+      }
+    },
+    {
+      "id": "ministre",
+      "label": "ministre",
+      "description": "",
+      "aliases": [],
+      "parentId": "gouvernement-d-ordre-et-de-province",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.2.2"
+      }
+    },
+    {
+      "id": "maitre-general",
+      "label": "maître général",
+      "description": "",
+      "aliases": [],
+      "parentId": "gouvernement-d-ordre-et-de-province",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.2.2"
+      }
+    },
+    {
+      "id": "definiteur",
+      "label": "définiteur",
+      "description": "",
+      "aliases": [],
+      "parentId": "gouvernement-d-ordre-et-de-province",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.2.2"
+      }
+    },
+    {
+      "id": "controle-quete-et-discipline",
+      "label": "Contrôle, quête et discipline",
+      "description": "",
+      "aliases": [],
+      "parentId": "superieurs-et-officiers",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.2.3",
+        "grouping": true
+      }
+    },
+    {
+      "id": "visiteur",
+      "label": "visiteur",
+      "description": "",
+      "aliases": [
+        "Visitator"
+      ],
+      "parentId": "controle-quete-et-discipline",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.2.3"
+      }
+    },
+    {
+      "id": "inquisiteur",
+      "label": "inquisiteur",
+      "description": "",
+      "aliases": [
+        "Inquisitor"
+      ],
+      "parentId": "controle-quete-et-discipline",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.2.3"
+      }
+    },
+    {
+      "id": "questeur",
+      "label": "questeur",
+      "description": "",
+      "aliases": [
+        "Questor",
+        "quêteur"
+      ],
+      "parentId": "controle-quete-et-discipline",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "1.4.2.3"
+      }
+    },
+    {
+      "id": "universite-et-enseignement",
+      "label": "Université et enseignement",
+      "description": "",
+      "aliases": [],
+      "parentId": null,
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "etudiants-et-boursiers",
+      "label": "Étudiants et boursiers",
+      "description": "",
+      "aliases": [],
+      "parentId": "universite-et-enseignement",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "ecolier",
+      "label": "écolier",
+      "description": "",
+      "aliases": [
+        "Scolaris"
+      ],
+      "parentId": "etudiants-et-boursiers",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.1"
+      }
+    },
+    {
+      "id": "disciple",
+      "label": "disciple",
+      "description": "",
+      "aliases": [
+        "Discipulus"
+      ],
+      "parentId": "etudiants-et-boursiers",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.1"
+      }
+    },
+    {
+      "id": "boursier",
+      "label": "boursier",
+      "description": "",
+      "aliases": [
+        "Bursarius"
+      ],
+      "parentId": "etudiants-et-boursiers",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.1"
+      }
+    },
+    {
+      "id": "pupille",
+      "label": "pupille",
+      "description": "",
+      "aliases": [],
+      "parentId": "etudiants-et-boursiers",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.1"
+      }
+    },
+    {
+      "id": "candidat",
+      "label": "candidat",
+      "description": "",
+      "aliases": [],
+      "parentId": "etudiants-et-boursiers",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.1"
+      }
+    },
+    {
+      "id": "enseignants",
+      "label": "Enseignants",
+      "description": "",
+      "aliases": [],
+      "parentId": "universite-et-enseignement",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "maitres-et-professeurs",
+      "label": "Maîtres et professeurs",
+      "description": "",
+      "aliases": [],
+      "parentId": "enseignants",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.2.1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "professeur",
+      "label": "professeur",
+      "description": "",
+      "aliases": [
+        "Professor"
+      ],
+      "parentId": "maitres-et-professeurs",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.2.1"
+      }
+    },
+    {
+      "id": "professeur-de-theologie",
+      "label": "professeur de théologie",
+      "description": "",
+      "aliases": [
+        "Professor sacre pagine",
+        "Professor theologie"
+      ],
+      "parentId": "professeur",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.2.1"
+      }
+    },
+    {
+      "id": "maitre-regent",
+      "label": "maître régent",
+      "description": "",
+      "aliases": [],
+      "parentId": "maitres-et-professeurs",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.2.1"
+      }
+    },
+    {
+      "id": "regent",
+      "label": "régent",
+      "description": "",
+      "aliases": [],
+      "parentId": "maitres-et-professeurs",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.2.1"
+      }
+    },
+    {
+      "id": "enseignant",
+      "label": "enseignant",
+      "description": "",
+      "aliases": [],
+      "parentId": "maitres-et-professeurs",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.2.1"
+      }
+    },
+    {
+      "id": "maitre-de-latin-grammaire",
+      "label": "maître de latin (grammaire)",
+      "description": "",
+      "aliases": [
+        "Magister gramatice"
+      ],
+      "parentId": "enseignant",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.2.1"
+      }
+    },
+    {
+      "id": "lecteur",
+      "label": "lecteur",
+      "description": "",
+      "aliases": [],
+      "parentId": "maitres-et-professeurs",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.2.1"
+      }
+    },
+    {
+      "id": "ecoles-et-preceptorat",
+      "label": "Écoles et préceptorat",
+      "description": "",
+      "aliases": [],
+      "parentId": "enseignants",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.2.2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "maitre-d-ecole",
+      "label": "maître d'école",
+      "description": "",
+      "aliases": [],
+      "parentId": "ecoles-et-preceptorat",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.2.2"
+      }
+    },
+    {
+      "id": "precepteur",
+      "label": "précepteur",
+      "description": "",
+      "aliases": [
+        "Preceptor"
+      ],
+      "parentId": "ecoles-et-preceptorat",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.2.2"
+      }
+    },
+    {
+      "id": "ecolatre",
+      "label": "écolâtre",
+      "description": "",
+      "aliases": [],
+      "parentId": "ecoles-et-preceptorat",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.2.2"
+      }
+    },
+    {
+      "id": "membres-de-colleges",
+      "label": "Membres de collèges",
+      "description": "",
+      "aliases": [],
+      "parentId": "universite-et-enseignement",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.3",
+        "grouping": true
+      }
+    },
+    {
+      "id": "fellow",
+      "label": "fellow",
+      "description": "",
+      "aliases": [],
+      "parentId": "membres-de-colleges",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.3"
+      }
+    },
+    {
+      "id": "socius",
+      "label": "socius",
+      "description": "",
+      "aliases": [],
+      "parentId": "membres-de-colleges",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.3"
+      }
+    },
+    {
+      "id": "gouvernement-et-controle",
+      "label": "Gouvernement et contrôle",
+      "description": "",
+      "aliases": [],
+      "parentId": "universite-et-enseignement",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.4",
+        "grouping": true
+      }
+    },
+    {
+      "id": "recteur",
+      "label": "recteur",
+      "description": "",
+      "aliases": [
+        "Rector"
+      ],
+      "parentId": "gouvernement-et-controle",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.4"
+      }
+    },
+    {
+      "id": "chef-de-nation",
+      "label": "chef de nation",
+      "description": "",
+      "aliases": [],
+      "parentId": "gouvernement-et-controle",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.4"
+      }
+    },
+    {
+      "id": "conservateur",
+      "label": "conservateur",
+      "description": "",
+      "aliases": [],
+      "parentId": "gouvernement-et-controle",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.4"
+      }
+    },
+    {
+      "id": "examinateur",
+      "label": "examinateur",
+      "description": "",
+      "aliases": [
+        "Examinator"
+      ],
+      "parentId": "gouvernement-et-controle",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.4"
+      }
+    },
+    {
+      "id": "auditeur",
+      "label": "auditeur",
+      "description": "",
+      "aliases": [
+        "Auditor"
+      ],
+      "parentId": "gouvernement-et-controle",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.4"
+      }
+    },
+    {
+      "id": "referendaire",
+      "label": "référendaire",
+      "description": "",
+      "aliases": [],
+      "parentId": "gouvernement-et-controle",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.4"
+      }
+    },
+    {
+      "id": "coursier",
+      "label": "coursier",
+      "description": "",
+      "aliases": [],
+      "parentId": "gouvernement-et-controle",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "2.4"
+      }
+    },
+    {
+      "id": "pouvoir-noblesse-et-administration",
+      "label": "Pouvoir, noblesse et administration",
+      "description": "",
+      "aliases": [],
+      "parentId": null,
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3",
+        "grouping": true
+      }
+    },
+    {
+      "id": "noblesse-et-armes",
+      "label": "Noblesse et armes",
+      "description": "",
+      "aliases": [],
+      "parentId": "pouvoir-noblesse-et-administration",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "souverains-et-grands-seigneurs",
+      "label": "Souverains et grands seigneurs",
+      "description": "",
+      "aliases": [],
+      "parentId": "noblesse-et-armes",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.1.1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "roi",
+      "label": "roi",
+      "description": "",
+      "aliases": [
+        "Rex"
+      ],
+      "parentId": "souverains-et-grands-seigneurs",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.1.1"
+      }
+    },
+    {
+      "id": "reine",
+      "label": "reine",
+      "description": "",
+      "aliases": [
+        "Regina"
+      ],
+      "parentId": "souverains-et-grands-seigneurs",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.1.1"
+      }
+    },
+    {
+      "id": "prince",
+      "label": "prince",
+      "description": "",
+      "aliases": [
+        "Princeps"
+      ],
+      "parentId": "souverains-et-grands-seigneurs",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.1.1"
+      }
+    },
+    {
+      "id": "duc",
+      "label": "duc",
+      "description": "",
+      "aliases": [
+        "Dux"
+      ],
+      "parentId": "souverains-et-grands-seigneurs",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.1.1"
+      }
+    },
+    {
+      "id": "comte",
+      "label": "comte",
+      "description": "",
+      "aliases": [
+        "Comes"
+      ],
+      "parentId": "souverains-et-grands-seigneurs",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.1.1"
+      }
+    },
+    {
+      "id": "vicomte",
+      "label": "vicomte",
+      "description": "",
+      "aliases": [
+        "Vicecomes"
+      ],
+      "parentId": "souverains-et-grands-seigneurs",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.1.1"
+      }
+    },
+    {
+      "id": "vidame",
+      "label": "vidame",
+      "description": "",
+      "aliases": [
+        "Vicedominus"
+      ],
+      "parentId": "souverains-et-grands-seigneurs",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.1.1"
+      }
+    },
+    {
+      "id": "seigneurie-et-vassalite",
+      "label": "Seigneurie et vassalité",
+      "description": "",
+      "aliases": [],
+      "parentId": "noblesse-et-armes",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.1.2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "seigneur",
+      "label": "seigneur",
+      "description": "",
+      "aliases": [
+        "Dominus"
+      ],
+      "parentId": "seigneurie-et-vassalite",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.1.2"
+      }
+    },
+    {
+      "id": "dame",
+      "label": "dame",
+      "description": "",
+      "aliases": [
+        "Domina"
+      ],
+      "parentId": "seigneurie-et-vassalite",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.1.2"
+      }
+    },
+    {
+      "id": "demoiselle",
+      "label": "demoiselle",
+      "description": "",
+      "aliases": [
+        "Domicella"
+      ],
+      "parentId": "seigneurie-et-vassalite",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.1.2"
+      }
+    },
+    {
+      "id": "vassal",
+      "label": "vassal",
+      "description": "",
+      "aliases": [
+        "Vassalus"
+      ],
+      "parentId": "seigneurie-et-vassalite",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.1.2"
+      }
+    },
+    {
+      "id": "sujet",
+      "label": "sujet",
+      "description": "",
+      "aliases": [
+        "Subditus"
+      ],
+      "parentId": "seigneurie-et-vassalite",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.1.2"
+      }
+    },
+    {
+      "id": "chevalerie-et-armes",
+      "label": "Chevalerie et armes",
+      "description": "",
+      "aliases": [],
+      "parentId": "noblesse-et-armes",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.1.3",
+        "grouping": true
+      }
+    },
+    {
+      "id": "chevalier",
+      "label": "chevalier",
+      "description": "",
+      "aliases": [
+        "Miles"
+      ],
+      "parentId": "chevalerie-et-armes",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.1.3"
+      }
+    },
+    {
+      "id": "ecuyer",
+      "label": "écuyer",
+      "description": "",
+      "aliases": [
+        "Scutiffer",
+        "Armiger"
+      ],
+      "parentId": "chevalerie-et-armes",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.1.3"
+      }
+    },
+    {
+      "id": "capitaine",
+      "label": "capitaine",
+      "description": "",
+      "aliases": [
+        "Capitanus"
+      ],
+      "parentId": "chevalerie-et-armes",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.1.3"
+      }
+    },
+    {
+      "id": "archer",
+      "label": "archer",
+      "description": "",
+      "aliases": [
+        "Archerius"
+      ],
+      "parentId": "chevalerie-et-armes",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.1.3"
+      }
+    },
+    {
+      "id": "administration-royale-et-princiere",
+      "label": "Administration royale et princière",
+      "description": "",
+      "aliases": [],
+      "parentId": "pouvoir-noblesse-et-administration",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "conseil-et-chancellerie",
+      "label": "Conseil et chancellerie",
+      "description": "",
+      "aliases": [],
+      "parentId": "administration-royale-et-princiere",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2.1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "officier-du-roi",
+      "label": "officier du roi",
+      "description": "",
+      "aliases": [
+        "Officiarius regis"
+      ],
+      "parentId": "conseil-et-chancellerie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2.1"
+      }
+    },
+    {
+      "id": "conseiller",
+      "label": "conseiller",
+      "description": "",
+      "aliases": [
+        "Consiliarius"
+      ],
+      "parentId": "conseil-et-chancellerie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2.1"
+      }
+    },
+    {
+      "id": "secretaire",
+      "label": "secrétaire",
+      "description": "",
+      "aliases": [
+        "Secretarius"
+      ],
+      "parentId": "conseil-et-chancellerie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2.1"
+      }
+    },
+    {
+      "id": "chancelier",
+      "label": "chancelier",
+      "description": "",
+      "aliases": [
+        "Cancellarius"
+      ],
+      "parentId": "conseil-et-chancellerie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2.1"
+      }
+    },
+    {
+      "id": "vice-chancelier",
+      "label": "vice-chancelier",
+      "description": "",
+      "aliases": [],
+      "parentId": "conseil-et-chancellerie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2.1"
+      }
+    },
+    {
+      "id": "sous-chancelier",
+      "label": "sous-chancelier",
+      "description": "",
+      "aliases": [
+        "Subcancellarius"
+      ],
+      "parentId": "conseil-et-chancellerie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2.1"
+      }
+    },
+    {
+      "id": "chambellan",
+      "label": "chambellan",
+      "description": "",
+      "aliases": [
+        "Cambellanus"
+      ],
+      "parentId": "conseil-et-chancellerie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2.1"
+      }
+    },
+    {
+      "id": "mandataire",
+      "label": "mandataire",
+      "description": "",
+      "aliases": [],
+      "parentId": "conseil-et-chancellerie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2.1"
+      }
+    },
+    {
+      "id": "administration-territoriale",
+      "label": "Administration territoriale",
+      "description": "",
+      "aliases": [],
+      "parentId": "administration-royale-et-princiere",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2.2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "bailli",
+      "label": "bailli",
+      "description": "",
+      "aliases": [],
+      "parentId": "administration-territoriale",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2.2"
+      }
+    },
+    {
+      "id": "senechal",
+      "label": "sénéchal",
+      "description": "",
+      "aliases": [],
+      "parentId": "administration-territoriale",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2.2"
+      }
+    },
+    {
+      "id": "prevot",
+      "label": "prévôt",
+      "description": "",
+      "aliases": [
+        "Prepositus"
+      ],
+      "parentId": "administration-territoriale",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2.2"
+      }
+    },
+    {
+      "id": "gouverneur",
+      "label": "gouverneur",
+      "description": "",
+      "aliases": [
+        "Gubernator"
+      ],
+      "parentId": "administration-territoriale",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2.2"
+      }
+    },
+    {
+      "id": "administrateur",
+      "label": "administrateur",
+      "description": "",
+      "aliases": [
+        "Administrator"
+      ],
+      "parentId": "administration-territoriale",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2.2"
+      }
+    },
+    {
+      "id": "proviseur",
+      "label": "proviseur",
+      "description": "",
+      "aliases": [
+        "Provisor"
+      ],
+      "parentId": "administration-territoriale",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2.2"
+      }
+    },
+    {
+      "id": "commis",
+      "label": "commis",
+      "description": "",
+      "aliases": [
+        "Commissus"
+      ],
+      "parentId": "administration-territoriale",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2.2"
+      }
+    },
+    {
+      "id": "finances",
+      "label": "Finances",
+      "description": "",
+      "aliases": [],
+      "parentId": "administration-royale-et-princiere",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2.3",
+        "grouping": true
+      }
+    },
+    {
+      "id": "argentier",
+      "label": "argentier",
+      "description": "",
+      "aliases": [],
+      "parentId": "finances",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2.3"
+      }
+    },
+    {
+      "id": "receveur",
+      "label": "receveur",
+      "description": "",
+      "aliases": [
+        "Receptor"
+      ],
+      "parentId": "finances",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2.3"
+      }
+    },
+    {
+      "id": "sergenterie-et-garde",
+      "label": "Sergenterie et garde",
+      "description": "",
+      "aliases": [],
+      "parentId": "administration-royale-et-princiere",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2.4",
+        "grouping": true
+      }
+    },
+    {
+      "id": "sergent",
+      "label": "sergent",
+      "description": "",
+      "aliases": [
+        "Serviens",
+        "Cliens"
+      ],
+      "parentId": "sergenterie-et-garde",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2.4"
+      }
+    },
+    {
+      "id": "garde",
+      "label": "garde",
+      "description": "",
+      "aliases": [
+        "Custos"
+      ],
+      "parentId": "sergenterie-et-garde",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.2.4"
+      }
+    },
+    {
+      "id": "administration-urbaine-et-locale",
+      "label": "Administration urbaine et locale",
+      "description": "",
+      "aliases": [],
+      "parentId": "pouvoir-noblesse-et-administration",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.3",
+        "grouping": true
+      }
+    },
+    {
+      "id": "consul",
+      "label": "consul",
+      "description": "",
+      "aliases": [],
+      "parentId": "administration-urbaine-et-locale",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.3"
+      }
+    },
+    {
+      "id": "echevin",
+      "label": "échevin",
+      "description": "",
+      "aliases": [],
+      "parentId": "administration-urbaine-et-locale",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.3"
+      }
+    },
+    {
+      "id": "jurat",
+      "label": "jurat",
+      "description": "",
+      "aliases": [],
+      "parentId": "administration-urbaine-et-locale",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.3"
+      }
+    },
+    {
+      "id": "maire",
+      "label": "maire",
+      "description": "",
+      "aliases": [
+        "Major"
+      ],
+      "parentId": "administration-urbaine-et-locale",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.3"
+      }
+    },
+    {
+      "id": "representation-et-diplomatie",
+      "label": "Représentation et diplomatie",
+      "description": "",
+      "aliases": [],
+      "parentId": "pouvoir-noblesse-et-administration",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.4",
+        "grouping": true
+      }
+    },
+    {
+      "id": "mission-et-delegation",
+      "label": "Mission et délégation",
+      "description": "",
+      "aliases": [],
+      "parentId": "representation-et-diplomatie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.4.1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "ambassadeur",
+      "label": "ambassadeur",
+      "description": "",
+      "aliases": [],
+      "parentId": "mission-et-delegation",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.4.1"
+      }
+    },
+    {
+      "id": "envoye",
+      "label": "envoyé",
+      "description": "",
+      "aliases": [
+        "Nuncius"
+      ],
+      "parentId": "mission-et-delegation",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.4.1"
+      }
+    },
+    {
+      "id": "representant",
+      "label": "représentant",
+      "description": "",
+      "aliases": [],
+      "parentId": "mission-et-delegation",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.4.1"
+      }
+    },
+    {
+      "id": "delegue",
+      "label": "délégué",
+      "description": "",
+      "aliases": [
+        "Delegatus"
+      ],
+      "parentId": "mission-et-delegation",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.4.1"
+      }
+    },
+    {
+      "id": "depute",
+      "label": "député",
+      "description": "",
+      "aliases": [
+        "Deputatus"
+      ],
+      "parentId": "mission-et-delegation",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.4.1"
+      }
+    },
+    {
+      "id": "commissaire",
+      "label": "commissaire",
+      "description": "",
+      "aliases": [
+        "Commissarius"
+      ],
+      "parentId": "mission-et-delegation",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.4.1"
+      }
+    },
+    {
+      "id": "membre",
+      "label": "membre",
+      "description": "",
+      "aliases": [],
+      "parentId": "mission-et-delegation",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.4.1"
+      }
+    },
+    {
+      "id": "missionnaire",
+      "label": "missionnaire",
+      "description": "",
+      "aliases": [],
+      "parentId": "mission-et-delegation",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.4.1"
+      }
+    },
+    {
+      "id": "porteur",
+      "label": "porteur",
+      "description": "",
+      "aliases": [
+        "Lator"
+      ],
+      "parentId": "mission-et-delegation",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.4.1"
+      }
+    },
+    {
+      "id": "patronage-et-fondation",
+      "label": "Patronage et fondation",
+      "description": "",
+      "aliases": [],
+      "parentId": "representation-et-diplomatie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.4.2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "protecteur",
+      "label": "protecteur",
+      "description": "",
+      "aliases": [],
+      "parentId": "patronage-et-fondation",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.4.2"
+      }
+    },
+    {
+      "id": "protege",
+      "label": "protégé",
+      "description": "",
+      "aliases": [],
+      "parentId": "patronage-et-fondation",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.4.2"
+      }
+    },
+    {
+      "id": "fondateur",
+      "label": "fondateur",
+      "description": "",
+      "aliases": [
+        "Fundator"
+      ],
+      "parentId": "patronage-et-fondation",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.4.2"
+      }
+    },
+    {
+      "id": "bienfaiteur",
+      "label": "bienfaiteur",
+      "description": "",
+      "aliases": [
+        "Benefactor"
+      ],
+      "parentId": "patronage-et-fondation",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.4.2"
+      }
+    },
+    {
+      "id": "domaine-et-tenures",
+      "label": "Domaine et tenures",
+      "description": "",
+      "aliases": [],
+      "parentId": "pouvoir-noblesse-et-administration",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.5",
+        "grouping": true
+      }
+    },
+    {
+      "id": "fermier",
+      "label": "fermier",
+      "description": "",
+      "aliases": [
+        "Firmarius"
+      ],
+      "parentId": "domaine-et-tenures",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.5"
+      }
+    },
+    {
+      "id": "censitaire",
+      "label": "censitaire",
+      "description": "",
+      "aliases": [
+        "Pensionarius"
+      ],
+      "parentId": "domaine-et-tenures",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.5"
+      }
+    },
+    {
+      "id": "hote",
+      "label": "hôte",
+      "description": "",
+      "aliases": [
+        "Hospes"
+      ],
+      "parentId": "domaine-et-tenures",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.5"
+      }
+    },
+    {
+      "id": "proprietaire",
+      "label": "propriétaire",
+      "description": "",
+      "aliases": [
+        "Possessor",
+        "Proprietarius"
+      ],
+      "parentId": "domaine-et-tenures",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "3.5"
+      }
+    },
+    {
+      "id": "justice-droit-et-notariat",
+      "label": "Justice, droit et notariat",
+      "description": "",
+      "aliases": [],
+      "parentId": null,
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4",
+        "grouping": true
+      }
+    },
+    {
+      "id": "juridiction-et-jugement",
+      "label": "Juridiction et jugement",
+      "description": "",
+      "aliases": [],
+      "parentId": "justice-droit-et-notariat",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "juge",
+      "label": "juge",
+      "description": "",
+      "aliases": [
+        "Judex"
+      ],
+      "parentId": "juridiction-et-jugement",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.1"
+      }
+    },
+    {
+      "id": "lieutenant",
+      "label": "lieutenant",
+      "description": "",
+      "aliases": [],
+      "parentId": "juridiction-et-jugement",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.1"
+      }
+    },
+    {
+      "id": "assesseur",
+      "label": "assesseur",
+      "description": "",
+      "aliases": [],
+      "parentId": "juridiction-et-jugement",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.1"
+      }
+    },
+    {
+      "id": "arbitre",
+      "label": "arbitre",
+      "description": "",
+      "aliases": [
+        "Arbiter",
+        "Compromissarius",
+        "Mediator"
+      ],
+      "parentId": "juridiction-et-jugement",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.1"
+      }
+    },
+    {
+      "id": "conseiller-clerc",
+      "label": "conseiller-clerc",
+      "description": "",
+      "aliases": [],
+      "parentId": "juridiction-et-jugement",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.1"
+      }
+    },
+    {
+      "id": "conseiller-lai",
+      "label": "conseiller-lai",
+      "description": "",
+      "aliases": [],
+      "parentId": "juridiction-et-jugement",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.1"
+      }
+    },
+    {
+      "id": "conseil-et-plaidoirie",
+      "label": "Conseil et plaidoirie",
+      "description": "",
+      "aliases": [],
+      "parentId": "justice-droit-et-notariat",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "avocat",
+      "label": "avocat",
+      "description": "",
+      "aliases": [
+        "Advocatus"
+      ],
+      "parentId": "conseil-et-plaidoirie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.2"
+      }
+    },
+    {
+      "id": "juriste",
+      "label": "juriste",
+      "description": "",
+      "aliases": [
+        "Jurisperitus"
+      ],
+      "parentId": "conseil-et-plaidoirie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.2"
+      }
+    },
+    {
+      "id": "procureur",
+      "label": "procureur",
+      "description": "",
+      "aliases": [
+        "Procurator"
+      ],
+      "parentId": "conseil-et-plaidoirie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.2"
+      }
+    },
+    {
+      "id": "solliciteur-des-causes",
+      "label": "solliciteur des causes",
+      "description": "",
+      "aliases": [
+        "Sollicitator causarum"
+      ],
+      "parentId": "conseil-et-plaidoirie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.2"
+      }
+    },
+    {
+      "id": "promoteur",
+      "label": "promoteur",
+      "description": "",
+      "aliases": [
+        "Promotor"
+      ],
+      "parentId": "conseil-et-plaidoirie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.2"
+      }
+    },
+    {
+      "id": "notariat-et-greffe",
+      "label": "Notariat et greffe",
+      "description": "",
+      "aliases": [],
+      "parentId": "justice-droit-et-notariat",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.3",
+        "grouping": true
+      }
+    },
+    {
+      "id": "tabellion",
+      "label": "tabellion",
+      "description": "",
+      "aliases": [
+        "Tabellio capituli"
+      ],
+      "parentId": "notariat-et-greffe",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.3"
+      }
+    },
+    {
+      "id": "notaire",
+      "label": "notaire",
+      "description": "",
+      "aliases": [
+        "Notarius",
+        "Notarius capituli",
+        "Notarius ecclesie"
+      ],
+      "parentId": "notariat-et-greffe",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.3"
+      }
+    },
+    {
+      "id": "clerc-du-notaire-du-chapitre",
+      "label": "clerc du notaire du chapitre",
+      "description": "",
+      "aliases": [
+        "Clericus notarii capituli"
+      ],
+      "parentId": "notaire",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.3"
+      }
+    },
+    {
+      "id": "clerc-du-tabellionat-du-chambrier-lai",
+      "label": "clerc du tabellionat du chambrier-lai",
+      "description": "",
+      "aliases": [
+        "Clericus tabellionatus camere laicalis"
+      ],
+      "parentId": "notaire",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.3"
+      }
+    },
+    {
+      "id": "greffier",
+      "label": "greffier",
+      "description": "",
+      "aliases": [
+        "Greffarius"
+      ],
+      "parentId": "notariat-et-greffe",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.3"
+      }
+    },
+    {
+      "id": "audiencier",
+      "label": "audiencier",
+      "description": "",
+      "aliases": [
+        "Audienciarius"
+      ],
+      "parentId": "notariat-et-greffe",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.3"
+      }
+    },
+    {
+      "id": "auxiliaires-et-execution",
+      "label": "Auxiliaires et exécution",
+      "description": "",
+      "aliases": [],
+      "parentId": "justice-droit-et-notariat",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.4",
+        "grouping": true
+      }
+    },
+    {
+      "id": "auxiliaires-de-justice",
+      "label": "Auxiliaires de justice",
+      "description": "",
+      "aliases": [],
+      "parentId": "auxiliaires-et-execution",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.4.1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "huissier",
+      "label": "huissier",
+      "description": "",
+      "aliases": [
+        "Hostiarius"
+      ],
+      "parentId": "auxiliaires-de-justice",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.4.1"
+      }
+    },
+    {
+      "id": "temoin",
+      "label": "témoin",
+      "description": "",
+      "aliases": [
+        "Testis"
+      ],
+      "parentId": "auxiliaires-de-justice",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.4.1"
+      }
+    },
+    {
+      "id": "expert",
+      "label": "expert",
+      "description": "",
+      "aliases": [
+        "Expertus"
+      ],
+      "parentId": "auxiliaires-de-justice",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.4.1"
+      }
+    },
+    {
+      "id": "executeur-testamentaire",
+      "label": "exécuteur (testamentaire)",
+      "description": "",
+      "aliases": [
+        "Executor"
+      ],
+      "parentId": "auxiliaires-de-justice",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.4.1"
+      }
+    },
+    {
+      "id": "maitre-des-testaments",
+      "label": "maître des testaments",
+      "description": "",
+      "aliases": [
+        "Magister testamentorum"
+      ],
+      "parentId": "auxiliaires-de-justice",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.4.1"
+      }
+    },
+    {
+      "id": "garde-et-execution-des-peines",
+      "label": "Garde et exécution des peines",
+      "description": "",
+      "aliases": [],
+      "parentId": "auxiliaires-et-execution",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.4.2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "geolier-du-chapitre",
+      "label": "geôlier du chapitre",
+      "description": "",
+      "aliases": [
+        "Geolarius capituli"
+      ],
+      "parentId": "garde-et-execution-des-peines",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.4.2"
+      }
+    },
+    {
+      "id": "bourreau",
+      "label": "bourreau",
+      "description": "",
+      "aliases": [
+        "Tortor"
+      ],
+      "parentId": "garde-et-execution-des-peines",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.4.2"
+      }
+    },
+    {
+      "id": "maitre-des-basses-oeuvres",
+      "label": "maître des basses œuvres",
+      "description": "",
+      "aliases": [
+        "Magister bassarum operum"
+      ],
+      "parentId": "garde-et-execution-des-peines",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "4.4.2"
+      }
+    },
+    {
+      "id": "medecine-et-sante",
+      "label": "Médecine et santé",
+      "description": "",
+      "aliases": [],
+      "parentId": null,
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "5",
+        "grouping": true
+      }
+    },
+    {
+      "id": "medecine-savante",
+      "label": "Médecine savante",
+      "description": "",
+      "aliases": [],
+      "parentId": "medecine-et-sante",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "5.1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "medecin",
+      "label": "médecin",
+      "description": "",
+      "aliases": [
+        "Medicus"
+      ],
+      "parentId": "medecine-savante",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "5.1"
+      }
+    },
+    {
+      "id": "chirurgie-et-soins",
+      "label": "Chirurgie et soins",
+      "description": "",
+      "aliases": [],
+      "parentId": "medecine-et-sante",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "5.2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "chirurgien",
+      "label": "chirurgien",
+      "description": "",
+      "aliases": [
+        "Cirurgicus"
+      ],
+      "parentId": "chirurgie-et-soins",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "5.2"
+      }
+    },
+    {
+      "id": "barbier",
+      "label": "barbier",
+      "description": "",
+      "aliases": [
+        "Barbitonsor"
+      ],
+      "parentId": "chirurgie-et-soins",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "5.2"
+      }
+    },
+    {
+      "id": "pharmacie",
+      "label": "Pharmacie",
+      "description": "",
+      "aliases": [],
+      "parentId": "medecine-et-sante",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "5.3",
+        "grouping": true
+      }
+    },
+    {
+      "id": "apothicaire",
+      "label": "apothicaire",
+      "description": "",
+      "aliases": [
+        "Apothecarius",
+        "Speciarius"
+      ],
+      "parentId": "pharmacie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "5.3"
+      }
+    },
+    {
+      "id": "metiers-commerce-et-production",
+      "label": "Métiers, commerce et production",
+      "description": "",
+      "aliases": [],
+      "parentId": null,
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6",
+        "grouping": true
+      }
+    },
+    {
+      "id": "livre-et-ecrit",
+      "label": "Livre et écrit",
+      "description": "",
+      "aliases": [],
+      "parentId": "metiers-commerce-et-production",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "fabrication-du-livre",
+      "label": "Fabrication du livre",
+      "description": "",
+      "aliases": [],
+      "parentId": "livre-et-ecrit",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.1.1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "parcheminier",
+      "label": "parcheminier",
+      "description": "",
+      "aliases": [],
+      "parentId": "fabrication-du-livre",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.1.1"
+      }
+    },
+    {
+      "id": "enlumineur",
+      "label": "enlumineur",
+      "description": "",
+      "aliases": [],
+      "parentId": "fabrication-du-livre",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.1.1"
+      }
+    },
+    {
+      "id": "imprimeur",
+      "label": "imprimeur",
+      "description": "",
+      "aliases": [],
+      "parentId": "fabrication-du-livre",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.1.1"
+      }
+    },
+    {
+      "id": "ecriture",
+      "label": "Écriture",
+      "description": "",
+      "aliases": [],
+      "parentId": "livre-et-ecrit",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.1.2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "ecrivain",
+      "label": "écrivain",
+      "description": "",
+      "aliases": [],
+      "parentId": "ecriture",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.1.2"
+      }
+    },
+    {
+      "id": "scribe",
+      "label": "scribe",
+      "description": "",
+      "aliases": [
+        "Scriba"
+      ],
+      "parentId": "ecriture",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.1.2"
+      }
+    },
+    {
+      "id": "commerce-du-livre",
+      "label": "Commerce du livre",
+      "description": "",
+      "aliases": [],
+      "parentId": "livre-et-ecrit",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.1.3",
+        "grouping": true
+      }
+    },
+    {
+      "id": "libraire",
+      "label": "libraire",
+      "description": "",
+      "aliases": [
+        "Librarius"
+      ],
+      "parentId": "commerce-du-livre",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.1.3"
+      }
+    },
+    {
+      "id": "alimentation-et-subsistance",
+      "label": "Alimentation et subsistance",
+      "description": "",
+      "aliases": [],
+      "parentId": "metiers-commerce-et-production",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "boulanger",
+      "label": "boulanger",
+      "description": "",
+      "aliases": [
+        "Boulengarius",
+        "Panetarius",
+        "Panifex",
+        "Pistor"
+      ],
+      "parentId": "alimentation-et-subsistance",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.2"
+      }
+    },
+    {
+      "id": "boucher",
+      "label": "boucher",
+      "description": "",
+      "aliases": [
+        "Carnifex"
+      ],
+      "parentId": "alimentation-et-subsistance",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.2"
+      }
+    },
+    {
+      "id": "meunier",
+      "label": "meunier",
+      "description": "",
+      "aliases": [
+        "Molendinarius"
+      ],
+      "parentId": "alimentation-et-subsistance",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.2"
+      }
+    },
+    {
+      "id": "tonnelier",
+      "label": "tonnelier",
+      "description": "",
+      "aliases": [
+        "Tonnellarius"
+      ],
+      "parentId": "alimentation-et-subsistance",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.2"
+      }
+    },
+    {
+      "id": "mesureur",
+      "label": "mesureur",
+      "description": "",
+      "aliases": [
+        "Mensurarius",
+        "Mensurator"
+      ],
+      "parentId": "alimentation-et-subsistance",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.2"
+      }
+    },
+    {
+      "id": "batiment-et-metaux",
+      "label": "Bâtiment et métaux",
+      "description": "",
+      "aliases": [],
+      "parentId": "metiers-commerce-et-production",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.3",
+        "grouping": true
+      }
+    },
+    {
+      "id": "construction",
+      "label": "Construction",
+      "description": "",
+      "aliases": [],
+      "parentId": "batiment-et-metaux",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.3.1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "macon",
+      "label": "maçon",
+      "description": "",
+      "aliases": [
+        "Lathomus"
+      ],
+      "parentId": "construction",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.3.1"
+      }
+    },
+    {
+      "id": "charpentier",
+      "label": "charpentier",
+      "description": "",
+      "aliases": [
+        "Carpentarius",
+        "Carpentator"
+      ],
+      "parentId": "construction",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.3.1"
+      }
+    },
+    {
+      "id": "couvreur-de-tuile",
+      "label": "couvreur de tuile",
+      "description": "",
+      "aliases": [
+        "Coopertor tegule"
+      ],
+      "parentId": "construction",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.3.1"
+      }
+    },
+    {
+      "id": "maitre-des-oeuvres-de-l-eglise",
+      "label": "maître des œuvres de l'église",
+      "description": "",
+      "aliases": [
+        "Magister operum ecclesie"
+      ],
+      "parentId": "construction",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.3.1"
+      }
+    },
+    {
+      "id": "maitre-de-la-fabrique",
+      "label": "maître de la fabrique",
+      "description": "",
+      "aliases": [
+        "Magister fabrice"
+      ],
+      "parentId": "construction",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.3.1"
+      }
+    },
+    {
+      "id": "verre",
+      "label": "Verre",
+      "description": "",
+      "aliases": [],
+      "parentId": "batiment-et-metaux",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.3.2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "verrier",
+      "label": "verrier",
+      "description": "",
+      "aliases": [],
+      "parentId": "verre",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.3.2"
+      }
+    },
+    {
+      "id": "vitrier",
+      "label": "vitrier",
+      "description": "",
+      "aliases": [
+        "Vitrarius"
+      ],
+      "parentId": "verre",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.3.2"
+      }
+    },
+    {
+      "id": "metaux-et-serrurerie",
+      "label": "Métaux et serrurerie",
+      "description": "",
+      "aliases": [],
+      "parentId": "batiment-et-metaux",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.3.3",
+        "grouping": true
+      }
+    },
+    {
+      "id": "forgeron",
+      "label": "forgeron",
+      "description": "",
+      "aliases": [
+        "Faber"
+      ],
+      "parentId": "metaux-et-serrurerie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.3.3"
+      }
+    },
+    {
+      "id": "serrurier",
+      "label": "serrurier",
+      "description": "",
+      "aliases": [
+        "Serrurarius"
+      ],
+      "parentId": "metaux-et-serrurerie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.3.3"
+      }
+    },
+    {
+      "id": "fondeur-de-cloches",
+      "label": "fondeur de cloches",
+      "description": "",
+      "aliases": [
+        "Campanarius"
+      ],
+      "parentId": "metaux-et-serrurerie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.3.3"
+      }
+    },
+    {
+      "id": "orfevre",
+      "label": "orfèvre",
+      "description": "",
+      "aliases": [
+        "Aurifaber"
+      ],
+      "parentId": "metaux-et-serrurerie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.3.3"
+      }
+    },
+    {
+      "id": "horloger",
+      "label": "horloger",
+      "description": "",
+      "aliases": [],
+      "parentId": "metaux-et-serrurerie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.3.3"
+      }
+    },
+    {
+      "id": "textile-et-vetement",
+      "label": "Textile et vêtement",
+      "description": "",
+      "aliases": [],
+      "parentId": "metiers-commerce-et-production",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.4",
+        "grouping": true
+      }
+    },
+    {
+      "id": "drapier",
+      "label": "drapier",
+      "description": "",
+      "aliases": [],
+      "parentId": "textile-et-vetement",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.4"
+      }
+    },
+    {
+      "id": "tisserand",
+      "label": "tisserand",
+      "description": "",
+      "aliases": [],
+      "parentId": "textile-et-vetement",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.4"
+      }
+    },
+    {
+      "id": "couturier",
+      "label": "couturier",
+      "description": "",
+      "aliases": [
+        "Custurarius"
+      ],
+      "parentId": "textile-et-vetement",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.4"
+      }
+    },
+    {
+      "id": "fripier",
+      "label": "fripier",
+      "description": "",
+      "aliases": [
+        "Ferperius"
+      ],
+      "parentId": "textile-et-vetement",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.4"
+      }
+    },
+    {
+      "id": "pelletier",
+      "label": "pelletier",
+      "description": "",
+      "aliases": [
+        "Pelliparius"
+      ],
+      "parentId": "textile-et-vetement",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.4"
+      }
+    },
+    {
+      "id": "commerce-et-change",
+      "label": "Commerce et change",
+      "description": "",
+      "aliases": [],
+      "parentId": "metiers-commerce-et-production",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.5",
+        "grouping": true
+      }
+    },
+    {
+      "id": "marchand",
+      "label": "marchand",
+      "description": "",
+      "aliases": [
+        "Mercator"
+      ],
+      "parentId": "commerce-et-change",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.5"
+      }
+    },
+    {
+      "id": "vendeur",
+      "label": "vendeur",
+      "description": "",
+      "aliases": [
+        "Venditor"
+      ],
+      "parentId": "commerce-et-change",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.5"
+      }
+    },
+    {
+      "id": "acheteur",
+      "label": "acheteur",
+      "description": "",
+      "aliases": [
+        "Emptor"
+      ],
+      "parentId": "commerce-et-change",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.5"
+      }
+    },
+    {
+      "id": "changeur",
+      "label": "changeur",
+      "description": "",
+      "aliases": [
+        "Campsor"
+      ],
+      "parentId": "commerce-et-change",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.5"
+      }
+    },
+    {
+      "id": "eclairage",
+      "label": "Éclairage",
+      "description": "",
+      "aliases": [],
+      "parentId": "metiers-commerce-et-production",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.6",
+        "grouping": true
+      }
+    },
+    {
+      "id": "chandelier-chandeliere",
+      "label": "chandelier / chandelière",
+      "description": "",
+      "aliases": [
+        "Candellarius",
+        "Candellaria"
+      ],
+      "parentId": "eclairage",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "6.6"
+      }
+    },
+    {
+      "id": "maison-service-et-etats-de-vie",
+      "label": "Maison, service et états de vie",
+      "description": "",
+      "aliases": [],
+      "parentId": null,
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "7",
+        "grouping": true
+      }
+    },
+    {
+      "id": "domesticite-et-service",
+      "label": "Domesticité et service",
+      "description": "",
+      "aliases": [],
+      "parentId": "maison-service-et-etats-de-vie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "7.1",
+        "grouping": true
+      }
+    },
+    {
+      "id": "domestique",
+      "label": "domestique",
+      "description": "",
+      "aliases": [
+        "Domesticus"
+      ],
+      "parentId": "domesticite-et-service",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "7.1"
+      }
+    },
+    {
+      "id": "serviteur",
+      "label": "serviteur",
+      "description": "",
+      "aliases": [
+        "Famulus",
+        "Servitor"
+      ],
+      "parentId": "domesticite-et-service",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "7.1"
+      }
+    },
+    {
+      "id": "servante",
+      "label": "servante",
+      "description": "",
+      "aliases": [
+        "Ancilla",
+        "Pediseca",
+        "Pedeseca"
+      ],
+      "parentId": "domesticite-et-service",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "7.1"
+      }
+    },
+    {
+      "id": "commensal",
+      "label": "commensal",
+      "description": "",
+      "aliases": [
+        "Commensalis"
+      ],
+      "parentId": "domesticite-et-service",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "7.1"
+      }
+    },
+    {
+      "id": "etats-de-vie-et-vocations",
+      "label": "États de vie et vocations",
+      "description": "",
+      "aliases": [],
+      "parentId": "maison-service-et-etats-de-vie",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "7.2",
+        "grouping": true
+      }
+    },
+    {
+      "id": "laic",
+      "label": "laïc",
+      "description": "",
+      "aliases": [],
+      "parentId": "etats-de-vie-et-vocations",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "7.2"
+      }
+    },
+    {
+      "id": "croise",
+      "label": "croisé",
+      "description": "",
+      "aliases": [],
+      "parentId": "etats-de-vie-et-vocations",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "7.2"
+      }
+    },
+    {
+      "id": "pelerin",
+      "label": "pèlerin",
+      "description": "",
+      "aliases": [
+        "Peregrinus"
+      ],
+      "parentId": "etats-de-vie-et-vocations",
+      "active": true,
+      "externalIds": {},
+      "validFrom": null,
+      "validTo": null,
+      "metadata": {
+        "thesaurusNumber": "7.2"
+      }
+    }
+  ]
 }

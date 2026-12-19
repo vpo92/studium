@@ -29,7 +29,7 @@ HOST=0.0.0.0 PORT=3009 BASE_PATH=/proxy/3009 npm start
 
 Le méta-modèle DAPHNE initial est fourni dans `data/seed/daphne.json` (**schemaVersion 2**, 27 types de nœuds, 42 types de relations, 6 référentiels déclarés dans `referenceLists`). Au premier démarrage, s’il n’existe pas, il est copié sur disque dans `data/metamodels/daphne.json`. Les fichiers de référentiels amorces sont dans `data/seed/references/daphne/` et sont copiés dans `data/references/daphne/` (les référentiels déclarés sans fichier reçoivent un fichier vide). Les anciens fichiers de méta-modèle en `schemaVersion: 1` sont migrés automatiquement en `schemaVersion: 2` avec `referenceLists: []`.
 
-Référentiels DAPHNE fournis : `places` (Place, hiérarchique), `ranks` (Rank), `moral-entities` (Moral_entity, hiérarchique), `roles` (Role), `domains` (Domain), `factoid-types` (FactoidType). Chaque valeur possède un `id` stable, un `label`, et des champs optionnels (`description`, `aliases`, `parentId`, `active`, `externalIds`, `validFrom`, `validTo`, `metadata` JSON libre).
+Référentiels DAPHNE fournis : `places` (Place, hiérarchique), `ranks` (Rank, hiérarchique), `moral-entities` (Moral_entity, hiérarchique), `roles` (Role, hiérarchique), `domains` (Domain), `factoid-types` (FactoidType). Chaque valeur possède un `id` stable, un `label`, et des champs optionnels (`description`, `aliases`, `parentId`, `active`, `externalIds`, `validFrom`, `validTo`, `metadata` JSON libre).
 
 ## Développement
 

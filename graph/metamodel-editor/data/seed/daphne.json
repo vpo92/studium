@@ -28,7 +28,7 @@
       "id": "roles",
       "label": "Rôles",
       "nodeTypeId": "Role",
-      "hierarchical": false
+      "hierarchical": true
     },
     {
       "id": "domains",
