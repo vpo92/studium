@@ -41,6 +41,12 @@
       "label": "Types de factoids",
       "nodeTypeId": "FactoidType",
       "hierarchical": false
+    },
+    {
+      "id": "documents",
+      "label": "Documents",
+      "nodeTypeId": "Document",
+      "hierarchical": false
     }
   ],
   "nodeTypes": [

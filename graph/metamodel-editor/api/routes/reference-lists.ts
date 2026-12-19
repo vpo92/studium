@@ -10,7 +10,7 @@ import { parseIfMatch, setEtag } from './helpers.ts';
 
 const SCHEMA_BASE = 'https://daphne.local/schemas/reference.schema.json';
 /** Limite dédiée au remplacement en lot d'un référentiel (le bodyLimit global reste 1 Mo). */
-export const REFERENCE_REPLACE_BODY_LIMIT = 16 * 1024 * 1024;
+export const REFERENCE_REPLACE_BODY_LIMIT = 32 * 1024 * 1024;
 
 export function registerReferenceRoutes(
   app: FastifyInstance,

@@ -1,6 +1,7 @@
+import crypto from 'node:crypto';
 import type { ReferenceItem } from '../../shared/types.ts';
 
-export type ReferenceKind = 'place' | 'moral-entity';
+export type ReferenceKind = 'place' | 'moral-entity' | 'document';
 
 export type InstitutionType =
   | 'universite'
@@ -37,6 +38,7 @@ export interface InstitutionMention {
 export const LIST_FOR_KIND: Record<ReferenceKind, string> = {
   place: 'places',
   'moral-entity': 'moral-entities',
+  document: 'documents',
 };
 
 export interface RejectedCandidate {
@@ -57,6 +59,10 @@ export interface ExtractedCandidate {
   referencesTruncated: boolean;
   institutionType?: InstitutionType;
   typeSource?: InstitutionTypeSource;
+  suggestedId?: string;
+  description?: string;
+  truncated?: boolean;
+  originalLength?: number;
 }
 
 export interface ExtractionResult {
@@ -74,11 +80,14 @@ export interface ExtractionMetadata {
   fields: Record<string, number>;
   sampleReferences: string[];
   extractedAt: string;
+  truncated?: boolean;
+  originalLength?: number;
 }
 
 export interface MergeOptions {
   sourceLabel: string;
   extractedAt: string;
+  compact?: boolean;
 }
 
 export interface MergeStats {
@@ -139,6 +148,7 @@ export function createAccumulator(): AccumulatorState {
     candidates: {
       place: new Map(),
       'moral-entity': new Map(),
+      document: new Map(),
     },
     rejected: [],
     rejectedCount: 0,
@@ -947,8 +957,73 @@ function walkDocument(
 
   for (const [key, value] of Object.entries(node)) {
     if (key === 'raw' || key === 'meta' || key === '_id' || key === '__v') continue;
+    if (key === 'reference' && path.length > 0 && path[0] !== 'bibliography') {
+      const refs = Array.isArray(value) ? value : typeof value === 'string' ? [value] : [];
+      for (const raw of refs) {
+        if (typeof raw === 'string') {
+          addReferenceCandidate(state, raw, `${path.join('.')}.reference`, reference);
+        }
+      }
+    }
     walkDocument(state, value, [...path, key], reference);
   }
+}
+
+function cleanReferenceText(raw: string): string {
+  let text = raw
+    .normalize('NFC')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/[£$%*&|]/g, ' ')
+    .replace(/=/g, ' ')
+    .replace(/\u00a0/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  text = text.replace(/^[\s.,;:!?/]+/, '').replace(/[\s.,;:]+$/, '');
+  return text.trim();
+}
+
+function shortDocumentHash(value: string): string {
+  return crypto.createHash('sha1').update(value).digest('hex').slice(0, 8);
+}
+
+function addReferenceCandidate(
+  state: AccumulatorState,
+  raw: string,
+  field: string,
+  reference: string
+): void {
+  const cleaned = cleanReferenceText(raw);
+  if (!cleaned) {
+    recordRejected(state, 'document', raw, field, 'EMPTY');
+    return;
+  }
+  if (cleaned.length > 1000) {
+    recordRejected(state, 'document', raw, field, 'TOO_LONG');
+    return;
+  }
+  const key = normalizeKey(cleaned);
+  if (!key) {
+    recordRejected(state, 'document', raw, field, 'INVALID_KEY');
+    return;
+  }
+  state.occurrences += 1;
+  let candidate = state.candidates.document.get(key);
+  if (!candidate) {
+    candidate = {
+      key,
+      variants: new Map(),
+      aliases: new Map(),
+      occurrences: 0,
+      fields: new Map(),
+      references: new Set(),
+    };
+    state.candidates.document.set(key, candidate);
+  }
+  candidate.occurrences += 1;
+  candidate.variants.set(cleaned, (candidate.variants.get(cleaned) ?? 0) + 1);
+  candidate.fields.set(field, (candidate.fields.get(field) ?? 0) + 1);
+  candidate.references.add(reference);
 }
 
 function referenceOfDocument(doc: Record<string, unknown>): string {
@@ -973,10 +1048,12 @@ export function finalizeExtraction(state: AccumulatorState): ExtractionResult {
         if (b[1] !== a[1]) return b[1] - a[1];
         return a[0].localeCompare(b[0], 'fr');
       });
-      const label = candidate.institutionType
-        ? (candidate.preferredLabel ?? variants[0]?.[0] ?? candidate.key)
-        : (variants[0]?.[0] ?? candidate.key);
-      const aliases = candidate.institutionType
+      const fullLabel = variants[0]?.[0] ?? candidate.key;
+      const truncated = kind === 'document' && fullLabel.length > MAX_LABEL_LENGTH;
+      const label = truncated ? `${fullLabel.slice(0, MAX_LABEL_LENGTH - 1)}…` : (candidate.institutionType
+        ? (candidate.preferredLabel ?? fullLabel)
+        : fullLabel);
+      const rawAliases = candidate.institutionType
         ? [...candidate.aliases.entries()]
             .sort((a, b) => {
               if (b[1] !== a[1]) return b[1] - a[1];
@@ -985,11 +1062,26 @@ export function finalizeExtraction(state: AccumulatorState): ExtractionResult {
             .map(([value]) => value)
             .filter((value) => value.toLocaleLowerCase('fr') !== label.toLocaleLowerCase('fr'))
         : variants.slice(1).map(([value]) => value);
+      const aliases = kind === 'document'
+        ? [...new Set(rawAliases
+            .map((value) => (value.length > MAX_LABEL_LENGTH ? `${value.slice(0, MAX_LABEL_LENGTH - 1)}…` : value))
+            .filter((value) => value.toLocaleLowerCase('fr') !== label.toLocaleLowerCase('fr')))]
+            .slice(0, 5)
+        : rawAliases;
       const fields: Record<string, number> = {};
       for (const field of [...candidate.fields.keys()].sort((a, b) => a.localeCompare(b))) {
         fields[field] = candidate.fields.get(field) ?? 0;
       }
       const references = [...candidate.references].sort((a, b) => a.localeCompare(b, 'fr'));
+      const documentExtra = kind === 'document'
+        ? {
+            suggestedId: `doc-${slugifyCandidate(fullLabel).slice(0, 48).replace(/-+$/g, '') || 'reference'}-${shortDocumentHash(candidate.key)}`,
+            description: truncated
+              ? (fullLabel.length > 500 ? `${fullLabel.slice(0, 499)}…` : fullLabel)
+              : '',
+            ...(truncated ? { truncated: true, originalLength: fullLabel.length } : {}),
+          }
+        : {};
       result.push({
         key: candidate.key,
         label,
@@ -1005,6 +1097,7 @@ export function finalizeExtraction(state: AccumulatorState): ExtractionResult {
               typeSource: candidate.typeSource,
             }
           : {}),
+        ...documentExtra,
       });
     }
     result.sort((a, b) => {
@@ -1027,6 +1120,7 @@ export function finalizeExtraction(state: AccumulatorState): ExtractionResult {
     candidates: {
       place: finalizeKind('place'),
       'moral-entity': finalizeKind('moral-entity'),
+      document: finalizeKind('document'),
     },
     rejected: [...state.rejected],
     rejectedCount: state.rejectedCount,
@@ -1093,25 +1187,33 @@ function extractionMetadataFor(
     }
     for (const reference of candidate.references) references.add(reference);
   }
+  const compact = options.compact === true;
+  const sortedFields = compact
+    ? [...fields.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5)
+    : [...fields.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  const truncated = candidates.some((candidate) => candidate.truncated === true);
+  const originalLength = truncated
+    ? Math.max(...candidates.map((candidate) => candidate.originalLength ?? 0))
+    : undefined;
   return {
-    version: candidates.some((candidate) => candidate.institutionType) ? 2 : 1,
+    version: compact || candidates.some((candidate) => candidate.institutionType) ? 2 : 1,
     source: options.sourceLabel,
     occurrences,
-    fields: Object.fromEntries(
-      [...fields.entries()].sort((a, b) => a[0].localeCompare(b[0]))
-    ),
+    fields: Object.fromEntries(sortedFields),
     sampleReferences: [...references]
       .sort((a, b) => a.localeCompare(b, 'fr'))
-      .slice(0, MAX_METADATA_REFERENCES),
+      .slice(0, compact ? 3 : MAX_METADATA_REFERENCES),
     extractedAt: options.extractedAt,
+    ...(truncated ? { truncated: true, originalLength } : {}),
   };
 }
 
 function addAliasIfRelevant(aliases: string[], alias: string, label: string): void {
-  const cleaned = cleanCandidate(alias);
+  const cleaned = alias.trim();
   if (!cleaned) return;
-  if (cleaned.toLocaleLowerCase('fr') === label.toLocaleLowerCase('fr')) return;
-  if (aliases.some((existing) => existing.toLocaleLowerCase('fr') === cleaned.toLocaleLowerCase('fr'))) {
+  const cleanedLower = cleaned.toLocaleLowerCase('fr');
+  if (cleanedLower === label.trim().toLocaleLowerCase('fr')) return;
+  if (aliases.some((existing) => existing.trim().toLocaleLowerCase('fr') === cleanedLower)) {
     return;
   }
   if (aliases.length < MAX_ALIASES) aliases.push(cleaned);
@@ -1279,7 +1381,11 @@ export function mergeCandidatesIntoItems(
 
   for (const candidate of sortedCandidates) {
     const slug = slugifyCandidate(candidate.label);
+    const suggestedMatch = candidate.suggestedId && existingIds.has(candidate.suggestedId) && workingById.has(candidate.suggestedId)
+      ? candidate.suggestedId
+      : undefined;
     const matchedId =
+      suggestedMatch ??
       keyToExistingId.get(candidate.key) ??
       (slug && existingIds.has(slug) ? slug : undefined);
     if (matchedId && workingById.has(matchedId)) {
@@ -1287,7 +1393,7 @@ export function mergeCandidatesIntoItems(
       bucket.push(candidate);
       grouped.set(matchedId, bucket);
     } else {
-      const id = allocateId(slug, usedIds);
+      const id = allocateId(candidate.suggestedId ?? slug, usedIds);
       newCandidates.push({ candidate, id });
     }
   }
@@ -1343,8 +1449,8 @@ export function mergeCandidatesIntoItems(
     items.push({
       id,
       label: candidate.label,
-      description: '',
-      aliases: candidate.aliases.slice(0, MAX_ALIASES),
+      description: candidate.description ?? '',
+      aliases: candidate.aliases.slice(0, options.compact ? 5 : MAX_ALIASES),
       parentId: null,
       active: true,
       externalIds: {},

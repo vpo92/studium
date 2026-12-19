@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "documents",
+  "metamodelId": "daphne",
+  "nodeTypeId": "Document",
+  "revision": 1,
+  "updatedAt": "2026-12-19T00:00:00.000Z",
+  "items": []
+}

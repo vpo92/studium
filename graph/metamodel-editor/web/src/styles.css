@@ -1351,3 +1351,17 @@ h3 {
     height: 480px;
   }
 }
+
+.reference-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 10px 2px;
+}
+
+.reference-pagination .pagination-info {
+  margin-right: auto;
+  font-size: 12px;
+}

@@ -16,6 +16,7 @@ import type {
 } from '../../shared/types.ts';
 import { api, ApiError, type ApiIssue } from './api-client.ts';
 import { renderMigrationView } from './migration-view.ts';
+import { paginateItems } from './pagination.ts';
 import { hashFor, parseHash, type Route, type Tab } from './routing.ts';
 import {
   initTheme,
@@ -1688,39 +1689,45 @@ function renderReferencesView(): HTMLElement {
   );
   container.append(toolbar);
 
+  const itemById = new Map(referenceDoc.items.map((item) => [item.id, item]));
   const parentLabel = (id: string): string => {
-    const parent = referenceDoc!.items.find((item) => item.id === id);
+    const parent = itemById.get(id);
     return parent ? `${parent.label} (${parent.id})` : id;
   };
   const hierarchical = definition.hierarchical;
   const sorted = sortReferenceItems(referenceDoc.items);
   const collapseKey = (itemId: string) => `${doc!.id}/${definition.id}/${itemId}`;
-  const toggleButtons = new Map<string, HTMLButtonElement>();
-  const syncToggle = (itemId: string) => {
-    const button = toggleButtons.get(itemId);
-    if (!button) return;
-    const collapsed = collapsedReferenceItems.has(collapseKey(itemId));
-    const label = button.dataset.label ?? itemId;
-    button.textContent = collapsed ? '▸' : '▾';
-    button.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-    const ariaLabel = collapsed
-      ? `Déplier les sous-valeurs de ${label}`
-      : `Replier les sous-valeurs de ${label}`;
-    button.setAttribute('aria-label', ariaLabel);
-    button.title = ariaLabel;
-  };
-  if (hierarchical && sorted.some((entry) => entry.hasChildren)) {
+  const expandableIds = sorted
+    .filter((entry) => entry.hasChildren)
+    .map((entry) => entry.item.id);
+  const entries = sorted.map((entry) => {
+    const { item, depth, hasChildren, ancestors } = entry;
+    const parentText = item.parentId ? parentLabel(item.parentId) : '—';
+    const searchText = [
+      item.label,
+      item.id,
+      item.description,
+      ...item.aliases,
+      item.parentId ? parentText : '',
+      Object.keys(item.metadata).length > 0 ? JSON.stringify(item.metadata) : '',
+    ]
+      .join(' ')
+      .toLocaleLowerCase('fr');
+    return { item, depth, hasChildren, ancestors, parentText, searchText, active: item.active };
+  });
+  let currentPage = 1;
+  let filteredEntries = entries;
+
+  if (hierarchical && expandableIds.length > 0) {
     const collapseAll = h(
       'button',
       {
         class: 'btn small ghost',
         type: 'button',
         onClick: () => {
-          for (const itemId of toggleButtons.keys()) {
-            collapsedReferenceItems.add(collapseKey(itemId));
-            syncToggle(itemId);
-          }
-          applyFilters();
+          for (const itemId of expandableIds) collapsedReferenceItems.add(collapseKey(itemId));
+          currentPage = 1;
+          renderRows();
         },
       },
       'Tout replier'
@@ -1731,23 +1738,15 @@ function renderReferencesView(): HTMLElement {
         class: 'btn small ghost',
         type: 'button',
         onClick: () => {
-          for (const itemId of toggleButtons.keys()) {
-            collapsedReferenceItems.delete(collapseKey(itemId));
-            syncToggle(itemId);
-          }
-          applyFilters();
+          for (const itemId of expandableIds) collapsedReferenceItems.delete(collapseKey(itemId));
+          renderRows();
         },
       },
       'Tout déplier'
     );
     toolbar.append(collapseAll, expandAll);
   }
-  const rows: Array<{
-    row: HTMLTableRowElement;
-    searchText: string;
-    active: boolean;
-    ancestors: string[];
-  }> = [];
+
   const table = h('table', { class: 'data-table' });
   table.append(
     h(
@@ -1766,7 +1765,9 @@ function renderReferencesView(): HTMLElement {
     )
   );
   const tbody = h('tbody');
-  for (const { item, depth, hasChildren, ancestors } of sorted) {
+
+  const buildRow = (entry: (typeof entries)[number]): HTMLTableRowElement => {
+    const { item, depth, hasChildren, parentText } = entry;
     const labelRow = h('div', {
       class: 'ref-label',
       style: depth > 0 ? `padding-left:${depth * 16}px` : undefined,
@@ -1794,10 +1795,8 @@ function renderReferencesView(): HTMLElement {
           const key = collapseKey(item.id);
           if (collapsedReferenceItems.has(key)) collapsedReferenceItems.delete(key);
           else collapsedReferenceItems.add(key);
-          syncToggle(item.id);
-          applyFilters();
+          renderRows();
         });
-        toggleButtons.set(item.id, toggle);
         labelRow.append(toggle);
       } else {
         labelRow.append(h('span', { class: 'tree-toggle-spacer', 'aria-hidden': 'true' }));
@@ -1812,7 +1811,6 @@ function renderReferencesView(): HTMLElement {
       labelRow,
       h('div', {}, h('code', { text: item.id }))
     );
-    const parentText = item.parentId ? parentLabel(item.parentId) : '—';
     const aliasCell = h('td', {});
     if (item.aliases.length > 0) {
       aliasCell.append(
@@ -1838,7 +1836,7 @@ function renderReferencesView(): HTMLElement {
           )
         : null
     );
-    const row = h(
+    return h(
       'tr',
       {},
       labelCell,
@@ -1876,26 +1874,27 @@ function renderReferencesView(): HTMLElement {
         )
       )
     );
-    const searchText = [
-      item.label,
-      item.id,
-      item.description,
-      ...item.aliases,
-      item.parentId ? parentText : '',
-      JSON.stringify(item.metadata),
-    ]
-      .join(' ')
-      .toLowerCase();
-    rows.push({ row, searchText, active: item.active, ancestors });
-    tbody.append(row);
-  }
-  table.append(tbody);
+  };
 
-  const applyFilters = () => {
-    const query = searchInput.value.trim().toLowerCase();
+  const pageInfo = h('span', { class: 'pagination-info muted' });
+  const firstButton = h('button', { class: 'btn small ghost', type: 'button', 'aria-label': 'Première page' }, '«');
+  const prevButton = h('button', { class: 'btn small ghost', type: 'button', 'aria-label': 'Page précédente' }, '‹');
+  const nextButton = h('button', { class: 'btn small ghost', type: 'button', 'aria-label': 'Page suivante' }, '›');
+  const lastButton = h('button', { class: 'btn small ghost', type: 'button', 'aria-label': 'Dernière page' }, '»');
+  const pagination = h(
+    'div',
+    { class: 'reference-pagination' },
+    pageInfo,
+    firstButton,
+    prevButton,
+    nextButton,
+    lastButton
+  );
+
+  function renderRows(): void {
+    const query = searchInput.value.trim().toLocaleLowerCase('fr');
     const status = statusSelect.value;
-    let visible = 0;
-    for (const entry of rows) {
+    filteredEntries = entries.filter((entry) => {
       const matchesQuery = query === '' || entry.searchText.includes(query);
       const matchesStatus =
         status === 'all' ||
@@ -1906,16 +1905,50 @@ function renderReferencesView(): HTMLElement {
         entry.ancestors.some((ancestorId) =>
           collapsedReferenceItems.has(collapseKey(ancestorId))
         );
-      entry.row.hidden = !(matchesQuery && matchesStatus) || hiddenByCollapse;
-      if (!entry.row.hidden) visible += 1;
-    }
-    visibleCount.textContent = `${visible} / ${rows.length} valeur(s) affichée(s)`;
-  };
-  searchInput.addEventListener('input', applyFilters);
-  statusSelect.addEventListener('change', applyFilters);
-  applyFilters();
+      return matchesQuery && matchesStatus && !hiddenByCollapse;
+    });
+    const page = paginateItems(filteredEntries, currentPage);
+    currentPage = page.page;
+    tbody.replaceChildren(...page.items.map(buildRow));
+    visibleCount.textContent = `${filteredEntries.length} / ${entries.length} valeur(s)`;
+    pageInfo.textContent =
+      page.totalItems === 0
+        ? 'Page 1 / 1 · 0 valeur'
+        : `Page ${page.page} / ${page.totalPages} · ${page.startIndex + 1}–${page.endIndex} sur ${page.totalItems}`;
+    firstButton.disabled = page.page <= 1;
+    prevButton.disabled = page.page <= 1;
+    nextButton.disabled = page.page >= page.totalPages;
+    lastButton.disabled = page.page >= page.totalPages;
+  }
 
-  container.append(h('div', { class: 'table-wrap' }, table));
+  firstButton.addEventListener('click', () => {
+    currentPage = 1;
+    renderRows();
+  });
+  prevButton.addEventListener('click', () => {
+    currentPage -= 1;
+    renderRows();
+  });
+  nextButton.addEventListener('click', () => {
+    currentPage += 1;
+    renderRows();
+  });
+  lastButton.addEventListener('click', () => {
+    currentPage = Number.MAX_SAFE_INTEGER;
+    renderRows();
+  });
+  searchInput.addEventListener('input', () => {
+    currentPage = 1;
+    renderRows();
+  });
+  statusSelect.addEventListener('change', () => {
+    currentPage = 1;
+    renderRows();
+  });
+  table.append(tbody);
+  renderRows();
+
+  container.append(h('div', { class: 'table-wrap' }, table), pagination);
   return container;
 }
 

@@ -726,7 +726,7 @@ Application monopage organisée autour du **méta-modèle sélectionné**. Route
 ### 9.2 Sécurité
 
 - Écriture limitée au répertoire `METAMODEL_DATA_DIR` : `:metamodelId` est validé par `^[a-z][a-z0-9_-]{0,63}$`, le chemin résolu est vérifié comme étant bien un enfant direct de `METAMODEL_DATA_DIR` (protection contre la traversée de chemin `../` et les séparateurs). Aucun chemin de fichier n'est accepté depuis le client.
-- Taille maximale du corps JSON : 1 Mo par défaut (`bodyLimit` Fastify), sauf `PUT /api/v1/metamodels/:id/reference-lists/:listId` limité à 16 Mo pour les synchronisations en lot volumineuses (référentiels complets).
+- Taille maximale du corps JSON : 1 Mo par défaut (`bodyLimit` Fastify), sauf `PUT /api/v1/metamodels/:id/reference-lists/:listId` limité à 32 Mo pour les synchronisations en lot volumineuses (référentiels complets).
 - Validation stricte : schémas avec `additionalProperties: false` pour les corps de requête.
 - En-têtes de sécurité de base (`Content-Security-Policy` restreinte sans CDN, `X-Content-Type-Options: nosniff`, `Referrer-Policy`).
 - Pas d'authentification intégrée en V1 ; recommandation de déployer derrière un reverse proxy authentifié (SSO/basic auth) si exposé hors localhost. Ce point est à confirmer.

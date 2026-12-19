@@ -456,6 +456,95 @@ describe('fusion dans les référentiels existants', () => {
     expect(third.items).toEqual(second.items);
   });
 
+  it('extrait et fusionne les documents depuis les champs reference imbriqués', () => {
+    const state = createAccumulator();
+    const longRef = `AUTEUR (P.), &Un titre très long ${'x'.repeat(150)}&, Paris, 2026, 12.`;
+    const longCleaned = longRef
+      .replace(/[£$%*&|]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/[\s.,;:]+$/, '');
+    extractFromDocument(state, {
+      reference: '9001',
+      bibliography: {
+        workReferences: [{ value: 'NE DOIT PAS ETRE EXTRAIT', meta: {} }],
+      },
+      curriculum: {
+        grades: [
+          {
+            value: 'Maître ès arts',
+            reference: [
+              '   CUP: IV, 81 (n° 1796). ',
+              'GOROHOV :  618 ;',
+              longRef,
+            ],
+          },
+        ],
+      },
+      identity: {
+        name: [{ value: 'Jean', meta: {} }],
+        nameVariant: [{ value: 'Johannes', reference: ['CUP: IV, 81 (n° 1796).'] }],
+      },
+    });
+    const extraction = finalizeExtraction(state);
+    const docs = extraction.candidates.document;
+    expect(docs.map((c) => c.label).sort()).toEqual([
+      'CUP: IV, 81 (n° 1796)',
+      'GOROHOV : 618',
+      `${longCleaned.slice(0, 119)}…`,
+    ].sort());
+    const cup = docs.find((c) => c.label === 'CUP: IV, 81 (n° 1796)');
+    expect(cup).toMatchObject({
+      occurrences: 2,
+      description: '',
+      aliases: [],
+      suggestedId: expect.stringMatching(/^doc-[a-z0-9-]+-[0-9a-f]{8}$/),
+    });
+    expect(cup?.fields).toEqual({
+      'curriculum.grades.reference': 1,
+      'identity.nameVariant.reference': 1,
+    });
+    expect(cup?.references).toEqual(['9001']);
+    const long = docs.find((c) => c.truncated === true);
+    expect(long).toMatchObject({
+      truncated: true,
+      originalLength: longCleaned.length,
+      description: longCleaned,
+    });
+    expect(long?.label).toHaveLength(120);
+    expect(docs.some((c) => c.label.includes('NE DOIT PAS'))).toBe(false);
+
+    const first = mergeCandidatesIntoItems([], docs, {
+      sourceLabel: 'mongodb:studium.prosopography',
+      extractedAt: '2026-12-19T10:00:00.000Z',
+      compact: true,
+    });
+    expect(first.stats.added).toBe(3);
+    expect(first.items.find((item) => item.label === 'CUP: IV, 81 (n° 1796)')?.id).toBe(cup?.suggestedId);
+    const longItem = first.items.find((item) => item.label.startsWith('AUTEUR'));
+    expect(longItem?.description).toBe(longCleaned);
+    expect(longItem?.metadata.extraction).toMatchObject({
+      version: 2,
+      truncated: true,
+      originalLength: longCleaned.length,
+    });
+
+    const second = mergeCandidatesIntoItems(first.items, docs, {
+      sourceLabel: 'mongodb:studium.prosopography',
+      extractedAt: '2026-12-20T10:00:00.000Z',
+      compact: true,
+    });
+    expect(second.stats).toEqual({
+      added: 0,
+      updated: 0,
+      unchanged: 3,
+      preserved: 0,
+      addedIds: [],
+      updatedIds: [],
+    });
+    expect(second.items).toEqual(first.items);
+  });
+
   it('regroupe les personnes morales typées sous des catégories sans écraser une hiérarchie manuelle', () => {
     const state = createAccumulator();
     extractFromDocument(state, {

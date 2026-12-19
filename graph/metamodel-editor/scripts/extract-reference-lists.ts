@@ -64,6 +64,7 @@ interface ListReport {
   applied: boolean;
   stats: MergeStats;
   candidates: ExtractedCandidate[];
+  candidatesTruncated: boolean;
 }
 
 interface ExtractionReport {
@@ -86,15 +87,15 @@ interface ExtractionReport {
 
 const HELP = `Usage : npm run refs:extract -- [options]
 
-Extrait les lieux (places) et personnes morales (moral-entities) depuis les
-fiches prosopographiques MongoDB et les fusionne dans les référentiels DAPHNE
-via l'API HTTP.
+Extrait les lieux (places), personnes morales (moral-entities) et documents
+(documents) depuis les fiches prosopographiques MongoDB et les fusionne dans
+les référentiels DAPHNE via l'API HTTP.
 
 Options :
   --apply                  Écrit réellement dans les référentiels via l'API
                            (sans cette option : dry-run, aucun PUT)
   --metamodel <id>         Méta-modèle cible (défaut : daphne)
-  --lists <a,b>            places,moral-entities (défaut : les deux)
+  --lists <a,b>            places,moral-entities,documents (défaut : les trois)
   --collection <nom>       Collection MongoDB (défaut : prosopography)
   --limit <n>              Limite le nombre de fiches parcourues
   --mongo-uri <uri>        URI MongoDB. Sinon MONGODB_CONNECTION_STRING / MONGO_URL /
@@ -206,10 +207,12 @@ function parseLists(value: string): ReferenceKind[] {
       if (!kinds.includes('place')) kinds.push('place');
     } else if (name === 'moral-entities' || name === 'moral-entity') {
       if (!kinds.includes('moral-entity')) kinds.push('moral-entity');
+    } else if (name === 'documents' || name === 'document') {
+      if (!kinds.includes('document')) kinds.push('document');
     } else if (name === 'all') {
-      return ['place', 'moral-entity'];
+      return ['place', 'moral-entity', 'document'];
     } else {
-      throw new Error(`Référentiel inconnu : ${name} (attendu : places, moral-entities)`);
+      throw new Error(`Référentiel inconnu : ${name} (attendu : places, moral-entities, documents)`);
     }
   }
   if (kinds.length === 0) {
@@ -221,7 +224,7 @@ function parseLists(value: string): ReferenceKind[] {
 function parseArgs(argv: string[]): CliOptions {
   let apply = false;
   let metamodelId = process.env.METAMODEL_ID ?? 'daphne';
-  let kinds: ReferenceKind[] = ['place', 'moral-entity'];
+  let kinds: ReferenceKind[] = ['place', 'moral-entity', 'document'];
   let collection = process.env.PROSOPOGRAPHY_COLLECTION ?? 'prosopography';
   let limit: number | undefined;
   let mongoUri: string | undefined =
@@ -494,6 +497,7 @@ async function main(): Promise<void> {
     let merge = mergeCandidatesIntoItems(currentDoc.items, candidates, {
       sourceLabel,
       extractedAt,
+      compact: kind === 'document',
     });
     let mergedItems = kind === 'moral-entity' ? organizeMoralEntityItems(merge.items) : merge.items;
     let applied = false;
@@ -524,6 +528,7 @@ async function main(): Promise<void> {
           merge = mergeCandidatesIntoItems(currentDoc.items, candidates, {
             sourceLabel,
             extractedAt,
+            compact: kind === 'document',
           });
           mergedItems =
             kind === 'moral-entity' ? organizeMoralEntityItems(merge.items) : merge.items;
@@ -549,7 +554,8 @@ async function main(): Promise<void> {
       itemCountAfter: applied ? currentDoc.items.length : mergedItems.length,
       applied,
       stats: merge.stats,
-      candidates,
+      candidates: kind === 'document' ? candidates.slice(0, 500) : candidates,
+      candidatesTruncated: kind === 'document' && candidates.length > 500,
     };
 
     console.log(

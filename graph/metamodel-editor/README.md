@@ -29,7 +29,7 @@ HOST=0.0.0.0 PORT=3009 BASE_PATH=/proxy/3009 npm start
 
 Le méta-modèle DAPHNE initial est fourni dans `data/seed/daphne.json` (**schemaVersion 2**, 27 types de nœuds, 42 types de relations, 6 référentiels déclarés dans `referenceLists`). Au premier démarrage, s’il n’existe pas, il est copié sur disque dans `data/metamodels/daphne.json`. Les fichiers de référentiels amorces sont dans `data/seed/references/daphne/` et sont copiés dans `data/references/daphne/` (les référentiels déclarés sans fichier reçoivent un fichier vide). Les anciens fichiers de méta-modèle en `schemaVersion: 1` sont migrés automatiquement en `schemaVersion: 2` avec `referenceLists: []`.
 
-Référentiels DAPHNE fournis : `places` (Place, hiérarchique), `ranks` (Rank, hiérarchique), `moral-entities` (Moral_entity, hiérarchique), `roles` (Role, hiérarchique), `domains` (Domain), `factoid-types` (FactoidType). Chaque valeur possède un `id` stable, un `label`, et des champs optionnels (`description`, `aliases`, `parentId`, `active`, `externalIds`, `validFrom`, `validTo`, `metadata` JSON libre).
+Référentiels DAPHNE fournis : `places` (Place, hiérarchique), `ranks` (Rank, hiérarchique), `moral-entities` (Moral_entity, hiérarchique), `roles` (Role, hiérarchique), `domains` (Domain), `factoid-types` (FactoidType), `documents` (Document). Chaque valeur possède un `id` stable, un `label`, et des champs optionnels (`description`, `aliases`, `parentId`, `active`, `externalIds`, `validFrom`, `validTo`, `metadata` JSON libre).
 
 ## Développement
 
@@ -42,10 +42,11 @@ npm run build      # build de l'IHM dans web/dist
 
 ## Extraction des référentiels depuis MongoDB
 
-Le script `scripts/extract-reference-lists.ts` parcourt la collection `prosopography` (lecture seule, projection sans `raw`), extrait les lieux (`places`) et les personnes morales (`moral-entities`), normalise/dédoublonne les variantes, puis fusionne le résultat dans les référentiels DAPHNE **via l’API HTTP** (`PUT /api/v1/metamodels/daphne/reference-lists/:listId`) :
+Le script `scripts/extract-reference-lists.ts` parcourt la collection `prosopography` (lecture seule, projection sans `raw`), extrait les lieux (`places`), les personnes morales (`moral-entities`) et les documents (`documents`), normalise/dédoublonne les variantes, puis fusionne le résultat dans les référentiels DAPHNE **via l’API HTTP** (`PUT /api/v1/metamodels/daphne/reference-lists/:listId`) :
 
 - lieux : `origin.birthPlace`, `origin.diocese` et tous les `*.meta.places` ;
 - personnes morales : tous les `*.meta.institutions` (le nettoyage éditorial des candidats bruités se fait ensuite dans l’IHM) ;
+- documents : tous les tableaux `reference` imbriqués dans les entrées de fiche (hors `reference` racine de fiche et `bibliography.*`), nettoyage des marqueurs FJPG, regroupement par forme normalisée, libellés > 120 caractères tronqués avec citation complète en `description`, identifiants `doc-<slug>-<hash>` stables, métadonnées compactes ;
 - libellés d’affichage les plus fréquents, autres variantes en `aliases`, ids slugs ASCII stables ;
 - nouveaux items à plat (`parentId: null`), items existants conservés, champs manuels (`label`, `description`, `active`, `parentId`, `externalIds`, `validFrom`, `validTo`) préservés ;
 - aucun item supprimé si absent de MongoDB ; ré-exécution idempotente (le timestamp `extractedAt` n’entraîne pas de nouvelle révision si rien d’autre ne change) ;
@@ -61,7 +62,7 @@ npm run refs:extract
 npm run refs:extract:apply -- --metamodel daphne
 
 # Options utiles
-npm run refs:extract -- --lists places,moral-entities --limit 100
+npm run refs:extract -- --lists places,moral-entities,documents --limit 100
 npm run refs:extract -- --mongo-uri mongodb://studium_mongo:27017/studium --db studium --api-url http://127.0.0.1:3009
 ```
 
@@ -148,7 +149,7 @@ Base : `/api/v1`. Toutes les routes sont scopées par `:metamodelId` et écriven
 | GET/PATCH/DELETE | `/metamodels/:id/relation-types/:relationId` | Lire / modifier / supprimer un type de relation |
 | GET | `/metamodels/:id/reference-lists` | Lister les référentiels déclarés (révision, compteurs) |
 | GET | `/metamodels/:id/reference-lists/:listId` | Document complet d’un référentiel (`ETag`) |
-| PUT | `/metamodels/:id/reference-lists/:listId` | Remplacer toutes les valeurs d’un référentiel (`If-Match` sur la révision du référentiel, corps jusqu’à 16 Mo) |
+| PUT | `/metamodels/:id/reference-lists/:listId` | Remplacer toutes les valeurs d’un référentiel (`If-Match` sur la révision du référentiel, corps jusqu’à 32 Mo) |
 | GET | `/metamodels/:id/reference-lists/:listId/items` | Lister les valeurs (`ETag`) |
 | POST | `/metamodels/:id/reference-lists/:listId/items` | Créer une valeur (`If-Match` sur la révision du référentiel) |
 | GET/PATCH/DELETE | `/metamodels/:id/reference-lists/:listId/items/:itemId` | Lire / modifier / supprimer une valeur |
