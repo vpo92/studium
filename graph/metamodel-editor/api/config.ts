@@ -13,6 +13,8 @@ export interface AppConfig {
   serveStatic: boolean;
   basePath: string;
   referencesDir: string;
+  studiumApiUrl: string;
+  studiumApiTimeoutMs: number;
 }
 
 function normalizeBasePath(value: string | undefined): string {
@@ -45,5 +47,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       env.METAMODEL_REFERENCES_DIR,
       path.join(appRoot, 'data', 'references')
     ),
+    studiumApiUrl: (env.STUDIUM_API_URL ?? 'http://127.0.0.1:3000').replace(/\/+$/, ''),
+    studiumApiTimeoutMs: Number(env.STUDIUM_API_TIMEOUT_MS ?? 8000),
   };
 }

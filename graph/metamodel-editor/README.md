@@ -82,6 +82,17 @@ Variables d’environnement : `MONGODB_CONNECTION_STRING` (prioritaire, comme l�
 | `WEB_DIST_DIR` | `./web/dist` | Build statique de l'IHM. |
 | `SERVE_STATIC` | `true` | Mettre `false` pour ne servir que l'API. |
 | `BASE_PATH` | *(vide)* | Préfixe public d'un reverse proxy (ex. `/proxy/3009`). L'IHM utilise des URLs relatives et fonctionne avec ou sans retrait du préfixe par le proxy. |
+| `STUDIUM_API_URL` | `http://127.0.0.1:3000` | Base de l'API racine `api/` pour la vue Migration (`{url}/prosopography/:reference`). En stack : `http://studium_api:3000`. |
+| `STUDIUM_API_TIMEOUT_MS` | `8000` | Délai maximal de récupération d'une fiche via l'API racine. |
+
+## Visualisation de migration (phase 2)
+
+La vue `#/migration` (lien **Migration** dans la barre latérale) récupère une fiche Studium par sa référence via l’API racine `api/` (`GET {STUDIUM_API_URL}/prosopography/:reference`), la convertit en graphe conforme au méta-modèle DAPHNE courant et l’affiche avec sa fiche source, sa traçabilité et ses diagnostics :
+
+- sections mappées : `reference`/racine, `identity`, `origin`, `curriculum` ;
+- API : `GET /api/v1/migration/fiches/:reference?metamodelId=daphne` (lecture seule, aucune écriture en base) ;
+- rendu graphique Cytoscape local, thème clair/sombre/auto, plein écran, légende par type, export JSON/PNG ;
+- spécification : [`../SPEC_TECHNIQUE_PHASE2.md`](../SPEC_TECHNIQUE_PHASE2.md).
 
 ## Docker
 

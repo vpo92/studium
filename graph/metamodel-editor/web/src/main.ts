@@ -15,6 +15,7 @@ import type {
   RelationTypePatch,
 } from '../../shared/types.ts';
 import { api, ApiError, type ApiIssue } from './api-client.ts';
+import { renderMigrationView } from './migration-view.ts';
 import { hashFor, parseHash, type Route, type Tab } from './routing.ts';
 import {
   initTheme,
@@ -123,6 +124,18 @@ async function reloadCurrent(): Promise<void> {
   conflict = false;
   errorMessage = '';
   route = parseHash(window.location.hash);
+  if (route.name === 'migration') {
+    doc = null;
+    referenceSummaries = [];
+    referenceDoc = null;
+    try {
+      await refreshSummaries();
+    } catch (error) {
+      setError(error);
+    }
+    renderApp();
+    return;
+  }
   if (route.name === 'metamodels') {
     doc = null;
     referenceSummaries = [];
@@ -193,6 +206,18 @@ async function handleRouteChange(): Promise<void> {
   errorMessage = '';
   notice = '';
   route = parseHash(window.location.hash);
+  if (route.name === 'migration') {
+    if (summaries.length === 0) {
+      try {
+        await refreshSummaries();
+      } catch {
+        // la vue migration fonctionne même si la liste des méta-modèles échoue
+      }
+    }
+    busy = false;
+    renderApp();
+    return;
+  }
   renderApp();
   await reloadCurrent();
   busy = false;
@@ -1015,6 +1040,11 @@ function renderSidebar(): HTMLElement {
       { class: `nav-item ${listActive ? 'active' : ''}`, href: '#/metamodels' },
       h('span', { text: 'Méta-modèles' }),
       h('span', { class: 'nav-count', text: String(summaries.length) })
+    ),
+    h(
+      'a',
+      { class: `nav-item ${route.name === 'migration' ? 'active' : ''}`, href: '#/migration' },
+      h('span', { text: 'Migration' })
     )
   );
   if (doc && route.name === 'metamodel' && route.id === doc.id) {
@@ -2088,6 +2118,9 @@ function renderPreviewView(): HTMLElement {
 }
 
 function renderMain(): HTMLElement {
+  if (route.name === 'migration') {
+    return renderMigrationView(route.reference);
+  }
   if (route.name === 'metamodels') {
     return renderMetamodelsView();
   }
@@ -2141,7 +2174,7 @@ window.addEventListener('hashchange', () => {
 
 async function bootstrap(): Promise<void> {
   busy = true;
-  renderApp();
+  if (route.name !== 'migration') renderApp();
   try {
     await refreshSummaries();
     if (!window.location.hash) {
@@ -2157,6 +2190,11 @@ async function bootstrap(): Promise<void> {
     setError(error);
   }
   busy = false;
+  if (parseHash(window.location.hash).name === 'migration') {
+    route = parseHash(window.location.hash);
+    renderApp();
+    return;
+  }
   await reloadCurrent();
 }
 

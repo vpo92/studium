@@ -13,6 +13,11 @@ services:
       - BASE_PATH=${BASE_PATH:-/proxy/3009}
       - LOG_LEVEL=${LOG_LEVEL:-info}
       - METAMODEL_BACKUP_KEEP=${METAMODEL_BACKUP_KEEP:-20}
+      # API racine studium (api/) : sur la stack Komodo, utiliser http://studium_api:3000
+      - STUDIUM_API_URL=${STUDIUM_API_URL:-http://host.docker.internal:3000}
+      - STUDIUM_API_TIMEOUT_MS=${STUDIUM_API_TIMEOUT_MS:-8000}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       # Données persistantes de l'éditeur (fichiers JSON lisibles sur l'hôte).
       # Les répertoires sont créés et seedés au premier démarrage s'ils sont vides.

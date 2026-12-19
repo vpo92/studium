@@ -1,3 +1,4 @@
+import type { MigrationResponse } from '../../shared/migration.ts';
 import type {
   MetamodelCreate,
   MetamodelDocument,
@@ -110,6 +111,13 @@ function mutationHeaders(revision: number): Record<string, string> {
 }
 
 export const api = {
+  async getMigration(reference: string, metamodelId = 'daphne'): Promise<MigrationResponse> {
+    const { data } = await request<MigrationResponse>(
+      `/api/v1/migration/fiches/${encodeURIComponent(reference)}?metamodelId=${encodeURIComponent(metamodelId)}`
+    );
+    return data;
+  },
+
   async listMetamodels(): Promise<MetamodelSummary[]> {
     const { data } = await request<{ metamodels: MetamodelSummary[] }>('/api/v1/metamodels');
     return data.metamodels;

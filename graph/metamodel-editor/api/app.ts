@@ -8,6 +8,7 @@ import type { AppConfig } from './config.ts';
 import { loadConfig } from './config.ts';
 import { AppError } from './domain/errors.ts';
 import { MetamodelService } from './domain/metamodel-service.ts';
+import { MigrationService } from './domain/migration/migration-service.ts';
 import { ReferenceService } from './domain/reference-service.ts';
 import {
   JsonDirectoryRepository,
@@ -15,6 +16,7 @@ import {
 } from './storage/json-directory-repository.ts';
 import { registerHealthRoutes } from './routes/health.ts';
 import { registerMetamodelRoutes } from './routes/metamodels.ts';
+import { registerMigrationRoutes } from './routes/migration.ts';
 import { registerNodeTypeRoutes } from './routes/node-types.ts';
 import { registerReferenceRoutes } from './routes/reference-lists.ts';
 import { registerRelationTypeRoutes } from './routes/relation-types.ts';
@@ -25,6 +27,7 @@ export interface CreateAppOptions {
   repository?: JsonDirectoryRepository;
   service?: MetamodelService;
   referenceService?: ReferenceService;
+  migrationService?: MigrationService;
   logger?: boolean | { level: string };
 }
 
@@ -114,6 +117,12 @@ export async function createApp(options: CreateAppOptions = {}): Promise<Fastify
   await service.initialize();
   const referenceService =
     options.referenceService ?? new ReferenceService(repository, service);
+  const migrationService =
+    options.migrationService ??
+    new MigrationService(service, referenceService, {
+      studiumApiUrl: config.studiumApiUrl,
+      studiumApiTimeoutMs: config.studiumApiTimeoutMs,
+    });
 
   // Reverse proxy : le préfixe est retiré par rewriteUrl ; on redirige
   // l'URL nue « /proxy/3009 » vers « /proxy/3009/ » pour les assets relatifs.
@@ -215,6 +224,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<Fastify
   registerNodeTypeRoutes(app, service);
   registerRelationTypeRoutes(app, service);
   registerReferenceRoutes(app, referenceService);
+  registerMigrationRoutes(app, migrationService);
 
   if (config.serveStatic && existsSync(config.webDistDir)) {
     await app.register(fastifyStatic, {
